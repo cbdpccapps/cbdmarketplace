@@ -8120,11 +8120,37 @@ function BackupRestorePanel({
   const [backupFile, setBackupFile] = useState<File | null>(null);
   const [busy, setBusy] = useState<"backup" | "restore" | "source" | "">("");
   const [message, setMessage] = useState("");
+  const [transferProgress, setTransferProgress] = useState<{
+    label: string;
+    loaded: number;
+    total: number | null;
+  } | null>(null);
   const restoreInput = useRef<HTMLInputElement>(null);
+  const formatBytes = (bytes: number) => {
+    if (bytes < 1_000_000) return `${(bytes / 1_000).toFixed(1)} KB`;
+    return `${(bytes / 1_000_000).toFixed(1)} MB`;
+  };
+  async function downloadResponse(response: Response, fallbackName: string) {
+    const totalHeader = Number(response.headers.get("content-length") || 0);
+    const total = totalHeader > 0 ? totalHeader : null;
+    const reader = response.body?.getReader();
+    if (!reader) return { blob: await response.blob(), filename: fallbackName };
+    const chunks: Uint8Array[] = [];
+    let loaded = 0;
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      chunks.push(value);
+      loaded += value.byteLength;
+      setTransferProgress({ label: "Downloading backup", loaded, total });
+    }
+    return { blob: new Blob(chunks, { type: "application/zip" }), filename: fallbackName };
+  }
   async function downloadBackup() {
     if (!password)
       return setMessage("Enter the Backup & Restore passphrase first.");
     setBusy("backup");
+    setTransferProgress({ label: "Preparing backup", loaded: 0, total: null });
     setMessage("Preparing database and uploaded images…");
     try {
       const response = await fetch("/api/backup/export", {
@@ -8139,11 +8165,11 @@ function BackupRestorePanel({
         };
         throw new Error(data.error || "Unable to create backup.");
       }
-      const blob = await response.blob();
       const disposition = response.headers.get("content-disposition") || "";
       const filename =
         disposition.match(/filename="([^"]+)"/)?.[1] ||
         `CBD-property-marketplace-backup-${new Date().toISOString().slice(0, 10)}.zip`;
+      const { blob } = await downloadResponse(response, filename);
       const link = document.createElement("a");
       link.href = URL.createObjectURL(blob);
       link.download = filename;
@@ -8152,6 +8178,11 @@ function BackupRestorePanel({
       setMessage(
         "Complete backup downloaded. Store this ZIP in a secure company folder.",
       );
+      setTransferProgress({
+        label: "Download complete",
+        loaded: blob.size,
+        total: blob.size,
+      });
     } catch (error) {
       setMessage(
         error instanceof Error ? error.message : "Unable to create backup.",
@@ -8164,6 +8195,7 @@ function BackupRestorePanel({
     if (!password)
       return setMessage("Enter the Backup & Restore passphrase first.");
     setBusy("source");
+    setTransferProgress({ label: "Preparing source code", loaded: 0, total: null });
     setMessage("Preparing the CBD Property Marketplace source code…");
     try {
       const response = await fetch("/api/source/export", {
@@ -8178,7 +8210,10 @@ function BackupRestorePanel({
         };
         throw new Error(data.error || "Unable to download source code.");
       }
-      const blob = await response.blob();
+      const { blob } = await downloadResponse(
+        response,
+        "CBD-Property-Marketplace-source-code.zip",
+      );
       const link = document.createElement("a");
       link.href = URL.createObjectURL(blob);
       link.download = "CBD-Property-Marketplace-source-code.zip";
@@ -8187,6 +8222,11 @@ function BackupRestorePanel({
       setMessage(
         "Source code downloaded. Use the separate Backup ZIP to transfer live records and photos.",
       );
+      setTransferProgress({
+        label: "Download complete",
+        loaded: blob.size,
+        total: blob.size,
+      });
     } catch (error) {
       setMessage(
         error instanceof Error
@@ -8209,6 +8249,11 @@ function BackupRestorePanel({
     )
       return;
     setBusy("restore");
+    setTransferProgress({
+      label: "Reading backup ZIP",
+      loaded: 0,
+      total: backupFile.size,
+    });
     setMessage("Opening the backup and checking its contents…");
     try {
       type RestoreRow = Record<string, unknown>;
@@ -8222,6 +8267,11 @@ function BackupRestorePanel({
         requirementPhotos: RestoreRow[];
       };
       const files = unzipSync(new Uint8Array(await backupFile.arrayBuffer()));
+      setTransferProgress({
+        label: "Backup ZIP opened",
+        loaded: backupFile.size,
+        total: backupFile.size,
+      });
       const manifestBytes = files["manifest.json"];
       if (!manifestBytes)
         throw new Error("This ZIP does not contain a CBD backup manifest.");
@@ -8303,6 +8353,11 @@ function BackupRestorePanel({
       let imagesAdded = 0;
       let imagesReused = 0;
       let imagesSkipped = 0;
+      let completedPhotoBytes = 0;
+      const totalPhotoBytes = photoJobs.reduce((sum, job) => {
+        const path = String(job.photo.backupPath || "");
+        return sum + (path && files[path] ? files[path].byteLength : 0);
+      }, 0);
       const restorePhoto = async (job: (typeof photoJobs)[number]) => {
         const backupPath = String(job.photo.backupPath || "");
         const bytes = backupPath ? files[backupPath] : undefined;
@@ -8326,18 +8381,38 @@ function BackupRestorePanel({
         form.append("sortOrder", String(Number(job.photo.sortOrder) || 0));
         form.append("isCover", String(Boolean(job.photo.isCover)));
         form.append("photo", optimized, optimized.name);
-        const response = await fetch("/api/backup/restore", {
-          method: "POST",
-          body: form,
-          signal: AbortSignal.timeout(45_000),
-        });
-        const data = (await response.json().catch(() => ({}))) as {
+        const data = await new Promise<{
           added?: boolean;
           reused?: boolean;
           error?: string;
-        };
-        if (!response.ok)
-          throw new Error(data.error || `Unable to restore ${filename}.`);
+        }>((resolve, reject) => {
+          const xhr = new XMLHttpRequest();
+          xhr.open("POST", "/api/backup/restore");
+          xhr.timeout = 45_000;
+          xhr.upload.onprogress = (event) => {
+            setTransferProgress({
+              label: `Uploading ${filename}`,
+              loaded: completedPhotoBytes + event.loaded,
+              total: totalPhotoBytes || event.total || null,
+            });
+          };
+          xhr.onerror = () => reject(new Error(`Unable to restore ${filename}.`));
+          xhr.ontimeout = () => reject(new Error(`${filename} upload timed out.`));
+          xhr.onload = () => {
+            let payload: { added?: boolean; reused?: boolean; error?: string } = {};
+            try { payload = JSON.parse(xhr.responseText || "{}"); } catch {}
+            if (xhr.status < 200 || xhr.status >= 300)
+              return reject(new Error(payload.error || `Unable to restore ${filename}.`));
+            resolve(payload);
+          };
+          xhr.send(form);
+        });
+        completedPhotoBytes += bytes.byteLength;
+        setTransferProgress({
+          label: `Uploaded ${filename}`,
+          loaded: completedPhotoBytes,
+          total: totalPhotoBytes || null,
+        });
         if (data.reused) imagesReused += 1;
         else imagesAdded += 1;
       };
@@ -8356,6 +8431,11 @@ function BackupRestorePanel({
       setMessage(
         `Restore completed. ${recordsAdded} records and ${imagesAdded} images were added; ${imagesReused} existing images were reused${imagesSkipped ? `; ${imagesSkipped} images could not be restored` : ""}.`,
       );
+      setTransferProgress({
+        label: "Restore complete",
+        loaded: backupFile.size,
+        total: backupFile.size,
+      });
       window.setTimeout(onRestored, 1_200);
     } catch (error) {
       setMessage(
@@ -8502,6 +8582,30 @@ function BackupRestorePanel({
           </button>
         </article>
       </div>
+      {transferProgress && (
+        <div className="transfer-progress" role="status" aria-live="polite">
+          <div className="transfer-progress-head">
+            <strong>{transferProgress.label}</strong>
+            <span>
+              {transferProgress.total
+                ? `${Math.min(100, Math.round((transferProgress.loaded / transferProgress.total) * 100))}% · ${formatBytes(Math.max(0, transferProgress.total - transferProgress.loaded))} remaining`
+                : `${formatBytes(transferProgress.loaded)} transferred`}
+            </span>
+          </div>
+          <div className="transfer-progress-track">
+            <span
+              className={!transferProgress.total ? "indeterminate" : ""}
+              style={transferProgress.total ? {
+                width: `${Math.min(100, (transferProgress.loaded / transferProgress.total) * 100)}%`,
+              } : undefined}
+            />
+          </div>
+          <small>
+            {formatBytes(transferProgress.loaded)} transferred
+            {transferProgress.total ? ` of ${formatBytes(transferProgress.total)}` : ""}
+          </small>
+        </div>
+      )}
       {message && (
         <p className="backup-message">
           <Database size={15} />
