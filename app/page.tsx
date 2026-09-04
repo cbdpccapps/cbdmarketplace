@@ -8443,6 +8443,7 @@ function BackupRestorePanel({
             onChange={(event) => setBackupFile(event.target.files?.[0] || null)}
           />
           <button
+            type="button"
             className="backup-file-picker"
             onClick={() => restoreInput.current?.click()}
           >
@@ -8457,9 +8458,10 @@ function BackupRestorePanel({
             </span>
           </button>
           <button
+            type="button"
             className="btn secondary"
             onClick={restoreBackup}
-            disabled={!backupFile || Boolean(busy)}
+            disabled={Boolean(busy)}
           >
             {busy === "restore" ? (
               <>
