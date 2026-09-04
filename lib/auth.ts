@@ -1,6 +1,7 @@
 import { and, eq, gt, isNull, sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import { appSettings, listings, profiles, sessions } from "@/db/schema";
+import { getRuntimeEnv } from "@/lib/runtime-env";
 
 const COOKIE_NAME = "cbd_profile_session";
 const SESSION_DAYS = 14;
@@ -129,6 +130,20 @@ export async function confirmAdminPassword(
 }
 
 export async function confirmBackupPassphrase(password: string) {
+  const configuredPassphrase = getRuntimeEnv().BACKUP_PASSPHRASE;
+  if (configuredPassphrase) {
+    if (
+      password.length !== configuredPassphrase.length ||
+      !password.split("").every((character, index) =>
+        character.charCodeAt(0) === configuredPassphrase.charCodeAt(index),
+      )
+    )
+      throw new Response(
+        JSON.stringify({ error: "Incorrect Backup & Restore passphrase." }),
+        { status: 401, headers: { "content-type": "application/json" } },
+      );
+    return;
+  }
   const [setting] = await getDb()
     .select()
     .from(appSettings)

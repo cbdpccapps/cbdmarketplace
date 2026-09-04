@@ -4,6 +4,7 @@ export type AppBindings = {
   APIFY_API_TOKEN?: string;
   APIFY_LISTING_IMPORT_ACTOR_ID?: string;
   GOOGLE_SHEETS_WEBHOOK_URL?: string;
+  BACKUP_PASSPHRASE?: string;
 };
 
 declare global {
