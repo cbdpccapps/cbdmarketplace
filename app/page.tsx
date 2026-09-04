@@ -8268,9 +8268,9 @@ function BackupRestorePanel({
       };
       const files = unzipSync(new Uint8Array(await backupFile.arrayBuffer()));
       setTransferProgress({
-        label: "Backup ZIP opened",
-        loaded: backupFile.size,
-        total: backupFile.size,
+        label: "Analyzing backup contents",
+        loaded: 0,
+        total: null,
       });
       const manifestBytes = files["manifest.json"];
       if (!manifestBytes)
@@ -8363,6 +8363,12 @@ function BackupRestorePanel({
         const bytes = backupPath ? files[backupPath] : undefined;
         if (!job.targetId || !bytes) {
           imagesSkipped += 1;
+          if (bytes) completedPhotoBytes += bytes.byteLength;
+          setTransferProgress({
+            label: "Skipping unavailable backup image",
+            loaded: completedPhotoBytes,
+            total: totalPhotoBytes || null,
+          });
           return;
         }
         const byteCopy = new Uint8Array(bytes.byteLength);
@@ -8390,10 +8396,17 @@ function BackupRestorePanel({
           xhr.open("POST", "/api/backup/restore");
           xhr.timeout = 45_000;
           xhr.upload.onprogress = (event) => {
+            const currentFileProgress =
+              event.lengthComputable && event.total > 0
+                ? bytes.byteLength * (event.loaded / event.total)
+                : 0;
             setTransferProgress({
-              label: `Uploading ${filename}`,
-              loaded: completedPhotoBytes + event.loaded,
-              total: totalPhotoBytes || event.total || null,
+              label: `Restoring backup · ${filename}`,
+              loaded: Math.min(
+                totalPhotoBytes,
+                completedPhotoBytes + currentFileProgress,
+              ),
+              total: totalPhotoBytes || null,
             });
           };
           xhr.onerror = () => reject(new Error(`Unable to restore ${filename}.`));
@@ -8409,7 +8422,7 @@ function BackupRestorePanel({
         });
         completedPhotoBytes += bytes.byteLength;
         setTransferProgress({
-          label: `Uploaded ${filename}`,
+          label: `Restored ${filename}`,
           loaded: completedPhotoBytes,
           total: totalPhotoBytes || null,
         });
@@ -8417,24 +8430,36 @@ function BackupRestorePanel({
         else imagesAdded += 1;
       };
 
-      for (let offset = 0; offset < photoJobs.length; offset += 3) {
+      setTransferProgress({
+        label: "Starting backup upload",
+        loaded: 0,
+        total: totalPhotoBytes || null,
+      });
+      for (let index = 0; index < photoJobs.length; index += 1) {
         setMessage(
-          `Restoring optimized images ${Math.min(offset + 3, photoJobs.length)} of ${photoJobs.length}…`,
+          `Restoring image ${index + 1} of ${photoJobs.length}…`,
         );
-        const results = await Promise.allSettled(
-          photoJobs.slice(offset, offset + 3).map(restorePhoto),
-        );
-        imagesSkipped += results.filter(
-          (result) => result.status === "rejected",
-        ).length;
+        try {
+          await restorePhoto(photoJobs[index]);
+        } catch {
+          const path = String(photoJobs[index].photo.backupPath || "");
+          const bytes = path ? files[path] : undefined;
+          if (bytes) completedPhotoBytes += bytes.byteLength;
+          imagesSkipped += 1;
+          setTransferProgress({
+            label: "Continuing after an image could not be restored",
+            loaded: Math.min(completedPhotoBytes, totalPhotoBytes),
+            total: totalPhotoBytes || null,
+          });
+        }
       }
       setMessage(
         `Restore completed. ${recordsAdded} records and ${imagesAdded} images were added; ${imagesReused} existing images were reused${imagesSkipped ? `; ${imagesSkipped} images could not be restored` : ""}.`,
       );
       setTransferProgress({
         label: "Restore complete",
-        loaded: backupFile.size,
-        total: backupFile.size,
+        loaded: totalPhotoBytes || backupFile.size,
+        total: totalPhotoBytes || backupFile.size,
       });
       window.setTimeout(onRestored, 1_200);
     } catch (error) {
