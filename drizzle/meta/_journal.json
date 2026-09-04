@@ -1,0 +1,62 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1786672062739,
+      "tag": "0000_cute_shotgun",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1786676139990,
+      "tag": "0001_wooden_the_liberteens",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1786678712349,
+      "tag": "0002_graceful_quasar",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1786680736961,
+      "tag": "0003_empty_captain_britain",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1786681969766,
+      "tag": "0004_perpetual_crystal",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1786688082181,
+      "tag": "0005_last_mephisto",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1786690260409,
+      "tag": "0006_flaky_cyclops",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1786692411584,
+      "tag": "0007_fantastic_devos",
+      "breakpoints": true
+    }
+  ]
+}

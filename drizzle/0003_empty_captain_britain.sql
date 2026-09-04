@@ -1,0 +1,1 @@
+ALTER TABLE `listings` ADD `listing_manager` text DEFAULT '' NOT NULL;
