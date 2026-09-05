@@ -53,7 +53,7 @@ import {
   WandSparkles,
   X,
 } from "lucide-react";
-import { strFromU8, unzipSync, zipSync } from "fflate";
+import { strFromU8, unzipSync } from "fflate";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 type View =
@@ -10738,7 +10738,6 @@ function PhotoGalleryModal({
         .replace(/\s+/g, "-")
         .slice(0, 60) || "property-photos";
       const files: File[] = [];
-      const zipEntries: Record<string, Uint8Array> = {};
       for (let index = 0; index < photos.length; index += 1) {
         setDownloadAllProgress(`Preparing ${index + 1} of ${photos.length} photos…`);
         const photo = photos[index];
@@ -10756,7 +10755,6 @@ function PhotoGalleryModal({
         const filename = `${String(index + 1).padStart(2, "0")}-${originalBase}.${extension}`;
         const file = new File([blob], filename, { type: blob.type || `image/${extension}` });
         files.push(file);
-        zipEntries[filename] = new Uint8Array(await blob.arrayBuffer());
       }
       if (navigator.canShare?.({ files })) {
         setDownloadAllProgress("Opening your phone’s save menu…");
@@ -10774,17 +10772,18 @@ function PhotoGalleryModal({
           }
         }
       }
-      setDownloadAllProgress("Creating one ZIP for your device…");
-      const zip = zipSync(zipEntries, { level: 0 });
-      const zipBlob = new Blob([zip], { type: "application/zip" });
-      const link = document.createElement("a");
-      link.href = URL.createObjectURL(zipBlob);
-      link.download = `${safeTitle}-photos.zip`;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      window.setTimeout(() => URL.revokeObjectURL(link.href), 5_000);
-      setDownloadAllProgress("All photos downloaded to your device’s Files folder.");
+      for (let index = 0; index < files.length; index += 1) {
+        setDownloadAllProgress(`Downloading photo ${index + 1} of ${files.length}…`);
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(files[index]);
+        link.download = `${safeTitle}-${files[index].name}`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        window.setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
+        await new Promise((resolve) => window.setTimeout(resolve, 180));
+      }
+      setDownloadAllProgress("Photos downloaded individually. Check Gallery or Downloads.");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Unable to download all photos.");
       setDownloadAllProgress("");
