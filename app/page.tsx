@@ -10698,8 +10698,7 @@ function PhotoGalleryModal({
   const [selected, setSelected] = useState(0);
   const [loading, setLoading] = useState(Boolean(endpoint));
   const [error, setError] = useState("");
-  const [savePhotoBusy, setSavePhotoBusy] = useState(false);
-  const [savePhotoProgress, setSavePhotoProgress] = useState("");
+  const [showAllPhotos, setShowAllPhotos] = useState(false);
   useEffect(() => {
     if (!endpoint) return;
     fetch(endpoint)
@@ -10723,55 +10722,10 @@ function PhotoGalleryModal({
       .finally(() => setLoading(false));
   }, [endpoint]);
   const active = photos[selected] ?? photos[0];
-  useEffect(() => setSavePhotoProgress(""), [selected]);
   const move = (direction: number) =>
     setSelected((current) =>
       photos.length ? (current + direction + photos.length) % photos.length : 0,
     );
-  async function saveActivePhoto() {
-    if (!active || savePhotoBusy) return;
-    setSavePhotoBusy(true);
-    setError("");
-    try {
-      setSavePhotoProgress("Preparing this photo…");
-      const response = await fetch(active.url, { credentials: "same-origin" });
-      if (!response.ok) throw new Error("This photo could not be downloaded.");
-      const blob = await response.blob();
-      const extension = blob.type === "image/png" ? "png" : blob.type === "image/webp" ? "webp" : "jpg";
-      const baseName = (active.filename || `${title}-${selected + 1}`)
-        .replace(/\.[^.]+$/, "")
-        .replace(/[^a-zA-Z0-9 _-]/g, "")
-        .trim()
-        .slice(0, 80) || `property-photo-${selected + 1}`;
-      const file = new File([blob], `${baseName}.${extension}`, { type: blob.type || `image/${extension}` });
-      if (navigator.canShare?.({ files: [file] })) {
-        setSavePhotoProgress("Opening Save Image menu…");
-        try {
-          await navigator.share({ files: [file], title: `${title} photo` });
-          setSavePhotoProgress("Photo ready to save in Gallery/Photos.");
-          return;
-        } catch (shareError) {
-          if (shareError instanceof DOMException && shareError.name === "AbortError") {
-            setSavePhotoProgress("");
-            return;
-          }
-        }
-      }
-      const link = document.createElement("a");
-      link.href = URL.createObjectURL(file);
-      link.download = file.name;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      window.setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
-      setSavePhotoProgress("Photo downloaded. Check Gallery or Downloads.");
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Unable to save this photo.");
-      setSavePhotoProgress("");
-    } finally {
-      setSavePhotoBusy(false);
-    }
-  }
   return (
     <div className="modal-backdrop gallery-backdrop" onMouseDown={onClose}>
       <article
@@ -10795,17 +10749,31 @@ function PhotoGalleryModal({
           <button
             type="button"
             className="btn secondary"
-            onClick={saveActivePhoto}
-            disabled={savePhotoBusy || loading || !active}
+            onClick={() => setShowAllPhotos((current) => !current)}
+            disabled={loading || !photos.length}
           >
-            {savePhotoBusy ? (
-              <><RefreshCw className="spin" size={16} /> Preparing photo…</>
+            {showAllPhotos ? (
+              <><ArrowLeft size={16} /> Back to gallery</>
             ) : (
-              <><Download size={16} /> Save this photo</>
+              <><ImageIcon size={16} /> View all photos</>
             )}
           </button>
-          {savePhotoProgress && <small>{savePhotoProgress}</small>}
+          <small>{showAllPhotos ? "Press and hold any photo, then tap Save to Photos." : "Open every photo on one scrollable page."}</small>
         </div>
+        {showAllPhotos ? (
+          <div className="gallery-all-photos">
+            <div className="gallery-save-tip">
+              <Download size={16} /> Press and hold a photo, then choose <b>Save to Photos</b>.
+            </div>
+            {photos.map((photo, index) => (
+              <figure key={photo.id || `${photo.url}-${index}`}>
+                <img src={photo.url} alt={photo.filename || `${title} photo ${index + 1}`} />
+                <figcaption>{photo.category || "Property photo"} · {index + 1} of {photos.length}</figcaption>
+              </figure>
+            ))}
+          </div>
+        ) : (
+          <>
         <div className="gallery-stage">
           {active ? (
             <div className="gallery-image-frame">
@@ -10876,6 +10844,8 @@ function PhotoGalleryModal({
               </button>
             ))}
           </div>
+        )}
+          </>
         )}
       </article>
     </div>
