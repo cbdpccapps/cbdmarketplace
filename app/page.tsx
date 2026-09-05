@@ -10698,8 +10698,8 @@ function PhotoGalleryModal({
   const [selected, setSelected] = useState(0);
   const [loading, setLoading] = useState(Boolean(endpoint));
   const [error, setError] = useState("");
-  const [downloadAllBusy, setDownloadAllBusy] = useState(false);
-  const [downloadAllProgress, setDownloadAllProgress] = useState("");
+  const [savePhotoBusy, setSavePhotoBusy] = useState(false);
+  const [savePhotoProgress, setSavePhotoProgress] = useState("");
   useEffect(() => {
     if (!endpoint) return;
     fetch(endpoint)
@@ -10723,72 +10723,53 @@ function PhotoGalleryModal({
       .finally(() => setLoading(false));
   }, [endpoint]);
   const active = photos[selected] ?? photos[0];
+  useEffect(() => setSavePhotoProgress(""), [selected]);
   const move = (direction: number) =>
     setSelected((current) =>
       photos.length ? (current + direction + photos.length) % photos.length : 0,
     );
-  async function downloadAllPhotos() {
-    if (!photos.length || downloadAllBusy) return;
-    setDownloadAllBusy(true);
+  async function saveActivePhoto() {
+    if (!active || savePhotoBusy) return;
+    setSavePhotoBusy(true);
     setError("");
     try {
-      const safeTitle = title
+      setSavePhotoProgress("Preparing this photo…");
+      const response = await fetch(active.url, { credentials: "same-origin" });
+      if (!response.ok) throw new Error("This photo could not be downloaded.");
+      const blob = await response.blob();
+      const extension = blob.type === "image/png" ? "png" : blob.type === "image/webp" ? "webp" : "jpg";
+      const baseName = (active.filename || `${title}-${selected + 1}`)
+        .replace(/\.[^.]+$/, "")
         .replace(/[^a-zA-Z0-9 _-]/g, "")
         .trim()
-        .replace(/\s+/g, "-")
-        .slice(0, 60) || "property-photos";
-      const files: File[] = [];
-      for (let index = 0; index < photos.length; index += 1) {
-        setDownloadAllProgress(`Preparing ${index + 1} of ${photos.length} photos…`);
-        const photo = photos[index];
-        const response = await fetch(photo.url, { credentials: "same-origin" });
-        if (!response.ok) throw new Error(`Photo ${index + 1} could not be downloaded.`);
-        const blob = await response.blob();
-        const extension =
-          blob.type === "image/png" ? "png" :
-          blob.type === "image/webp" ? "webp" : "jpg";
-        const originalBase = (photo.filename || `photo-${index + 1}`)
-          .replace(/\.[^.]+$/, "")
-          .replace(/[^a-zA-Z0-9 _-]/g, "")
-          .trim()
-          .slice(0, 70) || `photo-${index + 1}`;
-        const filename = `${String(index + 1).padStart(2, "0")}-${originalBase}.${extension}`;
-        const file = new File([blob], filename, { type: blob.type || `image/${extension}` });
-        files.push(file);
-      }
-      if (navigator.canShare?.({ files })) {
-        setDownloadAllProgress("Opening your phone’s save menu…");
+        .slice(0, 80) || `property-photo-${selected + 1}`;
+      const file = new File([blob], `${baseName}.${extension}`, { type: blob.type || `image/${extension}` });
+      if (navigator.canShare?.({ files: [file] })) {
+        setSavePhotoProgress("Opening Save Image menu…");
         try {
-          await navigator.share({
-            files,
-            title: `${title} photos`,
-          });
-          setDownloadAllProgress("Photos ready to save to your gallery.");
+          await navigator.share({ files: [file], title: `${title} photo` });
+          setSavePhotoProgress("Photo ready to save in Gallery/Photos.");
           return;
         } catch (shareError) {
           if (shareError instanceof DOMException && shareError.name === "AbortError") {
-            setDownloadAllProgress("");
+            setSavePhotoProgress("");
             return;
           }
         }
       }
-      for (let index = 0; index < files.length; index += 1) {
-        setDownloadAllProgress(`Downloading photo ${index + 1} of ${files.length}…`);
-        const link = document.createElement("a");
-        link.href = URL.createObjectURL(files[index]);
-        link.download = `${safeTitle}-${files[index].name}`;
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        window.setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
-        await new Promise((resolve) => window.setTimeout(resolve, 180));
-      }
-      setDownloadAllProgress("Photos downloaded individually. Check Gallery or Downloads.");
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(file);
+      link.download = file.name;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
+      setSavePhotoProgress("Photo downloaded. Check Gallery or Downloads.");
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Unable to download all photos.");
-      setDownloadAllProgress("");
+      setError(reason instanceof Error ? reason.message : "Unable to save this photo.");
+      setSavePhotoProgress("");
     } finally {
-      setDownloadAllBusy(false);
+      setSavePhotoBusy(false);
     }
   }
   return (
@@ -10814,16 +10795,16 @@ function PhotoGalleryModal({
           <button
             type="button"
             className="btn secondary"
-            onClick={downloadAllPhotos}
-            disabled={downloadAllBusy || loading || !photos.length}
+            onClick={saveActivePhoto}
+            disabled={savePhotoBusy || loading || !active}
           >
-            {downloadAllBusy ? (
-              <><RefreshCw className="spin" size={16} /> Preparing photos…</>
+            {savePhotoBusy ? (
+              <><RefreshCw className="spin" size={16} /> Preparing photo…</>
             ) : (
-              <><Download size={16} /> Download all photos</>
+              <><Download size={16} /> Save this photo</>
             )}
           </button>
-          {downloadAllProgress && <small>{downloadAllProgress}</small>}
+          {savePhotoProgress && <small>{savePhotoProgress}</small>}
         </div>
         <div className="gallery-stage">
           {active ? (
