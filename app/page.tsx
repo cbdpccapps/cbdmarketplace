@@ -53,7 +53,7 @@ import {
   WandSparkles,
   X,
 } from "lucide-react";
-import { strFromU8, unzipSync } from "fflate";
+import { strFromU8, unzipSync, zipSync } from "fflate";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 type View =
@@ -10698,6 +10698,8 @@ function PhotoGalleryModal({
   const [selected, setSelected] = useState(0);
   const [loading, setLoading] = useState(Boolean(endpoint));
   const [error, setError] = useState("");
+  const [downloadAllBusy, setDownloadAllBusy] = useState(false);
+  const [downloadAllProgress, setDownloadAllProgress] = useState("");
   useEffect(() => {
     if (!endpoint) return;
     fetch(endpoint)
@@ -10725,6 +10727,71 @@ function PhotoGalleryModal({
     setSelected((current) =>
       photos.length ? (current + direction + photos.length) % photos.length : 0,
     );
+  async function downloadAllPhotos() {
+    if (!photos.length || downloadAllBusy) return;
+    setDownloadAllBusy(true);
+    setError("");
+    try {
+      const safeTitle = title
+        .replace(/[^a-zA-Z0-9 _-]/g, "")
+        .trim()
+        .replace(/\s+/g, "-")
+        .slice(0, 60) || "property-photos";
+      const files: File[] = [];
+      const zipEntries: Record<string, Uint8Array> = {};
+      for (let index = 0; index < photos.length; index += 1) {
+        setDownloadAllProgress(`Preparing ${index + 1} of ${photos.length} photos…`);
+        const photo = photos[index];
+        const response = await fetch(photo.url, { credentials: "same-origin" });
+        if (!response.ok) throw new Error(`Photo ${index + 1} could not be downloaded.`);
+        const blob = await response.blob();
+        const extension =
+          blob.type === "image/png" ? "png" :
+          blob.type === "image/webp" ? "webp" : "jpg";
+        const originalBase = (photo.filename || `photo-${index + 1}`)
+          .replace(/\.[^.]+$/, "")
+          .replace(/[^a-zA-Z0-9 _-]/g, "")
+          .trim()
+          .slice(0, 70) || `photo-${index + 1}`;
+        const filename = `${String(index + 1).padStart(2, "0")}-${originalBase}.${extension}`;
+        const file = new File([blob], filename, { type: blob.type || `image/${extension}` });
+        files.push(file);
+        zipEntries[filename] = new Uint8Array(await blob.arrayBuffer());
+      }
+      if (navigator.canShare?.({ files })) {
+        setDownloadAllProgress("Opening your phone’s save menu…");
+        try {
+          await navigator.share({
+            files,
+            title: `${title} photos`,
+          });
+          setDownloadAllProgress("Photos ready to save to your gallery.");
+          return;
+        } catch (shareError) {
+          if (shareError instanceof DOMException && shareError.name === "AbortError") {
+            setDownloadAllProgress("");
+            return;
+          }
+        }
+      }
+      setDownloadAllProgress("Creating one ZIP for your device…");
+      const zip = zipSync(zipEntries, { level: 0 });
+      const zipBlob = new Blob([zip], { type: "application/zip" });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(zipBlob);
+      link.download = `${safeTitle}-photos.zip`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(link.href), 5_000);
+      setDownloadAllProgress("All photos downloaded to your device’s Files folder.");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Unable to download all photos.");
+      setDownloadAllProgress("");
+    } finally {
+      setDownloadAllBusy(false);
+    }
+  }
   return (
     <div className="modal-backdrop gallery-backdrop" onMouseDown={onClose}>
       <article
@@ -10744,6 +10811,21 @@ function PhotoGalleryModal({
             <X size={19} />
           </button>
         </header>
+        <div className="gallery-mobile-download">
+          <button
+            type="button"
+            className="btn secondary"
+            onClick={downloadAllPhotos}
+            disabled={downloadAllBusy || loading || !photos.length}
+          >
+            {downloadAllBusy ? (
+              <><RefreshCw className="spin" size={16} /> Preparing photos…</>
+            ) : (
+              <><Download size={16} /> Download all photos</>
+            )}
+          </button>
+          {downloadAllProgress && <small>{downloadAllProgress}</small>}
+        </div>
         <div className="gallery-stage">
           {active ? (
             <div className="gallery-image-frame">
