@@ -10699,6 +10699,8 @@ function PhotoGalleryModal({
   const [loading, setLoading] = useState(Boolean(endpoint));
   const [error, setError] = useState("");
   const [showAllPhotos, setShowAllPhotos] = useState(false);
+  const [desktopDownloadBusy, setDesktopDownloadBusy] = useState(false);
+  const [desktopDownloadProgress, setDesktopDownloadProgress] = useState("");
   useEffect(() => {
     if (!endpoint) return;
     fetch(endpoint)
@@ -10726,6 +10728,41 @@ function PhotoGalleryModal({
     setSelected((current) =>
       photos.length ? (current + direction + photos.length) % photos.length : 0,
     );
+  async function downloadAllPhotosDesktop() {
+    if (!photos.length || desktopDownloadBusy) return;
+    setDesktopDownloadBusy(true);
+    setDesktopDownloadProgress("");
+    setError("");
+    try {
+      for (let index = 0; index < photos.length; index += 1) {
+        setDesktopDownloadProgress(`Downloading ${index + 1} of ${photos.length}…`);
+        const photo = photos[index];
+        const response = await fetch(photo.url, { credentials: "same-origin" });
+        if (!response.ok) throw new Error(`Photo ${index + 1} could not be downloaded.`);
+        const blob = await response.blob();
+        const extension = blob.type === "image/png" ? "png" : blob.type === "image/webp" ? "webp" : "jpg";
+        const baseName = (photo.filename || `${title}-${index + 1}`)
+          .replace(/\.[^.]+$/, "")
+          .replace(/[^a-zA-Z0-9 _-]/g, "")
+          .trim()
+          .slice(0, 80) || `property-photo-${index + 1}`;
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = `${String(index + 1).padStart(2, "0")}-${baseName}.${extension}`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        window.setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
+        await new Promise((resolve) => window.setTimeout(resolve, 250));
+      }
+      setDesktopDownloadProgress("All images downloaded separately.");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Unable to download all images.");
+      setDesktopDownloadProgress("");
+    } finally {
+      setDesktopDownloadBusy(false);
+    }
+  }
   return (
     <div className="modal-backdrop gallery-backdrop" onMouseDown={onClose}>
       <article
@@ -10745,6 +10782,18 @@ function PhotoGalleryModal({
             <X size={19} />
           </button>
         </header>
+        <div className="gallery-desktop-download">
+          <button
+            type="button"
+            className="btn secondary"
+            onClick={downloadAllPhotosDesktop}
+            disabled={desktopDownloadBusy || loading || !photos.length}
+          >
+            {desktopDownloadBusy ? <RefreshCw className="spin" size={16} /> : <Download size={16} />}
+            {desktopDownloadBusy ? "Downloading images…" : "Download all images"}
+          </button>
+          <small>{desktopDownloadProgress || "Images will download separately to your Downloads folder."}</small>
+        </div>
         <div className="gallery-mobile-download">
           <button
             type="button"
