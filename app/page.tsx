@@ -321,6 +321,19 @@ function propertySearchTokenMatches(queryToken: string, searchableToken: string)
   return propertySearchEditDistance(queryToken, searchableToken) <= allowedEdits;
 }
 
+function propertySearchTokenQuality(queryToken: string, searchableToken: string) {
+  if (queryToken === searchableToken) return 10;
+  if (/^\d+(?:\.\d+)?$/.test(queryToken)) return 0;
+  if (searchableToken.startsWith(queryToken)) return 8;
+  if (queryToken.length >= 4 && queryToken.startsWith(searchableToken)) return 6;
+  if (
+    queryToken.length >= 4 &&
+    (searchableToken.includes(queryToken) || queryToken.includes(searchableToken))
+  ) return 5;
+  if (!propertySearchTokenMatches(queryToken, searchableToken)) return 0;
+  return 3;
+}
+
 function canonicalPropertyCategory(
   category?: string,
   type?: string,
@@ -484,24 +497,8 @@ function requirementBudgetValue(requirement: Requirement) {
   return rawBudgets.length ? Math.max(...rawBudgets) : undefined;
 }
 
-function propertyMatchesSearch(property: Property, query: string) {
-  const normalizedQuery = normalizePropertySearch(query);
-  if (!normalizedQuery) return true;
-  const bedroomIntent = normalizedQuery.match(/\b(\d+)\s+bedroom\b/);
-  if (
-    bedroomIntent &&
-    propertyBedroomCount(property) !== Number(bedroomIntent[1])
-  )
-    return false;
-  const bathroomIntent = normalizedQuery.match(
-    /\b(\d+(?:\.\d+)?)\s+bathroom\b/,
-  );
-  if (
-    bathroomIntent &&
-    propertyBathroomCount(property) !== Number(bathroomIntent[1])
-  )
-    return false;
-  const searchable = normalizePropertySearch(
+function propertySearchDocument(property: Property) {
+  return normalizePropertySearch(
     [
       property.title,
       property.location,
@@ -543,14 +540,76 @@ function propertyMatchesSearch(property: Property, query: string) {
       .filter(Boolean)
       .join(" "),
   );
+}
+
+function propertySearchScore(property: Property, query: string) {
+  const normalizedQuery = normalizePropertySearch(query);
+  if (!normalizedQuery) return 1;
+  const bedroomIntent = normalizedQuery.match(/\b(\d+)\s+bedroom\b/);
+  if (
+    bedroomIntent &&
+    propertyBedroomCount(property) !== Number(bedroomIntent[1])
+  )
+    return -1;
+  const bathroomIntent = normalizedQuery.match(
+    /\b(\d+(?:\.\d+)?)\s+bathroom\b/,
+  );
+  if (
+    bathroomIntent &&
+    propertyBathroomCount(property) !== Number(bathroomIntent[1])
+  )
+    return -1;
+  const searchable = propertySearchDocument(property);
   const searchableTokens = searchable.split(" ");
   const queryTokens = normalizedQuery
     .split(" ")
     .filter((token) => !propertySearchStopWords.has(token));
-  return queryTokens.every((queryToken) =>
-    searchableTokens.some((searchableToken) =>
-      propertySearchTokenMatches(queryToken, searchableToken),
+  if (!queryTokens.length) return 1;
+  const qualities = queryTokens.map((queryToken) =>
+    Math.max(
+      0,
+      ...searchableTokens.map((searchableToken) =>
+        propertySearchTokenQuality(queryToken, searchableToken),
+      ),
     ),
+  );
+  if (
+    queryTokens.some(
+      (token, index) => /^\d+(?:\.\d+)?$/.test(token) && qualities[index] === 0,
+    )
+  ) return -1;
+  const matchedCount = qualities.filter((quality) => quality > 0).length;
+  const requiredMatches = queryTokens.length <= 2
+    ? queryTokens.length
+    : Math.ceil(queryTokens.length * 0.7);
+  if (matchedCount < requiredMatches) return -1;
+
+  const title = normalizePropertySearch(property.title);
+  const location = normalizePropertySearch(property.location);
+  const categoryAndType = normalizePropertySearch(`${property.category} ${property.type}`);
+  let score = qualities.reduce((total, quality) => total + quality, 0);
+  if (title === normalizedQuery) score += 60;
+  else if (title.startsWith(normalizedQuery)) score += 45;
+  else if (title.includes(normalizedQuery)) score += 32;
+  if (location === normalizedQuery) score += 36;
+  else if (location.includes(normalizedQuery)) score += 24;
+  if (categoryAndType.includes(normalizedQuery)) score += 18;
+  if (searchable.includes(normalizedQuery)) score += 14;
+  score -= (queryTokens.length - matchedCount) * 6;
+  return score;
+}
+
+function propertyMatchesSearch(property: Property, query: string) {
+  return propertySearchScore(property, query) >= 0;
+}
+
+function sortPropertiesBySearchRelevance(properties: Property[], query: string) {
+  if (!normalizePropertySearch(query)) return newestFirst(properties);
+  return [...properties].sort(
+    (left, right) =>
+      propertySearchScore(right, query) - propertySearchScore(left, query) ||
+      recordTime(right) - recordTime(left) ||
+      right.id - left.id,
   );
 }
 
@@ -2042,7 +2101,7 @@ function WorkspaceHome({
         .filter((value) => value && value !== "Not provided"),
     ),
   ).sort();
-  const matchingProperties = newestFirst(
+  const matchingProperties = sortPropertiesBySearchRelevance(
     properties.filter((property) => {
       return (
         propertyMatchesSearch(property, query) &&
@@ -2060,6 +2119,7 @@ function WorkspaceHome({
         (!maximumPrice || property.price <= Number(maximumPrice))
       );
     }),
+    query,
   );
   const newestRequirements = newestFirst(
     requirementsData.filter((requirement) => requirement.status !== "Closed"),
@@ -4482,7 +4542,8 @@ function Marketplace({
         (!maxPrice || property.price <= Number(maxPrice))
       );
     });
-    if (sort === "Newest first") result = newestFirst(result);
+    if (sort === "Newest first")
+      result = sortPropertiesBySearchRelevance(result, query);
     if (sort === "Price: low to high")
       result = result.sort((a, b) => a.price - b.price);
     if (sort === "Price: high to low")
