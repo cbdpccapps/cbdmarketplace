@@ -260,6 +260,15 @@ function normalizePropertySearch(value: string) {
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .replace(/\bbonifacio\s+global\s+city\b|\bfort\s+bonifacio\b/g, " bgc ")
+    .replace(/\bglobal\s+city\b/g, " bgc ")
+    .replace(/\bhouse\s*(?:&|and)\s*lot\b|\bh\s*&\s*l\b/g, " house lot ")
+    .replace(/\bfor\s+rent\b|\brental\b|\brent\b/g, " lease ")
+    .replace(/\bfor\s+purchase\b|\bpurchase\b|\bbuy\b/g, " sale ")
+    .replace(/\bcar\s*(?:park|parking|slot)s?\b|\bparking\s+slots?\b/g, " parking ")
+    .replace(/\bfully\s+fitted\b|\bmove[ -]?in\s+ready\b/g, " fitted ")
+    .replace(/\bfully\s+furnished\b|\bfull\s+furnished\b/g, " furnished ")
+    .replace(/\b(?:warehouse|warehousing)\b/g, " warehouse ")
+    .replace(/\b(?:office|workspace)\b/g, " office ")
     .replace(
       /\b(one|two|three|four|five|six)\b/g,
       (number) => writtenSearchNumbers[number] || number,
@@ -278,6 +287,38 @@ function normalizePropertySearch(value: string) {
     .replace(/\bcondos?\b|\bcondominiums?\b/g, " condominium ")
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
+}
+
+function propertySearchEditDistance(left: string, right: string) {
+  if (left === right) return 0;
+  if (!left.length) return right.length;
+  if (!right.length) return left.length;
+  const previous = Array.from({ length: right.length + 1 }, (_, index) => index);
+  for (let leftIndex = 1; leftIndex <= left.length; leftIndex += 1) {
+    const current = [leftIndex];
+    for (let rightIndex = 1; rightIndex <= right.length; rightIndex += 1) {
+      current[rightIndex] = Math.min(
+        current[rightIndex - 1] + 1,
+        previous[rightIndex] + 1,
+        previous[rightIndex - 1] + (left[leftIndex - 1] === right[rightIndex - 1] ? 0 : 1),
+      );
+    }
+    previous.splice(0, previous.length, ...current);
+  }
+  return previous[right.length];
+}
+
+function propertySearchTokenMatches(queryToken: string, searchableToken: string) {
+  if (/^\d+(?:\.\d+)?$/.test(queryToken)) return searchableToken === queryToken;
+  if (
+    searchableToken === queryToken ||
+    searchableToken.startsWith(queryToken) ||
+    (queryToken.length >= 4 && queryToken.startsWith(searchableToken))
+  ) return true;
+  if (queryToken.length < 4 || searchableToken.length < 4) return false;
+  const allowedEdits = Math.max(queryToken.length, searchableToken.length) >= 8 ? 2 : 1;
+  if (Math.abs(queryToken.length - searchableToken.length) > allowedEdits) return false;
+  return propertySearchEditDistance(queryToken, searchableToken) <= allowedEdits;
 }
 
 function canonicalPropertyCategory(
@@ -468,6 +509,21 @@ function propertyMatchesSearch(property: Property, query: string) {
       property.category,
       property.type,
       property.furnishing,
+      property.intendedUse,
+      property.ceilingHeight ? `${property.ceilingHeight} meter ceiling height` : "",
+      property.truckAccess,
+      property.loadingBays != null ? `${property.loadingBays} loading bays` : "",
+      property.powerRequirement,
+      property.officeComponent,
+      property.floodFree === true ? "flood free non flooding" : "",
+      property.workstations != null ? `${property.workstations} workstations seats` : "",
+      property.privateRooms != null ? `${property.privateRooms} private rooms` : "",
+      property.meetingRooms != null ? `${property.meetingRooms} meeting rooms` : "",
+      property.operatingHours,
+      property.backupPower,
+      property.frontage,
+      property.floorLevel,
+      property.foodUseAllowed === true ? "food restaurant cooking allowed" : "",
       property.availability,
       property.owner,
       property.manager,
@@ -492,15 +548,9 @@ function propertyMatchesSearch(property: Property, query: string) {
     .split(" ")
     .filter((token) => !propertySearchStopWords.has(token));
   return queryTokens.every((queryToken) =>
-    searchableTokens.some((searchableToken) => {
-      if (/^\d+(?:\.\d+)?$/.test(queryToken))
-        return searchableToken === queryToken;
-      return (
-        searchableToken === queryToken ||
-        searchableToken.startsWith(queryToken) ||
-        (queryToken.length >= 4 && queryToken.startsWith(searchableToken))
-      );
-    }),
+    searchableTokens.some((searchableToken) =>
+      propertySearchTokenMatches(queryToken, searchableToken),
+    ),
   );
 }
 
