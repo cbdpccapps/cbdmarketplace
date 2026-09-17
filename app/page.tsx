@@ -498,6 +498,23 @@ function requirementBudgetValue(requirement: Requirement) {
 }
 
 function propertySearchDocument(property: Property) {
+  const privateOrNonSearchableFields = new Set([
+    "image",
+    "sourceUrl",
+    "ownerContact",
+    "ownerContactPrivate",
+    "commissionInfo",
+    "commissionInfoPrivate",
+    "internalNotes",
+    "internalNotesPrivate",
+  ]);
+  const remainingPublicValues = Object.entries(property)
+    .filter(
+      ([key, value]) =>
+        !privateOrNonSearchableFields.has(key) &&
+        (typeof value === "string" || typeof value === "number"),
+    )
+    .map(([, value]) => String(value));
   return normalizePropertySearch(
     [
       property.title,
@@ -536,6 +553,7 @@ function propertySearchDocument(property: Property) {
       property.parking ? `${property.parking} parking` : "",
       property.area ? `${property.area} sqm` : "",
       property.priceLabel,
+      ...remainingPublicValues,
     ]
       .filter(Boolean)
       .join(" "),
@@ -560,6 +578,9 @@ function propertySearchScore(property: Property, query: string) {
   )
     return -1;
   const searchable = propertySearchDocument(property);
+  const title = normalizePropertySearch(property.title);
+  const location = normalizePropertySearch(property.location);
+  const categoryAndType = normalizePropertySearch(`${property.category} ${property.type}`);
   const searchableTokens = searchable.split(" ");
   const queryTokens = normalizedQuery
     .split(" ")
@@ -584,9 +605,6 @@ function propertySearchScore(property: Property, query: string) {
     : Math.ceil(queryTokens.length * 0.7);
   if (matchedCount < requiredMatches) return -1;
 
-  const title = normalizePropertySearch(property.title);
-  const location = normalizePropertySearch(property.location);
-  const categoryAndType = normalizePropertySearch(`${property.category} ${property.type}`);
   let score = qualities.reduce((total, quality) => total + quality, 0);
   if (title === normalizedQuery) score += 60;
   else if (title.startsWith(normalizedQuery)) score += 45;
