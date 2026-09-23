@@ -294,6 +294,7 @@ function propertySearchEditDistance(left: string, right: string) {
   if (!left.length) return right.length;
   if (!right.length) return left.length;
   const previous = Array.from({ length: right.length + 1 }, (_, index) => index);
+  let beforePrevious = [...previous];
   for (let leftIndex = 1; leftIndex <= left.length; leftIndex += 1) {
     const current = [leftIndex];
     for (let rightIndex = 1; rightIndex <= right.length; rightIndex += 1) {
@@ -302,7 +303,13 @@ function propertySearchEditDistance(left: string, right: string) {
         previous[rightIndex] + 1,
         previous[rightIndex - 1] + (left[leftIndex - 1] === right[rightIndex - 1] ? 0 : 1),
       );
+      if (
+        leftIndex > 1 && rightIndex > 1 &&
+        left[leftIndex - 1] === right[rightIndex - 2] &&
+        left[leftIndex - 2] === right[rightIndex - 1]
+      ) current[rightIndex] = Math.min(current[rightIndex], beforePrevious[rightIndex - 2] + 1);
     }
+    beforePrevious = [...previous];
     previous.splice(0, previous.length, ...current);
   }
   return previous[right.length];
@@ -312,11 +319,10 @@ function propertySearchTokenMatches(queryToken: string, searchableToken: string)
   if (/^\d+(?:\.\d+)?$/.test(queryToken)) return searchableToken === queryToken;
   if (
     searchableToken === queryToken ||
-    searchableToken.startsWith(queryToken) ||
-    (queryToken.length >= 4 && queryToken.startsWith(searchableToken))
+    searchableToken.startsWith(queryToken)
   ) return true;
   if (queryToken.length < 4 || searchableToken.length < 4) return false;
-  const allowedEdits = Math.max(queryToken.length, searchableToken.length) >= 8 ? 2 : 1;
+  const allowedEdits = Math.min(queryToken.length, searchableToken.length) >= 8 ? 2 : 1;
   if (Math.abs(queryToken.length - searchableToken.length) > allowedEdits) return false;
   return propertySearchEditDistance(queryToken, searchableToken) <= allowedEdits;
 }
@@ -325,10 +331,9 @@ function propertySearchTokenQuality(queryToken: string, searchableToken: string)
   if (queryToken === searchableToken) return 10;
   if (/^\d+(?:\.\d+)?$/.test(queryToken)) return 0;
   if (searchableToken.startsWith(queryToken)) return 8;
-  if (queryToken.length >= 4 && queryToken.startsWith(searchableToken)) return 6;
   if (
     queryToken.length >= 4 &&
-    (searchableToken.includes(queryToken) || queryToken.includes(searchableToken))
+    searchableToken.includes(queryToken)
   ) return 5;
   if (!propertySearchTokenMatches(queryToken, searchableToken)) return 0;
   return 3;
@@ -581,10 +586,10 @@ function propertySearchScore(property: Property, query: string) {
   const title = normalizePropertySearch(property.title);
   const location = normalizePropertySearch(property.location);
   const categoryAndType = normalizePropertySearch(`${property.category} ${property.type}`);
-  const searchableTokens = searchable.split(" ");
-  const queryTokens = normalizedQuery
+  const searchableTokens = [...new Set(searchable.split(" "))];
+  const queryTokens = [...new Set(normalizedQuery
     .split(" ")
-    .filter((token) => !propertySearchStopWords.has(token));
+    .filter((token) => !propertySearchStopWords.has(token)))];
   if (!queryTokens.length) return 1;
   const qualities = queryTokens.map((queryToken) =>
     Math.max(
@@ -600,12 +605,15 @@ function propertySearchScore(property: Property, query: string) {
     )
   ) return -1;
   const matchedCount = qualities.filter((quality) => quality > 0).length;
-  const requiredMatches = queryTokens.length <= 2
-    ? queryTokens.length
-    : Math.ceil(queryTokens.length * 0.7);
-  if (matchedCount < requiredMatches) return -1;
+  // Every meaningful word must match; never silently discard a building name.
+  if (matchedCount < queryTokens.length) return -1;
 
   let score = qualities.reduce((total, quality) => total + quality, 0);
+  // Prefer names and locations over incidental mentions in long descriptions.
+  for (const token of queryTokens) {
+    score += 3 * Math.max(0, ...title.split(" ").map((word) => propertySearchTokenQuality(token, word)));
+    score += 2 * Math.max(0, ...location.split(" ").map((word) => propertySearchTokenQuality(token, word)));
+  }
   if (title === normalizedQuery) score += 60;
   else if (title.startsWith(normalizedQuery)) score += 45;
   else if (title.includes(normalizedQuery)) score += 32;
@@ -623,12 +631,10 @@ function propertyMatchesSearch(property: Property, query: string) {
 
 function sortPropertiesBySearchRelevance(properties: Property[], query: string) {
   if (!normalizePropertySearch(query)) return newestFirst(properties);
-  return [...properties].sort(
-    (left, right) =>
-      propertySearchScore(right, query) - propertySearchScore(left, query) ||
-      recordTime(right) - recordTime(left) ||
-      right.id - left.id,
-  );
+  return properties.map((property) => ({ property, score: propertySearchScore(property, query) }))
+    .sort((left, right) => right.score - left.score ||
+      recordTime(right.property) - recordTime(left.property) || right.property.id - left.property.id)
+    .map(({ property }) => property);
 }
 
 const staff = [
@@ -2299,18 +2305,17 @@ function WorkspaceHome({
           <div>
             <span className="eyebrow">FRESH INVENTORY</span>
             <h2>
-              {matchingProperties.length === properties.length
+              {!query.trim() && matchingProperties.length === properties.length
                 ? "Newest property listings"
                 : "Matching property listings"}
             </h2>
             <p>
               {matchingProperties.length} propert
-              {matchingProperties.length === 1 ? "y" : "ies"} found · arranged
-              by most recent upload
+              {matchingProperties.length === 1 ? "y" : "ies"} found · {query.trim() ? "best matches first" : "arranged by most recent upload"}
             </p>
           </div>
           <div>
-            {matchingProperties.length !== properties.length && (
+            {(query.trim() || matchingProperties.length !== properties.length) && (
               <button className="text-btn" onClick={clearSearch}>
                 Clear search
               </button>
@@ -4749,7 +4754,7 @@ function Marketplace({
             value={sort}
             onChange={(event) => setSort(event.target.value)}
           >
-            <option>Newest first</option>
+            <option value="Newest first">{query.trim() ? "Best match" : "Newest first"}</option>
             <option>Price: low to high</option>
             <option>Price: high to low</option>
             <option>Largest area</option>
