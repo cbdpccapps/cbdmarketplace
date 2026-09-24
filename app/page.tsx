@@ -11525,7 +11525,7 @@ function DetailModal({
               </button>
             )}
             <button className="btn secondary" onClick={() => onCopy(property)}>
-              <Copy size={16} /> Copy listing + photo link
+              <Copy size={16} /> Copy details + post link
             </button>
             {property.owner === currentOwner && (
               <button
@@ -11987,7 +11987,7 @@ export default function Home() {
     );
     notify(`Requirement status changed to ${status}`);
   }
-  function copyListing(property: Property) {
+  async function copyListing(property: Property) {
     const sharedDetails = [
       property.ownerContact && property.ownerContactPrivate === false
         ? `Owner / Contact\n${property.ownerContact}`
@@ -12001,11 +12001,14 @@ export default function Home() {
     ]
       .filter(Boolean)
       .join("\n\n");
-    const albumUrl = new URL(window.location.origin);
-    albumUrl.searchParams.set("album", String(property.id));
-    const copy = `${property.management ? "MANAGEMENT LISTING\n" : ""}${property.relationship ? `${property.relationship}\n` : ""}${property.title}\n${property.location}\n\n${property.description}\n\nProperty Details\n• ${property.area.toLocaleString()} sqm\n• ${property.furnishing}\n• ${property.parking || "Not provided"} parking\n\nPrice and Terms\n${property.priceLabel}${sharedDetails ? `\n\nShared Details\n${sharedDetails}` : ""}\n\nView all property photos: ${albumUrl.toString()}`;
-    navigator.clipboard?.writeText(copy);
-    notify("Listing and clickable photo album link copied");
+    const postUrl = property.sourceUrl || listingLink(window.location.origin, property.id);
+    const copy = `${property.management ? "MANAGEMENT LISTING\n" : ""}${property.relationship ? `${property.relationship}\n` : ""}${property.title}\n${property.location}\n\n${property.description}\n\nProperty Details\n• ${property.area.toLocaleString()} sqm\n• ${property.furnishing}\n• ${property.parking || "Not provided"} parking\n\nPrice and Terms\n${property.priceLabel}${sharedDetails ? `\n\nShared Details\n${sharedDetails}` : ""}\n\nView full post: ${postUrl}`;
+    try {
+      await navigator.clipboard.writeText(copy);
+      notify("Details and post link copied");
+    } catch {
+      notify("Unable to copy. Please allow clipboard access and try again.");
+    }
   }
   async function saveProperty(
     raw: string,
