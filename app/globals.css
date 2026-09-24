@@ -388,6 +388,14 @@ kbd { padding: 2px 6px; border: 1px solid #d9dce4; border-radius: 4px; backgroun
 .owner-mini i { width: 20px; height: 20px; border-radius: 6px; display: grid; place-items: center; background: var(--navy-light); color: var(--navy); font-size: 6px; font-style: normal; font-weight: 800; }
 .property-foot > div { display: flex; gap: 4px; }
 .property-foot button { width: 27px; height: 27px; border-radius: 6px; border: 1px solid #e0e3e9; background: white; color: #687184; display: grid; place-items: center; }
+.listing-copy-control { display: inline-flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.listing-copy-control > button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; white-space: nowrap; }
+.property-foot .listing-copy-control > button { width: auto; padding: 0 8px; }
+.property-foot > div, .home-listing-card > footer, .detail-modal > footer { flex-wrap: wrap; }
+.manual-listing-link { display: grid; gap: 4px; flex-basis: 100%; max-width: 100%; font-size: 12px; }
+.manual-listing-link input { width: 100%; min-width: 0; padding: 8px; border: 1px solid #dce0e8; border-radius: 6px; }
+.listing-link-notice { margin: 20px; padding: 16px; border: 1px solid #dce0e8; border-radius: 8px; background: white; }
+.profile-property .listing-copy-control > button { padding: 7px; border: 1px solid #dce0e8; border-radius: 6px; background: white; color: var(--navy); }
 .property-foot .select-check.selected { color: white; background: var(--green); border-color: var(--green); }
 .property-grid.list-view { grid-template-columns: 1fr; }
 .property-card.list { display: grid; grid-template-columns: 230px 1fr; }

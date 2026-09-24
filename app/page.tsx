@@ -55,6 +55,7 @@ import {
 } from "lucide-react";
 import { strFromU8, unzipSync } from "fflate";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { listingLink, listingLinkTarget } from "../lib/listing-links";
 
 type View =
   | "home"
@@ -2399,6 +2400,7 @@ function WorkspaceHome({
                   >
                     <Eye size={14} /> Full details
                   </button>
+                  <CopyListingLink property={property} />
                 </footer>
               </article>
             ))}
@@ -4273,6 +4275,37 @@ function SensitiveField({
   );
 }
 
+function CopyListingLink({ property, className = "" }: { property: Property; className?: string }) {
+  const [copied, setCopied] = useState(false);
+  const [manualLink, setManualLink] = useState("");
+  useEffect(() => {
+    if (!copied) return;
+    const timer = window.setTimeout(() => setCopied(false), 2500);
+    return () => window.clearTimeout(timer);
+  }, [copied]);
+  async function copyLink(event: React.MouseEvent) {
+    event.stopPropagation();
+    const url = property.source ? property.sourceUrl : listingLink(window.location.origin, property.id);
+    if (!url) return;
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      setManualLink("");
+    } catch {
+      setManualLink(url);
+    }
+  }
+  return <span className="listing-copy-control" onClick={(event) => event.stopPropagation()}>
+    <button type="button" className={className} onClick={copyLink} aria-label={`Copy link to ${property.title}`}>
+      {copied ? <Check size={15} /> : <Link2 size={15} />}
+      <span aria-live="polite">{copied ? "Link copied" : "Copy link"}</span>
+    </button>
+    {manualLink && <label className="manual-listing-link">Select and copy this link:
+      <input aria-label="Listing link" value={manualLink} readOnly onFocus={(event) => event.target.select()} autoFocus />
+    </label>}
+  </span>;
+}
+
 function PropertyCard({
   property,
   currentOwner,
@@ -4483,6 +4516,7 @@ function PropertyCard({
             <button onClick={() => onCopy(property)} title="Copy listing">
               <Copy size={15} />
             </button>
+            <CopyListingLink property={property} />
             {canLock && !property.sample && onDelete && (
               <button
                 className="delete-record"
@@ -7594,6 +7628,7 @@ function MatchedListings({
                 <Copy size={15} />
                 Copy
               </button>
+              <CopyListingLink property={property} />
               <button onClick={() => onOpen(property)}>
                 <Eye size={15} />
                 View
@@ -7912,6 +7947,7 @@ function UsersProfiles({
                     {property.manager && (
                       <small>Managed by {property.manager}</small>
                     )}
+                    <CopyListingLink property={property} />
                   </div>
                   {isRecentUpload(property) && (
                     <span className="profile-recent">
@@ -11508,19 +11544,7 @@ function DetailModal({
                 <Trash2 size={16} /> Delete
               </button>
             )}
-            <button
-              className="btn primary"
-              onClick={() =>
-                navigator.share
-                  ? navigator.share({
-                      title: property.title,
-                      text: formatPropertyDetails(property),
-                    })
-                  : onCopy(property)
-              }
-            >
-              <Share2 size={16} /> Share
-            </button>
+            <CopyListingLink property={property} className="btn primary" />
           </footer>
         </article>
       </div>
@@ -11668,6 +11692,37 @@ export default function Home() {
   const [sharedAlbumListingId, setSharedAlbumListingId] = useState<
     number | null
   >(null);
+  const [linkedListingId, setLinkedListingId] = useState<number | null>(null);
+  const [listingLoadState, setListingLoadState] = useState("loading");
+
+  function closeListing() {
+    setDetail(null);
+    setLinkedListingId(null);
+    setSharedAlbumListingId(null);
+    const url = new URL(window.location.href);
+    url.searchParams.delete("listing");
+    url.searchParams.delete("album");
+    window.history.replaceState({}, "", url);
+  }
+
+  function openListing(property: Property) {
+    setSharedAlbumListingId(null);
+    setLinkedListingId(property.source ? null : property.id);
+    setDetail(property);
+    if (!property.source) window.history.pushState({}, "", listingLink(window.location.origin, property.id));
+  }
+
+  useEffect(() => {
+    function readListingLink() {
+      const target = listingLinkTarget(window.location.search);
+      setLinkedListingId(target.id);
+      setSharedAlbumListingId(target.album ? target.id : null);
+      setDetail(null);
+    }
+    readListingLink();
+    window.addEventListener("popstate", readListingLink);
+    return () => window.removeEventListener("popstate", readListingLink);
+  }, []);
 
   useEffect(() => {
     const savedPreference = window.localStorage.getItem("cbd-show-samples");
@@ -11678,11 +11733,6 @@ export default function Home() {
       /Android|iPhone|iPad|iPod|Mobile/i.test(window.navigator.userAgent) ||
       (window.navigator.maxTouchPoints > 1 && window.screen.width <= 900);
     setForceMobileView(mobileDevice || savedView === "true");
-    const albumId = Number(
-      new URLSearchParams(window.location.search).get("album"),
-    );
-    if (Number.isInteger(albumId) && albumId > 0)
-      setSharedAlbumListingId(albumId);
   }, []);
 
   useEffect(() => {
@@ -11707,6 +11757,7 @@ export default function Home() {
 
   useEffect(() => {
     if (!profile) return;
+    setListingLoadState("loading");
     Promise.all([
       fetch("/api/listings"),
       fetch("/api/requirements"),
@@ -11733,8 +11784,10 @@ export default function Home() {
             ),
           );
         if (profileResponse.ok) setProfiles(profilePayload.profiles ?? []);
+        setListingLoadState(listingResponse.ok ? "ready" : "error");
       })
       .catch(() => {
+        setListingLoadState("error");
         setProperties(initialProperties.map(normalizePropertyRecord));
         setRequirementsData(
           initialRequirements.map(normalizeRequirementRecord),
@@ -11743,17 +11796,16 @@ export default function Home() {
   }, [profile]);
 
   useEffect(() => {
-    if (!sharedAlbumListingId || !properties.length) return;
+    if (!linkedListingId || !profile || listingLoadState !== "ready") return;
     const sharedListing = properties.find(
-      (property) => property.id === sharedAlbumListingId,
+      (property) => property.id === linkedListingId && (!property.locked || property.owner === profile.name),
     );
-    if (!sharedListing) return;
     const openAlbum = window.setTimeout(() => {
       setView("marketplace");
-      setDetail(sharedListing);
+      setDetail(sharedListing ?? null);
     }, 0);
     return () => window.clearTimeout(openAlbum);
-  }, [properties, sharedAlbumListingId]);
+  }, [properties, linkedListingId, listingLoadState, profile]);
 
   const currentOwner = profile?.name ?? "";
   const realProperties = newestFirst(properties.filter((item) => !item.sample));
@@ -11824,12 +11876,12 @@ export default function Home() {
   }
   function openOwnerProfile(name: string) {
     setProfileToOpen(name);
-    setDetail(null);
+    closeListing();
     setRequirementDetail(null);
     setView("users");
   }
   function openListingEditor(property: Property) {
-    setDetail(null);
+    closeListing();
     setEditingProperty(property);
   }
   function openRequirementEditor(requirement: Requirement) {
@@ -12297,6 +12349,12 @@ export default function Home() {
         onToggleSamples={toggleSamples}
       />
       <main className="content">
+        {linkedListingId && !detail && listingLoadState !== "loading" && (
+          <div className="listing-link-notice" role="status">
+            <p>{listingLoadState === "error" ? "Unable to load this listing. Please refresh to try again." : "This listing is unavailable or you do not have access to it."}</p>
+            <button className="btn secondary" onClick={closeListing}>Back to listings</button>
+          </div>
+        )}
         {view === "home" && (
           <WorkspaceHome
             currentOwner={currentOwner}
@@ -12316,7 +12374,7 @@ export default function Home() {
               setRequirementScope("mine");
               setView("requirements");
             }}
-            onOpenProperty={setDetail}
+            onOpenProperty={openListing}
             onOpenRequirement={setRequirementDetail}
             onOwnerProfile={openOwnerProfile}
           />
@@ -12355,7 +12413,7 @@ export default function Home() {
             onStatusChange={updateListingStatus}
             onDelete={deleteListing}
             onCopy={copyListing}
-            onOpen={setDetail}
+            onOpen={openListing}
             onEdit={openListingEditor}
             onOwnerProfile={openOwnerProfile}
             onAdd={() => setView("add")}
@@ -12392,7 +12450,7 @@ export default function Home() {
               setActiveRequirementId(requirement.id)
             }
             onCopy={copyListing}
-            onOpen={setDetail}
+            onOpen={openListing}
             onEditRequirement={openRequirementEditor}
             showSamples={showSamples}
           />
@@ -12411,7 +12469,7 @@ export default function Home() {
             profiles={profiles}
             currentOwner={currentOwner}
             targetOwner={profileToOpen}
-            onOpen={setDetail}
+            onOpen={openListing}
             onOpenRequirement={setRequirementDetail}
           />
         )}
@@ -12427,15 +12485,7 @@ export default function Home() {
         <DetailModal
           key={`${detail.id}-${sharedAlbumListingId === detail.id ? "album" : "detail"}`}
           property={detail}
-          onClose={() => {
-            setDetail(null);
-            if (sharedAlbumListingId === detail.id) {
-              const url = new URL(window.location.href);
-              url.searchParams.delete("album");
-              window.history.replaceState({}, "", url);
-              setSharedAlbumListingId(null);
-            }
-          }}
+          onClose={closeListing}
           onCopy={copyListing}
           currentOwner={currentOwner}
           onLock={lockListing}
