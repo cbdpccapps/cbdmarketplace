@@ -260,6 +260,18 @@ export async function PATCH(request: Request) {
     if (!Number.isInteger(id) || id <= 0)
       return Response.json({ error: "Invalid listing" }, { status: 400 });
     const db = getDb();
+    if (!payload.action || payload.action === "status") {
+      const status = String(payload.status || "");
+      if (!["Active", "Reserved", "Leased", "Sold", "Inactive"].includes(status))
+        return Response.json({ error: "Invalid listing status" }, { status: 400 });
+      const [updated] = await db.update(listings)
+        .set({ listingStatus: status })
+        .where(and(eq(listings.id, id), or(eq(listings.isLocked, false), eq(listings.ownerId, profile.id))))
+        .returning({ id: listings.id });
+      if (!updated)
+        return Response.json({ error: "Listing unavailable." }, { status: 404 });
+      return Response.json({ updated: true, status });
+    }
     const [owned] = await db
       .select({ id: listings.id })
       .from(listings)
@@ -395,18 +407,7 @@ export async function PATCH(request: Request) {
       });
     }
 
-    const status = String(payload.status || "");
-    const allowed = ["Active", "Reserved", "Leased", "Sold", "Inactive"];
-    if (!allowed.includes(status))
-      return Response.json(
-        { error: "Invalid listing status" },
-        { status: 400 },
-      );
-    await db
-      .update(listings)
-      .set({ listingStatus: status })
-      .where(eq(listings.id, id));
-    return Response.json({ updated: true, status });
+    return Response.json({ error: "Invalid listing action" }, { status: 400 });
   } catch (error) {
     if (error instanceof Response) return error;
     return Response.json(

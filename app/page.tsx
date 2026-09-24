@@ -4487,8 +4487,9 @@ function PropertyCard({
             <i />
             {property.status || "Active"}
           </span>
-          {property.owner === currentOwner &&
+          {currentOwner &&
             !property.sample &&
+            !property.source &&
             onStatusChange && (
               <label>
                 <small>Change status</small>

@@ -35,5 +35,19 @@ test('project-name migration preserves listings and API saves only authorized ch
   assert.equal((await patch('qa-owner', 'x'.repeat(121))).status, 400);
   assert.equal((await patch('qa-owner', '')).status, 200);
   assert.equal(db.prepare('SELECT project_name FROM listings WHERE id = 900001').get().project_name, '');
+  async function statusPatch(session, status, id = 900001) {
+    return worker.fetch(new Request('http://localhost/api/listings', { method: 'PATCH', headers: { 'content-type': 'application/json', cookie: `cbd_profile_session=${session}` }, body: JSON.stringify({ id, status }) }), { DB, BUCKET: {}, ASSETS: { fetch: async () => new Response('', { status: 404 }) } }, { waitUntil() {}, passThroughOnException() {} });
+  }
+  for (const status of ['Sold', 'Leased', 'Reserved', 'Inactive', 'Active']) {
+    assert.equal((await statusPatch('qa-other', status)).status, 200);
+    assert.equal(db.prepare('SELECT listing_status FROM listings WHERE id = 900001').get().listing_status, status);
+  }
+  assert.equal((await statusPatch('missing-session', 'Sold')).status, 401);
+  assert.equal((await statusPatch('qa-other', 'Invalid')).status, 400);
+  assert.equal((await statusPatch('qa-other', 'Sold', 999999)).status, 404);
+  db.exec('UPDATE listings SET is_locked = 1 WHERE id = 900001');
+  assert.equal((await statusPatch('qa-other', 'Sold')).status, 404);
+  assert.equal((await statusPatch('qa-owner', 'Sold')).status, 200);
+  db.exec('UPDATE listings SET is_locked = 0 WHERE id = 900001');
   db.close();
 });
