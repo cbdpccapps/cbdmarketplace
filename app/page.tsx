@@ -56,6 +56,7 @@ import {
 import { strFromU8, unzipSync } from "fflate";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { listingLink, listingLinkTarget } from "../lib/listing-links";
+import { detectProjectName, matchesListingScope } from "../lib/property-project";
 
 type View =
   | "home"
@@ -2113,6 +2114,7 @@ function WorkspaceHome({
   const [beds, setBeds] = useState("Any");
   const [baths, setBaths] = useState("Any");
   const [minimumPrice, setMinimumPrice] = useState("");
+  const [listingScope, setListingScope] = useState("all");
   const [maximumPrice, setMaximumPrice] = useState("");
   const locationOptions = Array.from(
     new Set(properties.map((property) => marketLocation(property.location))),
@@ -2129,6 +2131,7 @@ function WorkspaceHome({
   const matchingProperties = sortPropertiesBySearchRelevance(
     properties.filter((property) => {
       return (
+        matchesListingScope(property, listingScope, currentOwner) &&
         propertyMatchesSearch(property, query) &&
         (transaction === "All" || property.transaction === transaction) &&
         (category === "All categories" || property.category === category) &&
@@ -2164,6 +2167,7 @@ function WorkspaceHome({
     setBeds("Any");
     setBaths("Any");
     setMinimumPrice("");
+    setListingScope("all");
     setMaximumPrice("");
   }
   return (
@@ -2214,6 +2218,7 @@ function WorkspaceHome({
             </button>
           </div>
           <div className="home-search-fields">
+            <ListingScopeFilter value={listingScope} onChange={setListingScope} />
             <label>
               <span>Location</span>
               <select
@@ -2360,6 +2365,7 @@ function WorkspaceHome({
                     <MapPin size={13} />
                     {property.location}
                   </p>
+                  <ProjectName property={property} />
                   <strong>{property.priceLabel}</strong>
                   <div className="home-listing-specs">
                     <span>
@@ -4275,6 +4281,20 @@ function SensitiveField({
   );
 }
 
+function ProjectName({ property }: { property: Property }) {
+  const name = detectProjectName(property);
+  return name ? <p className="listing-project"><Building2 size={14} /><span>{name}</span></p> : null;
+}
+
+function ListingScopeFilter({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  return <label><span>Listing source</span><select value={value} onChange={(event) => onChange(event.target.value)}>
+    <option value="all">All listings</option>
+    <option value="management">Management listings</option>
+    <option value="non-management">Non-management listings</option>
+    <option value="other-users">Other users’ listings</option>
+  </select></label>;
+}
+
 function CopyListingLink({ property, className = "" }: { property: Property; className?: string }) {
   const [copied, setCopied] = useState(false);
   const [manualLink, setManualLink] = useState("");
@@ -4400,6 +4420,7 @@ function PropertyCard({
           <MapPin size={14} />
           {property.location}
         </p>
+        <ProjectName property={property} />
         <strong className="property-price">{property.priceLabel}</strong>
         <div className="property-specs">
           <span>
@@ -4568,6 +4589,7 @@ function Marketplace({
   const [category, setCategory] = useState("All categories");
   const [location, setLocation] = useState("All locations");
   const [furnishing, setFurnishing] = useState("Any furnishing");
+  const [listingScope, setListingScope] = useState("all");
   const [maxPrice, setMaxPrice] = useState("");
   const [list, setList] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -4590,6 +4612,7 @@ function Marketplace({
       if (property.locked && property.owner !== currentOwner) return false;
       return (
         propertyMatchesSearch(property, query) &&
+        matchesListingScope(property, listingScope, currentOwner) &&
         (transaction === "All" || property.transaction === transaction) &&
         (category === "All categories" || property.category === category) &&
         (location === "All locations" ||
@@ -4617,6 +4640,7 @@ function Marketplace({
     category,
     location,
     furnishing,
+    listingScope,
     maxPrice,
     sort,
     showSamples,
@@ -4695,10 +4719,11 @@ function Marketplace({
             className={`filter-toggle ${filtersOpen ? "active" : ""}`}
             onClick={() => setFiltersOpen(!filtersOpen)}
           >
-            <SlidersHorizontal size={17} /> Filters <span>3</span>
+            <SlidersHorizontal size={17} /> Filters <span>{[category !== "All categories", location !== "All locations", furnishing !== "Any furnishing", Boolean(maxPrice), listingScope !== "all"].filter(Boolean).length}</span>
           </button>
         </div>
         <div className={`advanced-filters ${filtersOpen ? "show" : ""}`}>
+          <ListingScopeFilter value={listingScope} onChange={setListingScope} />
           <label>
             <span>Category</span>
             <select
@@ -4765,6 +4790,7 @@ function Marketplace({
               setCategory("All categories");
               setLocation("All locations");
               setFurnishing("Any furnishing");
+              setListingScope("all");
               setMaxPrice("");
             }}
           >
@@ -4844,6 +4870,7 @@ function Marketplace({
               setLocation("All locations");
               setFurnishing("Any furnishing");
               setMaxPrice("");
+              setListingScope("all");
             }}
           >
             Clear filters

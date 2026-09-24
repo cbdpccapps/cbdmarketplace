@@ -1324,3 +1324,7 @@ html[data-view-mode="mobile"] .access-card { margin: 30px auto; }
   .modal-backdrop { position: static; display: block; background: white; padding: 0; }
   .proposal-modal { display: block; width: 100%; max-height: none; overflow: visible; box-shadow: none; }
 }
+.listing-project { display: flex; align-items: flex-start; gap: 5px; margin: 6px 0 0; color: var(--navy); font-size: 12px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
+.listing-project svg { flex-shrink: 0; margin-top: 2px; }
+.home-listing-body .listing-project { color: var(--navy); font-weight: 600; }
+.advanced-filters { grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); }
