@@ -29,6 +29,7 @@ function toProperty(
   return {
     id: row.id,
     title: row.title,
+    projectName: row.projectName,
     location: row.location,
     price: row.price,
     priceLabel: row.priceLabel,
@@ -135,6 +136,7 @@ export async function POST(request: Request) {
         ownerId: profile.id,
         ownerName: profile.name,
         title: stringValue(form, "title", "Untitled property"),
+        projectName: stringValue(form, "projectName").slice(0, 120),
         location: stringValue(form, "location", "Not provided"),
         price: numberValue(form, "price"),
         priceLabel: stringValue(form, "priceLabel", "Not provided"),
@@ -269,6 +271,15 @@ export async function PATCH(request: Request) {
         { status: 403 },
       );
 
+    if (payload.action === "project-name") {
+      const projectName = payload.changes?.projectName;
+      if (typeof projectName !== "string" || projectName.trim().length > 120)
+        return Response.json({ error: "Enter a project name of up to 120 characters." }, { status: 400 });
+      await db.update(listings).set({ projectName: projectName.trim() })
+        .where(and(eq(listings.id, id), eq(listings.ownerId, profile.id)));
+      return Response.json({ id, projectName: projectName.trim() });
+    }
+
     if (payload.action === "edit") {
       const changes = payload.changes ?? {};
       const number = (key: string, fallback = 0) => {
@@ -315,6 +326,7 @@ export async function PATCH(request: Request) {
         .update(listings)
         .set({
           title: text("title", "Untitled property").slice(0, 140),
+          ...(typeof changes.projectName === "string" ? { projectName: text("projectName").slice(0, 120) } : {}),
           location: text("location", "Not provided"),
           price: number("price"),
           priceLabel: text("priceLabel", "Not provided"),

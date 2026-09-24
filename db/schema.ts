@@ -59,6 +59,7 @@ export const listings = sqliteTable(
     }),
     ownerName: text("owner_name").notNull(),
     title: text("title").notNull(),
+    projectName: text("project_name").notNull().default(""),
     location: text("location").notNull(),
     price: real("price").notNull().default(0),
     priceLabel: text("price_label").notNull().default("Not provided"),

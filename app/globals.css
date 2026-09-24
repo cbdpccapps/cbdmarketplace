@@ -1328,3 +1328,10 @@ html[data-view-mode="mobile"] .access-card { margin: 30px auto; }
 .listing-project svg { flex-shrink: 0; margin-top: 2px; }
 .home-listing-body .listing-project { color: var(--navy); font-weight: 600; }
 .advanced-filters { grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); }
+.manager-picker { display: grid; gap: 7px; min-width: 0; width: 100%; }
+.manager-picker select, .manager-picker input { width: 100%; min-width: 0; padding: 9px; border: 1px solid #dce0e8; border-radius: 6px; background: white; }
+.project-name-editor { margin-top: 6px; }
+.project-name-editor button { display: inline-flex; align-items: center; gap: 4px; padding: 5px 7px; margin: 4px 4px 0 0; border: 1px solid #dce0e8; border-radius: 5px; background: white; color: var(--navy); font-size: 12px; }
+.project-name-editor input { width: 100%; min-width: 0; padding: 8px; border: 1px solid #b9c2d2; border-radius: 6px; }
+.project-name-editor small { display: block; margin-top: 4px; font-size: 11px; color: #657185; }
+.project-name-editor [role=alert] { color: #ad3030; }

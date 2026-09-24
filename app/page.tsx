@@ -57,6 +57,7 @@ import { strFromU8, unzipSync } from "fflate";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { listingLink, listingLinkTarget } from "../lib/listing-links";
 import { detectProjectName, matchesListingScope } from "../lib/property-project";
+import { furnishingChoices, residentialFilters, moneyValue, frequentManagers } from "../lib/listing-fields";
 
 type View =
   | "home"
@@ -83,6 +84,7 @@ const propertyCategories = [
 type PropertyCategory = (typeof propertyCategories)[number] | "Residential";
 
 type Property = {
+  projectName?: string;
   id: number;
   title: string;
   location: string;
@@ -952,6 +954,7 @@ const navItems: {
 ];
 
 type PropertyDraft = {
+  projectName: string;
   title: string;
   transaction: "For Lease" | "For Sale";
   category: PropertyCategory;
@@ -1207,7 +1210,7 @@ function cleanExtractedValue(value: string) {
 }
 
 function extractLabeledValues(raw: string) {
-  const source = raw.replace(/\r/g, "");
+  const source = raw.normalize("NFKC").replace(/\r/g, "");
   const escapedLabels = [...extractionLabels]
     .sort((a, b) => b.length - a.length)
     .map((label) => label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
@@ -1220,9 +1223,8 @@ function extractLabeledValues(raw: string) {
   const values = new Map<string, string>();
   matches.forEach((match, index) => {
     const nextStart = matches[index + 1]?.index ?? source.length;
-    const value = cleanExtractedValue(
-      source.slice((match.index ?? 0) + match[0].length, nextStart),
-    );
+    const rawValue = source.slice((match.index ?? 0) + match[0].length, nextStart);
+    const value = cleanExtractedValue(/features|amenities|terms|notes|description|details/i.test(match[1]) ? rawValue : rawValue.split(/\n/)[0]);
     if (value) values.set(normalizeExtractionLabel(match[1]), value);
   });
   const firstMatch = matches[0]?.index ?? source.length;
@@ -1265,6 +1267,7 @@ function explicitMatch(raw: string, pattern: RegExp) {
 }
 
 function organizeProperty(raw: string): PropertyDraft {
+  raw = raw.normalize("NFKC");
   const { values, preamble } = extractLabeledValues(raw);
   const pick = (...keys: string[]) => pickExtracted(values, ...keys);
   const labeledType = pick(
@@ -1297,35 +1300,40 @@ function organizeProperty(raw: string): PropertyDraft {
   const title =
     explicitTitle !== "Not provided"
       ? explicitTitle
-      : preamble ||
+      : raw.split(/\r?\n/).map((line) => line.trim()).find(Boolean) || preamble ||
         (building !== "Not provided" ? building : "Untitled property");
   const transaction: "For Lease" | "For Sale" =
     /for sale|selling|出售|售房/i.test(raw) ? "For Sale" : "For Lease";
-  const category: PropertyCategory =
-    /warehouse|industrial|logistics|仓库/i.test(`${type} ${raw}`)
+  let category: PropertyCategory =
+    /warehouse|industrial|logistics|仓库/i.test(`${type} ${title}`)
       ? "Warehouse"
-      : /office|cowork|bpo/i.test(`${type} ${raw}`)
+      : /office|cowork|bpo/i.test(`${type} ${title}`)
         ? "Office Space"
-        : /private island|island property|island for/i.test(`${type} ${raw}`)
+        : /private island|island property|island for/i.test(`${type} ${title}`)
           ? "Island"
-          : /resort|hotel resort/i.test(`${type} ${raw}`)
+          : /resort|hotel resort/i.test(`${type} ${title}`)
             ? "Resort"
-            : /house and lot|house & lot|villa|mansion/i.test(`${type} ${raw}`)
+            : /house and lot|house & lot|villa|mansion/i.test(`${type} ${title}`)
               ? "House and Lot"
               : /vacant lot|lot only|residential lot|commercial lot|agricultural lot/i.test(
-                    `${type} ${raw}`,
+                    `${type} ${title}`,
                   )
                 ? "Lot Only"
                 : /commercial building|office building|mixed.use building|apartment building/i.test(
-                      `${type} ${raw}`,
+                      `${type} ${title}`,
                     )
                   ? "Building"
                   : /condo|house|residential|apartment|studio|penthouse|townhouse|公寓|住宅/i.test(
-                        `${type} ${raw}`,
+                        `${type} ${title}`,
                       )
                     ? "Residential Condominium"
                     : "Commercial";
+  if (/\b(?:industrial lot|vacant lot|lot only|residential lot|commercial lot|agricultural lot)\b/i.test(`${type} ${title}`)) category = "Lot Only";
+  if (/\b(?:commercial building|office building|mixed.use building|apartment building)\b/i.test(`${type} ${title}`)) category = "Building";
+  const explicitCategory = pick("category");
+  if (propertyCategories.includes(explicitCategory as typeof propertyCategories[number])) category = explicitCategory as PropertyCategory;
   const labeledArea = pick(
+    ...(category === "Lot Only" || category === "Island" ? ["lot area", "land area"] : []),
     "floor area",
     "floor size",
     "total floor area",
@@ -1392,6 +1400,7 @@ function organizeProperty(raw: string): PropertyDraft {
   );
   return {
     title: title.slice(0, 180),
+    projectName: detectProjectName({ title, rawText: raw, location: "" }),
     transaction,
     category,
     type,
@@ -1432,13 +1441,13 @@ function organizeProperty(raw: string): PropertyDraft {
         ? labeledPrice
         : explicitMatch(
             raw,
-            /((?:₱\s*|php\s*|p\s*)[0-9][0-9,.]*(?:\s*\/\s*(?:month|mo|sqm))?)/i,
+            /((?:₱\s*|php\s*|\bp\s*)[0-9][0-9,.]*(?:\s*(?:million|thousand|[mk]))?(?:\s*\/\s*(?:month|mo|sqm))?)/i,
           ),
     beds:
       labeledBeds !== "Not provided"
         ? labeledBeds
         : explicitMatch(
-            `${type} ${title}`,
+            `${type} ${title} ${raw}`,
             /(\d+\s*[- ]?(?:bedrooms?|beds?|br\b|卧室|房间))/i,
           ),
     baths:
@@ -1456,7 +1465,7 @@ function organizeProperty(raw: string): PropertyDraft {
             /(\d+\s*(?:parking(?:\s*slots?)?|car\s*parks?|停车位|车位))/i,
           ),
     furnishing:
-      labeledFurnishing !== "Not provided"
+      ["Lot Only", "Island"].includes(category) ? "Not applicable" : labeledFurnishing !== "Not provided"
         ? labeledFurnishing
         : explicitMatch(
             raw,
@@ -1484,7 +1493,7 @@ function organizeProperty(raw: string): PropertyDraft {
     ),
     officeComponent: pick("office component", "built in office"),
     floodFree:
-      /(?:flood[- ]?free)\s*[:：=-]?\s*(?:yes|required|true)|\bflood[- ]?free\b/i.test(
+      /flood[- ]?free\s*[:：=-]?\s*(?:no|false)|not flood[- ]?free/i.test(raw) ? "false" : /(?:flood[- ]?free)\s*[:：=-]?\s*(?:yes|required|true)|\bflood[- ]?free\b/i.test(
         raw,
       )
         ? "true"
@@ -1502,7 +1511,7 @@ function organizeProperty(raw: string): PropertyDraft {
     frontage: pick("frontage"),
     floorLevel: pick("floor level", "floor"),
     foodUseAllowed:
-      /(?:food use|f\s*&\s*b)\s*(?:allowed)?\s*[:：=-]?\s*(?:yes|required|true)|\bfood use allowed\b/i.test(
+      /(?:food use|f\s*&\s*b)\s*(?:allowed)?\s*[:：=-]?\s*(?:no|false)|food use not allowed/i.test(raw) ? "false" : /(?:food use|f\s*&\s*b)\s*(?:allowed)?\s*[:：=-]?\s*(?:yes|required|true)|\bfood use allowed\b/i.test(
         raw,
       )
         ? "true"
@@ -1543,6 +1552,7 @@ function buildProfessionalPropertyDescription(draft: PropertyDraft) {
   const introduction = `${draft.title} is a ${propertyKind} offered ${draft.transaction.toLowerCase()}${known(draft.location) ? ` in ${draft.location}` : ""}.`;
   const kind = requirementKind(draft.category, draft.type);
   const detailLines = [
+    known(draft.projectName) ? `Project: ${draft.projectName}` : "",
     known(draft.area) ? `Floor / lot area: ${draft.area}` : "",
     kind === "residential" && known(draft.beds)
       ? `Bedrooms: ${draft.beds}`
@@ -2124,6 +2134,7 @@ function WorkspaceHome({
   const typeOptions = Array.from(
     new Set(
       properties
+        .filter((property) => category === "All categories" || property.category === category)
         .map((property) => property.type)
         .filter((value) => value && value !== "Not provided"),
     ),
@@ -2139,9 +2150,9 @@ function WorkspaceHome({
           marketLocation(property.location) === location) &&
         (propertyType === "All property types" ||
           property.type === propertyType) &&
-        (beds === "Any" ||
+        (!residentialFilters(category) || beds === "Any" ||
           Number(propertyBedroomCount(property) ?? -1) === Number(beds)) &&
-        (baths === "Any" ||
+        (!residentialFilters(category) || baths === "Any" ||
           Number(propertyBathroomCount(property) || 0) >= Number(baths)) &&
         (!minimumPrice || property.price >= Number(minimumPrice)) &&
         (!maximumPrice || property.price <= Number(maximumPrice))
@@ -2235,7 +2246,7 @@ function WorkspaceHome({
               <span>Category</span>
               <select
                 value={category}
-                onChange={(event) => setCategory(event.target.value)}
+                onChange={(event) => { setCategory(event.target.value); setPropertyType("All property types"); setBeds("Any"); setBaths("Any"); }}
               >
                 <option>All categories</option>
                 {propertyCategories.map((item) => (
@@ -2255,7 +2266,7 @@ function WorkspaceHome({
                 ))}
               </select>
             </label>
-            <label>
+            {residentialFilters(category) && <><label>
               <span>Bedrooms</span>
               <select
                 value={beds}
@@ -2282,6 +2293,7 @@ function WorkspaceHome({
                 <option value="3">3+</option>
               </select>
             </label>
+            </>}
             <label className="price-range-field">
               <span>Price range (PHP)</span>
               <div>
@@ -3357,17 +3369,7 @@ function AddProperty({
                   Select an active profile or type a new manager name.
                 </small>
               </span>
-              <input
-                list="listing-manager-options"
-                value={listingManager}
-                onChange={(event) => setListingManager(event.target.value)}
-                placeholder="Enter listing manager"
-              />
-              <datalist id="listing-manager-options">
-                {managerOptions.map((name) => (
-                  <option key={name} value={name} />
-                ))}
-              </datalist>
+              <ManagerInput value={listingManager} onChange={setListingManager} options={managerOptions} />
             </label>
           </section>
 
@@ -3607,6 +3609,7 @@ const coreReviewFields: PropertyReviewField[] = [
   { key: "category", label: "Category" },
   { key: "type", label: "Property type" },
   { key: "location", label: "Location" },
+  { key: "projectName", label: "Project / village / building" },
   { key: "area", label: "Floor / lot area" },
   { key: "priceLabel", label: "Price / rental rate" },
 ];
@@ -3836,6 +3839,7 @@ function ReviewScreen({
         ...draft,
         category,
         type,
+        furnishing: furnishingChoices(category).length ? "Not provided" : "Not applicable",
         beds: kind === "residential" ? draft.beds : "Not provided",
         baths: kind === "residential" ? draft.baths : "Not provided",
       });
@@ -3879,7 +3883,7 @@ function ReviewScreen({
           {reviewFields.map((field) => {
             const value = draft[field.key];
             const missing = !value || value === "Not provided";
-            const selectOptions = reviewSelectOptions[field.key];
+            const selectOptions = field.key === "furnishing" ? (furnishingChoices(draft.category).length ? furnishingChoices(draft.category) : ["Not applicable"]) : reviewSelectOptions[field.key];
             const datalistOptions = reviewDatalistOptions[field.key];
             const listId = datalistOptions
               ? `review-${field.key}-options`
@@ -4181,17 +4185,7 @@ function ReviewScreen({
                   The uploader remains recorded separately for accountability.
                 </small>
               </span>
-              <input
-                list="review-listing-manager-options"
-                value={listingManager}
-                onChange={(event) => setListingManager(event.target.value)}
-                placeholder="Enter listing manager"
-              />
-              <datalist id="review-listing-manager-options">
-                {managerOptions.map((name) => (
-                  <option key={name} value={name} />
-                ))}
-              </datalist>
+              <ManagerInput value={listingManager} onChange={setListingManager} options={managerOptions} />
             </label>
           </div>
         )}
@@ -4286,6 +4280,40 @@ function ProjectName({ property }: { property: Property }) {
   return name ? <p className="listing-project"><Building2 size={14} /><span>{name}</span></p> : null;
 }
 
+function ProjectNameEditor({ property, onSave }: { property: Property; onSave: (id: number, name: string) => Promise<void> }) {
+  const [editing, setEditing] = useState(false);
+  const [value, setValue] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  return <div className="project-name-editor">
+    <ProjectName property={property} />
+    {!editing ? <button type="button" onClick={() => { setValue(detectProjectName(property)); setError(""); setEditing(true); }}>
+      <Pencil size={12} />{detectProjectName(property) ? "Edit project" : "Add project name"}
+    </button> : <div>
+      <input aria-label="Project name" maxLength={120} value={value} onChange={(event) => setValue(event.target.value)} placeholder="Project / village / building name" />
+      <button type="button" disabled={saving} onClick={async () => {
+        setSaving(true); setError("");
+        try { await onSave(property.id, value); setEditing(false); }
+        catch (error) { setError(error instanceof Error ? error.message : "Unable to save project name"); }
+        finally { setSaving(false); }
+      }}>{saving ? "Saving…" : "Save"}</button>
+      <button type="button" disabled={saving} onClick={() => setEditing(false)}>Cancel</button>
+      <small>Leave blank to use automatic detection.</small>
+      {error && <p role="alert">{error}</p>}
+    </div>}
+  </div>;
+}
+
+function ManagerInput({ value, onChange, options }: { value: string; onChange: (name: string) => void; options: string[] }) {
+  return <div className="manager-picker">
+    <select aria-label="Choose a frequently used listing manager" value={options.includes(value) ? value : ""} onChange={(event) => onChange(event.target.value)}>
+      <option value="">Choose a manager or type below</option>
+      {options.map((name) => <option key={name} value={name}>{name}</option>)}
+    </select>
+    <input aria-label="Listing manager name" value={value} onChange={(event) => onChange(event.target.value)} placeholder="Type manager name" />
+  </div>;
+}
+
 function ListingScopeFilter({ value, onChange }: { value: string; onChange: (value: string) => void }) {
   return <label><span>Listing source</span><select value={value} onChange={(event) => onChange(event.target.value)}>
     <option value="all">All listings</option>
@@ -4327,6 +4355,7 @@ function CopyListingLink({ property, className = "" }: { property: Property; cla
 }
 
 function PropertyCard({
+  onProjectNameSave,
   property,
   currentOwner,
   list,
@@ -4340,6 +4369,7 @@ function PropertyCard({
   selected,
   onSelect,
 }: {
+  onProjectNameSave?: (id: number, name: string) => Promise<void>;
   property: Property;
   currentOwner: string;
   list: boolean;
@@ -4420,7 +4450,7 @@ function PropertyCard({
           <MapPin size={14} />
           {property.location}
         </p>
-        <ProjectName property={property} />
+        {canLock && !property.sample && onProjectNameSave ? <ProjectNameEditor property={property} onSave={onProjectNameSave} /> : <ProjectName property={property} />}
         <strong className="property-price">{property.priceLabel}</strong>
         <div className="property-specs">
           <span>
@@ -4555,6 +4585,7 @@ function PropertyCard({
 }
 
 function Marketplace({
+  onProjectNameSave,
   properties,
   currentOwner,
   initialTab,
@@ -4568,6 +4599,7 @@ function Marketplace({
   onAdd,
   showSamples,
 }: {
+  onProjectNameSave: (id: number, name: string) => Promise<void>;
   properties: Property[];
   currentOwner: string;
   initialTab: "inventory" | "mine";
@@ -4591,6 +4623,8 @@ function Marketplace({
   const [furnishing, setFurnishing] = useState("Any furnishing");
   const [listingScope, setListingScope] = useState("all");
   const [maxPrice, setMaxPrice] = useState("");
+  const [areaRange, setAreaRange] = useState("Any size");
+  const conditionOptions = furnishingChoices(category);
   const [list, setList] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [sort, setSort] = useState("Newest first");
@@ -4617,9 +4651,9 @@ function Marketplace({
         (category === "All categories" || property.category === category) &&
         (location === "All locations" ||
           property.location.includes(location)) &&
-        (furnishing === "Any furnishing" ||
-          property.furnishing === furnishing) &&
-        (!maxPrice || property.price <= Number(maxPrice))
+        (!conditionOptions.length || furnishing === "Any furnishing" || property.furnishing.toLowerCase().replace(/[- ]/g, "") === furnishing.toLowerCase().replace(/[- ]/g, "")) &&
+        (!maxPrice || property.price <= Number(maxPrice)) &&
+        (areaRange === "Any size" || (property.area > 0 && (areaRange === "Below 100 sqm" ? property.area < 100 : areaRange === "100–500 sqm" ? property.area >= 100 && property.area < 500 : areaRange === "500–1,500 sqm" ? property.area >= 500 && property.area < 1500 : property.area >= 1500)))
       );
     });
     if (sort === "Newest first")
@@ -4642,6 +4676,7 @@ function Marketplace({
     furnishing,
     listingScope,
     maxPrice,
+    areaRange,
     sort,
     showSamples,
   ]);
@@ -4719,7 +4754,7 @@ function Marketplace({
             className={`filter-toggle ${filtersOpen ? "active" : ""}`}
             onClick={() => setFiltersOpen(!filtersOpen)}
           >
-            <SlidersHorizontal size={17} /> Filters <span>{[category !== "All categories", location !== "All locations", furnishing !== "Any furnishing", Boolean(maxPrice), listingScope !== "all"].filter(Boolean).length}</span>
+            <SlidersHorizontal size={17} /> Filters <span>{[category !== "All categories", location !== "All locations", furnishing !== "Any furnishing", Boolean(maxPrice), areaRange !== "Any size", listingScope !== "all"].filter(Boolean).length}</span>
           </button>
         </div>
         <div className={`advanced-filters ${filtersOpen ? "show" : ""}`}>
@@ -4728,7 +4763,7 @@ function Marketplace({
             <span>Category</span>
             <select
               value={category}
-              onChange={(event) => setCategory(event.target.value)}
+              onChange={(event) => { setCategory(event.target.value); setFurnishing("Any furnishing"); }}
             >
               <option>All categories</option>
               {propertyCategories.map((item) => (
@@ -4750,19 +4785,13 @@ function Marketplace({
               <option>Parañaque</option>
             </select>
           </label>
-          <label>
-            <span>Furnishing</span>
-            <select
-              value={furnishing}
-              onChange={(event) => setFurnishing(event.target.value)}
-            >
-              <option>Any furnishing</option>
-              <option>Fully furnished</option>
-              <option>Fully fitted</option>
-              <option>Warm shell</option>
-              <option>Bare</option>
+          {conditionOptions.length > 0 && <label>
+            <span>{residentialFilters(category) ? "Furnishing" : "Fit-out condition"}</span>
+            <select value={furnishing} onChange={(event) => setFurnishing(event.target.value)}>
+              <option value="Any furnishing">Any condition</option>
+              {conditionOptions.map((option) => <option key={option}>{option}</option>)}
             </select>
-          </label>
+          </label>}
           <label>
             <span>Max price / rent</span>
             <input
@@ -4773,8 +4802,8 @@ function Marketplace({
             />
           </label>
           <label>
-            <span>Area range</span>
-            <select>
+            <span>{category === "Lot Only" || category === "Island" ? "Land area" : "Area range"}</span>
+            <select value={areaRange} onChange={(event) => setAreaRange(event.target.value)}>
               <option>Any size</option>
               <option>Below 100 sqm</option>
               <option>100–500 sqm</option>
@@ -4792,6 +4821,7 @@ function Marketplace({
               setFurnishing("Any furnishing");
               setListingScope("all");
               setMaxPrice("");
+              setAreaRange("Any size");
             }}
           >
             Clear all
@@ -4851,6 +4881,7 @@ function Marketplace({
               onDelete={onDelete}
               onCopy={onCopy}
               onOpen={onOpen}
+              onProjectNameSave={onProjectNameSave}
               onEdit={onEdit}
               onOwnerProfile={onOwnerProfile}
             />
@@ -4870,6 +4901,7 @@ function Marketplace({
               setLocation("All locations");
               setFurnishing("Any furnishing");
               setMaxPrice("");
+              setAreaRange("Any size");
               setListingScope("all");
             }}
           >
@@ -9284,19 +9316,10 @@ function formatClientRequirement(requirement: Requirement) {
 
 function formatPropertyDetails(property: Property) {
   const kind = requirementKind(property.category, property.type);
-  const rawBuilding = rawRecordValue(
-    property.rawText,
-    "building",
-    "building name",
-    "project",
-    "project name",
-  );
   const strippedTitle = property.title
     .replace(/^\s*(?:for\s+(?:lease|sale))\s*[|–—-]\s*/i, "")
     .trim();
-  const building = hasRecordValue(rawBuilding)
-    ? rawBuilding
-    : strippedTitle.split(/\s*[·|–—]\s*/)[0];
+  const building = detectProjectName(property);
   const floor = rawRecordValue(
     property.rawText,
     "floor",
@@ -9703,6 +9726,7 @@ function PhotoManager({
 }
 
 type ListingEditState = {
+  projectName: string;
   title: string;
   transaction: string;
   category: string;
@@ -9761,6 +9785,7 @@ function EditListingModal({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [values, setValues] = useState<ListingEditState>({
+    projectName: property.projectName || "",
     title: property.title,
     transaction: property.transaction,
     category: property.category,
@@ -10273,18 +10298,10 @@ function EditListingModal({
                     <option>Co-broker Listing</option>
                   </select>
                 </label>
+                <label><span>Project / village / building</span><input value={values.projectName} maxLength={120} placeholder={detectProjectName(property)} onChange={(event) => update("projectName", event.target.value)} /></label>
                 <label>
                   <span>Listing manager</span>
-                  <input
-                    list="edit-listing-manager-options"
-                    value={values.manager}
-                    onChange={(event) => update("manager", event.target.value)}
-                  />
-                  <datalist id="edit-listing-manager-options">
-                    {managerOptions.map((name) => (
-                      <option key={name} value={name} />
-                    ))}
-                  </datalist>
+                  <ManagerInput value={values.manager} onChange={(name) => update("manager", name)} options={managerOptions} />
                 </label>
                 <label className="wide toggle-label">
                   <span>
@@ -11378,6 +11395,7 @@ function DetailModal({
               <MapPin size={14} />
               {property.location}
             </p>
+            <ProjectName property={property} />
             <strong className="detail-price">{property.priceLabel}</strong>
             <div className="detail-specs">
               <span>
@@ -12059,8 +12077,9 @@ export default function Home() {
     ).length;
     const values: Record<string, string> = {
       title: draft.title.slice(0, 140),
+      projectName: draft.projectName,
       location: draft.location,
-      price: numericValue(draft.priceLabel),
+      price: String(moneyValue(draft.priceLabel)),
       priceLabel: draft.priceLabel,
       transaction: draft.transaction,
       category: draft.category,
@@ -12428,14 +12447,20 @@ export default function Home() {
         {view === "add" && (
           <AddProperty
             onSave={saveProperty}
-            managerOptions={Array.from(
-              new Set([currentOwner, ...profiles.map((item) => item.name)]),
-            )}
+            managerOptions={frequentManagers(properties, [currentOwner, ...profiles.map((item) => item.name)])}
             currentOwner={currentOwner}
           />
         )}
         {view === "marketplace" && (
           <Marketplace
+            onProjectNameSave={async (id, projectName) => {
+              const response = await fetch("/api/listings", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ id, action: "project-name", changes: { projectName } }) });
+              const payload = await response.json();
+              if (!response.ok) throw new Error(payload.error || "Unable to save project name");
+              setProperties((items) => items.map((item) => item.id === id ? { ...item, projectName: payload.projectName } : item));
+              setDetail((item) => item?.id === id ? { ...item, projectName: payload.projectName } : item);
+              notify("Project name saved");
+            }}
             properties={visibleProperties}
             currentOwner={currentOwner}
             initialTab={marketplaceScope}
@@ -12538,9 +12563,7 @@ export default function Home() {
       {editingProperty && (
         <EditListingModal
           property={editingProperty}
-          managerOptions={Array.from(
-            new Set([currentOwner, ...profiles.map((item) => item.name)]),
-          )}
+          managerOptions={frequentManagers(properties, [currentOwner, ...profiles.map((item) => item.name)])}
           onClose={() => setEditingProperty(null)}
           onSaved={listingEdited}
           onCoverChange={(image) =>
