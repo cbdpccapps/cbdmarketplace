@@ -1,12 +1,44 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {rankMarketListings,marketDashboard,reports,eligibleListings,marketSegment} from '../lib/market-demand.ts';
+import reviewed from '../lib/demand-sept25.json' with { type: 'json' };
+import {rankMarketListings,marketDashboard,reports,eligibleListings,marketSegment,reportSelection,latestDemandReview} from '../lib/market-demand.ts';
+const priorWeek={start:'2026-09-15',end:'2026-09-21'};
+const firstThree={start:'2026-09-01',end:'2026-09-21'};
 const listing=(id,changes={})=>({id,title:`Unit ${id}`,projectName:'Two Serendra',location:'BGC',category:'Residential Condominium',type:'Condominium Unit',price:150000,priceLabel:'150,000/month',area:100,transaction:'For Lease',status:'Active',image:'',...changes});
+test('calendar includes only complete report windows with explicit partial exclusions',()=>{
+ assert.deepEqual(reportSelection({start:'2026-09-01',end:'2026-09-07'}).indices,[0]);
+ assert.deepEqual(reportSelection(firstThree).indices,[0,1,2]);
+ assert.deepEqual(reportSelection('weekly').indices,[3]);
+ assert.deepEqual(reportSelection('overall').indices,[0,1,2,3]);
+ const partial=reportSelection({start:'2026-09-22',end:'2026-09-25'});
+ assert.equal(partial.indices.length,0);assert.equal(partial.partial.length,1);
+ assert.equal(reportSelection({start:'2026-09-31',end:'2026-10-01'}).valid,false);
+ assert.equal(rankMarketListings([listing(1)],'All',{start:'2026-10-01',end:'2026-10-07'}).length,0);
+ assert.equal(reportSelection({start:'2026-09-25',end:'2026-09-01'}).valid,false);
+});
+test('reviewed import reconciles, keeps no private raw text, and corrects obvious classification errors',()=>{
+ assert.equal(latestDemandReview.reported,reviewed.records.length+reviewed.excluded.length);
+ assert.equal(reviewed.records.length,90);assert.equal(reviewed.undatedRows,105);
+ assert.equal(reviewed.records.find(r=>r.id==='REQ-0096').segment,'Commercial');
+ assert.equal(reviewed.records.find(r=>r.id==='REQ-0078').segment,'Building');
+ assert.equal(reviewed.records.find(r=>r.id==='REQ-0048').segment,'Multi-asset demand');
+ assert.ok(!reviewed.records.some(r=>r.id==='REQ-0076'));
+ assert.ok(reviewed.records.every(r=>!('text' in r)&&!('Original Post' in r)));
+});
+test('latest sale and lease evidence is separated and all categories remain eligible',()=>{
+ const warehouse=listing(8,{category:'Warehouse',type:'Warehouse',location:'Quezon City',projectName:''});
+ assert.equal(rankMarketListings([{...warehouse,transaction:'For Sale'}]).length,0);
+ assert.equal(rankMarketListings([warehouse]).length,1);
+ const building=listing(9,{category:'Building',type:'Office Building',location:'Quezon City',transaction:'For Sale'});
+ assert.equal(rankMarketListings([building]).length,1);
+ const all=rankMarketListings([listing(1),warehouse,building],'All','overall');
+ assert.ok(all.every(r=>r.history.length===4&&r.score===r.parts.reduce((s,x)=>s+x.points,0)));
+});
 test('each report reconciles in its own unit; latest includes missing office and other categories',()=>{
- assert.deepEqual(reports.map(r=>r.chart.reduce((s,x)=>s+x.count,0)),[148,46,273]);
- assert.equal(reports.reduce((s,r)=>s+r.posts,0),680);
+ assert.deepEqual(reports.map(r=>r.chart.reduce((s,x)=>s+x.count,0)),[148,46,273,90]);
+ assert.equal(reports.reduce((s,r)=>s+r.posts,0),813);
  assert.equal(reports[2].counts.Office,8);
- assert.equal(rankMarketListings([listing(1)])[0].score,100);
+ assert.equal(rankMarketListings([listing(1)],"All",priorWeek)[0].score,100);
 });
 test('rankings exclude unavailable/private/sample/external records and deduplicate exact ads',()=>{
  const excluded=[{locked:true},{sample:true},{source:'Lamudi'},{status:'Sold'},{status:'Leased'},{status:'Reserved'},{status:'Inactive'},{status:''}];
@@ -14,13 +46,13 @@ test('rankings exclude unavailable/private/sample/external records and deduplica
 });
 test('weekly and cumulative use different source evidence and can change order',()=>{
  const records=[listing(1,{projectName:'Garden Towers',location:'Makati'}),listing(2,{projectName:'Grand Hyatt',location:'BGC'})];
- assert.equal(rankMarketListings(records)[0].property.id,2);
- assert.equal(rankMarketListings(records,'All','overall')[0].property.id,1);
- for(const item of rankMarketListings(records,'All','overall'))assert.equal(item.score,item.parts.reduce((s,p)=>s+p.points,0));
+ assert.equal(rankMarketListings(records,"All",priorWeek)[0].property.id,2);
+ assert.equal(rankMarketListings(records,'All',firstThree)[0].property.id,1);
+ for(const item of rankMarketListings(records,'All',firstThree))assert.equal(item.score,item.parts.reduce((s,p)=>s+p.points,0));
 });
 test('separate shortlists preserve types and overall takes category leaders before additional condos',()=>{
  const records=[...Array.from({length:6},(_,i)=>listing(i+1)),listing(10,{category:'Warehouse',location:'Quezon City'}),listing(11,{category:'House and Lot',projectName:'Forbes Park',location:'Makati'}),listing(12,{category:'Office Space'}),listing(13,{category:'Lot Only',location:'Cavite'})];
- const d=marketDashboard(records);
+ const d=marketDashboard(records,priorWeek);
  assert.equal(d.overall.length,5);assert.equal(new Set(d.overall.map(x=>x.segment)).size,5);
  assert.equal(d.groups.find(x=>x.segment==='Condo').ranked.length,5);
  assert.deepEqual(d.groups.find(x=>x.segment==='Warehouse').ranked.map(x=>x.property.id),[10]);
@@ -28,7 +60,7 @@ test('separate shortlists preserve types and overall takes category leaders befo
 });
 test('top sale is sale-only and independent of the shortlist transaction filter',()=>{
  const records=[listing(1),listing(2,{transaction:'For Sale'}),listing(3,{category:'Warehouse',transaction:'For Sale',location:'Quezon City'})];
- const d=marketDashboard(records,'weekly','For Lease');
+ const d=marketDashboard(records,priorWeek,'For Lease');
  assert.equal(d.topSale.property.id,2);assert.ok(d.overall.every(x=>x.property.transaction==='For Lease'));
  assert.equal(marketDashboard([listing(1)]).topSale,undefined);
 });

@@ -1,0 +1,967 @@
+{
+  "source": "Facebook_Groups_Property_leads_sept_21_to_25 _2026.xlsx",
+  "reportedRows": 105,
+  "qualifiedPosts": 133,
+  "reviewedRows": 90,
+  "undatedRows": 105,
+  "excluded": [
+    {
+      "id": "REQ-0013",
+      "reason": "Condo sharing"
+    },
+    {
+      "id": "REQ-0015",
+      "reason": "Condo sharing"
+    },
+    {
+      "id": "REQ-0023",
+      "reason": "Seller advertisement"
+    },
+    {
+      "id": "REQ-0035",
+      "reason": "Pawn request, not sale/lease demand"
+    },
+    {
+      "id": "REQ-0036",
+      "reason": "Staycation advertisement"
+    },
+    {
+      "id": "REQ-0038",
+      "reason": "Seller seeking broker"
+    },
+    {
+      "id": "REQ-0039",
+      "reason": "Business investor solicitation"
+    },
+    {
+      "id": "REQ-0062",
+      "reason": "Contractor request"
+    },
+    {
+      "id": "REQ-0063",
+      "reason": "Neighborhood advice, no unit requirement"
+    },
+    {
+      "id": "REQ-0064",
+      "reason": "Per-day filming accommodation"
+    },
+    {
+      "id": "REQ-0069",
+      "reason": "Handyman advertisement"
+    },
+    {
+      "id": "REQ-0076",
+      "reason": "Warehouse advertisement"
+    },
+    {
+      "id": "REQ-0104",
+      "reason": "House advertisement"
+    },
+    {
+      "id": "REQ-0004",
+      "reason": "Repeat of REQ-0003"
+    },
+    {
+      "id": "REQ-0041",
+      "reason": "Repeat of REQ-0006"
+    }
+  ],
+  "records": [
+    {
+      "id": "REQ-0001",
+      "segment": "Condo",
+      "transaction": "For Lease",
+      "places": [],
+      "projects": []
+    },
+    {
+      "id": "REQ-0002",
+      "segment": "Condo",
+      "transaction": "For Lease",
+      "places": [],
+      "projects": []
+    },
+    {
+      "id": "REQ-0003",
+      "segment": "Condo",
+      "transaction": "For Lease",
+      "places": [
+        "BGC",
+        "Salcedo"
+      ],
+      "projects": [
+        "Garden Towers",
+        "Kroma Tower",
+        "Escala Salcedo",
+        "One Lafayette Square",
+        "The Lerato",
+        "Senta"
+      ]
+    },
+    {
+      "id": "REQ-0005",
+      "segment": "Condo",
+      "transaction": "For Sale",
+      "places": [
+        "BGC"
+      ],
+      "projects": []
+    },
+    {
+      "id": "REQ-0006",
+      "segment": "Condo",
+      "transaction": "For Lease",
+      "places": [
+        "Makati"
+      ],
+      "projects": [
+        "Garden Towers",
+        "Park Terraces"
+      ]
+    },
+    {
+      "id": "REQ-0007",
+      "segment": "Condo",
+      "transaction": "For Lease",
+      "places": [
+        "Makati",
+        "Rockwell"
+      ],
+      "projects": []
+    },
+    {
+      "id": "REQ-0008",
+      "segment": "Condo",
+      "transaction": "Multiple",
+      "places": [
+        "Rockwell"
+      ],
+      "projects": [
+        "Manansala",
+        "One Rockwell"
+      ]
+    },
+    {
+      "id": "REQ-0009",
+      "segment": "Condo",
+      "transaction": "For Lease",
+      "places": [
+        "Makati",
+        "Rockwell"
+      ],
+      "projects": []
+    },
+    {
+      "id": "REQ-0010",
+      "segment": "Condo",
+      "transaction": "For Lease",
+      "places": [
+        "Rockwell"
+      ],
+      "projects": [
+        "Joya",
+        "One Rockwell"
+      ]
+    },
+    {
+      "id": "REQ-0011",
+      "segment": "Condo",
+      "transaction": "For Lease",
+      "places": [
+        "Rockwell",
+        "Salcedo",
+        "Uptown"
+      ],
+      "projects": [
+        "Two Serendra"
+      ]
+    },
+    {
+      "id": "REQ-0012",
+      "segment": "Commercial",
+      "transaction": "For Lease",
+      "places": [
+        "Caloocan"
+      ],
+      "projects": []
+    },
+    {
+      "id": "REQ-0014",
+      "segment": "Condo",
+      "transaction": "For Sale",
+      "places": [
+        "Mandaluyong",
+        "Quezon City"
+      ],
+      "projects": []
+    },
+    {
+      "id": "REQ-0016",
+      "segment": "Commercial",
+      "transaction": "For Lease",
+      "places": [
+        "Angono",
+        "Antipolo",
+        "Cainta",
+        "Taytay"
+      ],
+      "projects": []
+    },
+    {
+      "id": "REQ-0017",
+      "segment": "Commercial",
+      "transaction": "For Lease",
+      "places": [
+        "Cainta"
+      ],
+      "projects": []
+    },
+    {
+      "id": "REQ-0018",
+      "segment": "Warehouse",
+      "transaction": "For Lease",
+      "places": [
+        "Las Piñas"
+      ],
+      "projects": []
+    },
+    {
+      "id": "REQ-0019",
+      "segment": "Warehouse",
+      "transaction": "For Lease",
+      "places": [
+        "Angeles",
+        "Mabalacat",
+        "Pampanga"
+      ],
+      "projects": []
+    },
+    {
+      "id": "REQ-0020",
+      "segment": "Warehouse",
+      "transaction": "For Lease",
+      "places": [
+        "Quezon City"
+      ],
+      "projects": []
+    },
+    {
+      "id": "REQ-0021",
+      "segment": "Condo",
+      "transaction": "For Lease",
+      "places": [],
+      "projects": []
+    },
+    {
+      "id": "REQ-0022",
+      "segment": "Condo",
+      "transaction": "For Lease",
+      "places": [],
+      "projects": [
+        "The Levels"
+      ]
+    },
+    {
+      "id": "REQ-0024",
+      "segment": "Warehouse",
+      "transaction": "For Lease",
+      "places": [
+        "Caloocan",
+        "Manila",
+        "Navotas",
+        "Quezon City",
+        "Valenzuela"
+      ],
+      "projects": []
+    },
+    {
+      "id": "REQ-0025",
+      "segment": "Warehouse",
+      "transaction": "For Lease",
+      "places": [
+        "Parañaque"
+      ],
+      "projects": []
+    },
+    {
+      "id": "REQ-0026",
+      "segment": "Warehouse",
+      "transaction": "For Lease",
+      "places": [
+        "Manila"
+      ],
+      "projects": []
+    },
+    {
+      "id": "REQ-0027",
+      "segment": "Warehouse",
+      "transaction": "For Lease",
+      "places": [
+        "Cavite",
+        "Dasmariñas"
+      ],
+      "projects": []
+    },
+    {
+      "id": "REQ-0028",
+      "segment": "Warehouse",
+      "transaction": "For Lease",
+      "places": [
+        "Mandaluyong",
+        "Marikina",
+        "Pasig",
+        "San Juan"
+      ],
+      "projects": []
+    },
+    {
+      "id": "REQ-0029",
+      "segment": "House & Lot",
+      "transaction": "For Lease",
+      "places": [
+        "Ayala Alabang"
+      ],
+      "projects": [
+        "Ayala Alabang"
+      ]
+    },
+    {
+      "id": "REQ-0030",
+      "segment": "House / Apartment",
+      "transaction": "For Lease",
+      "places": [],
+      "projects": []
+    },
+    {
+      "id": "REQ-0031",
+      "segment": "House & Lot",
+      "transaction": "For Lease",
+      "places": [
+        "Ayala Alabang"
+      ],
+      "projects": [
+        "Ayala Alabang"
+      ]
+    },
+    {
+      "id": "REQ-0032",
+      "segment": "Lot / Land",
+      "transaction": "For Sale",
+      "places": [
+        "Ayala Alabang"
+      ],
+      "projects": [
+        "Ayala Alabang"
+      ]
+    },
+    {
+      "id": "REQ-0033",
+      "segment": "Condo",
+      "transaction": "For Lease",
+      "places": [],
+      "projects": []
+    },
+    {
+      "id": "REQ-0034",
+      "segment": "Warehouse",
+      "transaction": "For Lease",
+      "places": [
+        "Cavite",
+        "Parañaque",
+        "Quezon City"
+      ],
+      "projects": []
+    },
+    {
+      "id": "REQ-0037",
+      "segment": "Condo",
+      "transaction": "For Sale",
+      "places": [
+        "Legazpi",
+        "Makati"
+      ],
+      "projects": [
+        "Greenbelt Parkplace",
+        "Greenbelt Radissons",
+        "Greenbelt Chancellor",
+        "Greenbelt Excelsior",
+        "Greenbelt Madison"
+      ]
+    },
+    {
+      "id": "REQ-0040",
+      "segment": "Condo",
+      "transaction": "For Lease",
+      "places": [
+        "Makati",
+        "Rockwell"
+      ],
+      "projects": [
+        "Proscenium"
+      ]
+    },
+    {
+      "id": "REQ-0042",
+      "segment": "Commercial",
+      "transaction": "For Lease",
+      "places": [
+        "Quezon City"
+      ],
+      "projects": []
+    },
+    {
+      "id": "REQ-0043",
+      "segment": "House / Apartment",
+      "transaction": "For Lease",
+      "places": [
+        "Cubao"
+      ],
+      "projects": []
+    },
+    {
+      "id": "REQ-0044",
+      "segment": "House / Apartment",
+      "transaction": "For Lease",
+      "places": [
+        "Cubao"
+      ],
+      "projects": []
+    },
+    {
+      "id": "REQ-0045",
+      "segment": "Office",
+      "transaction": "For Lease",
+      "places": [
+        "BGC"
+      ],
+      "projects": []
+    },
+    {
+      "id": "REQ-0046",
+      "segment": "Office",
+      "transaction": "For Lease",
+      "places": [
+        "BGC"
+      ],
+      "projects": []
+    },
+    {
+      "id": "REQ-0047",
+      "segment": "House / Apartment",
+      "transaction": "For Lease",
+      "places": [
+        "Makati"
+      ],
+      "projects": []
+    },
+    {
+      "id": "REQ-0048",
+      "segment": "Multi-asset demand",
+      "transaction": "Multiple",
+      "places": [
+        "BGC",
+        "Dasmariñas",
+        "Makati",
+        "McKinley",
+        "Rockwell",
+        "Salcedo",
+        "San Juan",
+        "San Lorenzo",
+        "Taguig"
+      ],
+      "projects": [
+        "Garden Towers",
+        "San Lorenzo"
+      ]
+    },
+    {
+      "id": "REQ-0049",
+      "segment": "Condo",
+      "transaction": "For Lease",
+      "places": [
+        "Makati",
+        "Salcedo"
+      ],
+      "projects": []
+    },
+    {
+      "id": "REQ-0050",
+      "segment": "Condo",
+      "transaction": "For Lease",
+      "places": [],
+      "projects": [
+        "Allegra",
+        "Prisma Residences"
+      ]
+    },
+    {
+      "id": "REQ-0051",
+      "segment": "Condo",
+      "transaction": "For Lease",
+      "places": [],
+      "projects": [
+        "Two Serendra"
+      ]
+    },
+    {
+      "id": "REQ-0052",
+      "segment": "Condo",
+      "transaction": "For Lease",
+      "places": [],
+      "projects": []
+    },
+    {
+      "id": "REQ-0053",
+      "segment": "Condo",
+      "transaction": "For Lease",
+      "places": [
+        "BGC",
+        "Makati",
+        "McKinley"
+      ],
+      "projects": []
+    },
+    {
+      "id": "REQ-0054",
+      "segment": "Condo",
+      "transaction": "For Lease",
+      "places": [],
+      "projects": []
+    },
+    {
+      "id": "REQ-0055",
+      "segment": "Condo",
+      "transaction": "For Sale",
+      "places": [],
+      "projects": [
+        "Park Terraces"
+      ]
+    },
+    {
+      "id": "REQ-0056",
+      "segment": "Commercial",
+      "transaction": "For Lease",
+      "places": [
+        "Makati"
+      ],
+      "projects": []
+    },
+    {
+      "id": "REQ-0057",
+      "segment": "Condo",
+      "transaction": "For Sale",
+      "places": [
+        "BGC"
+      ],
+      "projects": []
+    },
+    {
+      "id": "REQ-0058",
+      "segment": "Condo",
+      "transaction": "For Lease",
+      "places": [
+        "BGC"
+      ],
+      "projects": []
+    },
+    {
+      "id": "REQ-0059",
+      "segment": "Condo",
+      "transaction": "For Lease",
+      "places": [],
+      "projects": [
+        "One Serendra"
+      ]
+    },
+    {
+      "id": "REQ-0060",
+      "segment": "Condo",
+      "transaction": "For Lease",
+      "places": [
+        "BGC",
+        "Rockwell"
+      ],
+      "projects": []
+    },
+    {
+      "id": "REQ-0061",
+      "segment": "House / Apartment",
+      "transaction": "For Lease",
+      "places": [
+        "BGC"
+      ],
+      "projects": []
+    },
+    {
+      "id": "REQ-0065",
+      "segment": "Condo",
+      "transaction": "For Lease",
+      "places": [
+        "BGC"
+      ],
+      "projects": []
+    },
+    {
+      "id": "REQ-0066",
+      "segment": "Condo",
+      "transaction": "For Lease",
+      "places": [
+        "Antipolo"
+      ],
+      "projects": [
+        "Grand Hyatt"
+      ]
+    },
+    {
+      "id": "REQ-0067",
+      "segment": "Condo",
+      "transaction": "For Sale",
+      "places": [
+        "BGC",
+        "Makati",
+        "Rockwell"
+      ],
+      "projects": []
+    },
+    {
+      "id": "REQ-0068",
+      "segment": "Condo",
+      "transaction": "For Lease",
+      "places": [],
+      "projects": []
+    },
+    {
+      "id": "REQ-0070",
+      "segment": "Condo",
+      "transaction": "For Lease",
+      "places": [
+        "Legazpi",
+        "Makati",
+        "Rockwell",
+        "Salcedo"
+      ],
+      "projects": []
+    },
+    {
+      "id": "REQ-0071",
+      "segment": "Condo",
+      "transaction": "For Lease",
+      "places": [],
+      "projects": []
+    },
+    {
+      "id": "REQ-0072",
+      "segment": "Condo",
+      "transaction": "For Lease",
+      "places": [],
+      "projects": []
+    },
+    {
+      "id": "REQ-0073",
+      "segment": "Condo",
+      "transaction": "For Lease",
+      "places": [],
+      "projects": [
+        "Verve",
+        "Maridien",
+        "Icon Plaza"
+      ]
+    },
+    {
+      "id": "REQ-0074",
+      "segment": "Warehouse",
+      "transaction": "For Lease",
+      "places": [
+        "Cavite"
+      ],
+      "projects": []
+    },
+    {
+      "id": "REQ-0075",
+      "segment": "Warehouse",
+      "transaction": "For Lease",
+      "places": [
+        "Caloocan",
+        "Quezon City",
+        "Valenzuela"
+      ],
+      "projects": []
+    },
+    {
+      "id": "REQ-0077",
+      "segment": "Warehouse",
+      "transaction": "For Lease",
+      "places": [
+        "Carmona",
+        "Silang"
+      ],
+      "projects": []
+    },
+    {
+      "id": "REQ-0078",
+      "segment": "Building",
+      "transaction": "For Sale",
+      "places": [
+        "Makati",
+        "Mandaluyong",
+        "Pasig",
+        "Quezon City"
+      ],
+      "projects": []
+    },
+    {
+      "id": "REQ-0079",
+      "segment": "Office",
+      "transaction": "For Sale",
+      "places": [
+        "BGC"
+      ],
+      "projects": []
+    },
+    {
+      "id": "REQ-0080",
+      "segment": "House & Lot",
+      "transaction": "For Lease",
+      "places": [],
+      "projects": []
+    },
+    {
+      "id": "REQ-0081",
+      "segment": "Condo",
+      "transaction": "For Lease",
+      "places": [
+        "BGC",
+        "Makati",
+        "Mandaluyong",
+        "Quezon City"
+      ],
+      "projects": []
+    },
+    {
+      "id": "REQ-0082",
+      "segment": "House & Lot",
+      "transaction": "For Lease",
+      "places": [
+        "San Lorenzo"
+      ],
+      "projects": [
+        "San Lorenzo"
+      ]
+    },
+    {
+      "id": "REQ-0083",
+      "segment": "House & Lot",
+      "transaction": "For Sale",
+      "places": [
+        "Mandaluyong"
+      ],
+      "projects": []
+    },
+    {
+      "id": "REQ-0084",
+      "segment": "Condo",
+      "transaction": "For Lease",
+      "places": [
+        "BGC"
+      ],
+      "projects": []
+    },
+    {
+      "id": "REQ-0085",
+      "segment": "Condo",
+      "transaction": "For Lease",
+      "places": [
+        "BGC"
+      ],
+      "projects": []
+    },
+    {
+      "id": "REQ-0086",
+      "segment": "Condo",
+      "transaction": "For Lease",
+      "places": [
+        "Makati",
+        "Salcedo"
+      ],
+      "projects": []
+    },
+    {
+      "id": "REQ-0087",
+      "segment": "House & Lot",
+      "transaction": "For Sale",
+      "places": [
+        "Bacoor",
+        "General Trias",
+        "Imus"
+      ],
+      "projects": []
+    },
+    {
+      "id": "REQ-0088",
+      "segment": "Condo",
+      "transaction": "For Lease",
+      "places": [
+        "BGC"
+      ],
+      "projects": []
+    },
+    {
+      "id": "REQ-0089",
+      "segment": "Condo",
+      "transaction": "For Lease",
+      "places": [],
+      "projects": [
+        "Two Serendra"
+      ]
+    },
+    {
+      "id": "REQ-0090",
+      "segment": "Condo",
+      "transaction": "For Sale",
+      "places": [
+        "BGC"
+      ],
+      "projects": [
+        "One Serendra"
+      ]
+    },
+    {
+      "id": "REQ-0091",
+      "segment": "Condo",
+      "transaction": "For Lease",
+      "places": [],
+      "projects": [
+        "One Serendra",
+        "Arya"
+      ]
+    },
+    {
+      "id": "REQ-0092",
+      "segment": "Condo",
+      "transaction": "For Lease",
+      "places": [
+        "BGC",
+        "Uptown"
+      ],
+      "projects": []
+    },
+    {
+      "id": "REQ-0093",
+      "segment": "Condo",
+      "transaction": "For Lease",
+      "places": [
+        "Uptown"
+      ],
+      "projects": []
+    },
+    {
+      "id": "REQ-0094",
+      "segment": "Condo",
+      "transaction": "For Lease",
+      "places": [
+        "Uptown"
+      ],
+      "projects": [
+        "One Serendra",
+        "Avida Turf",
+        "Avida 34th"
+      ]
+    },
+    {
+      "id": "REQ-0095",
+      "segment": "Office",
+      "transaction": "For Lease",
+      "places": [
+        "BGC"
+      ],
+      "projects": []
+    },
+    {
+      "id": "REQ-0096",
+      "segment": "Commercial",
+      "transaction": "For Lease",
+      "places": [
+        "Nuvali"
+      ],
+      "projects": []
+    },
+    {
+      "id": "REQ-0097",
+      "segment": "Condo",
+      "transaction": "For Lease",
+      "places": [
+        "Makati"
+      ],
+      "projects": []
+    },
+    {
+      "id": "REQ-0098",
+      "segment": "House / Apartment",
+      "transaction": "For Lease",
+      "places": [
+        "Makati"
+      ],
+      "projects": []
+    },
+    {
+      "id": "REQ-0099",
+      "segment": "House & Lot",
+      "transaction": "For Lease",
+      "places": [
+        "Ayala Alabang"
+      ],
+      "projects": []
+    },
+    {
+      "id": "REQ-0100",
+      "segment": "House & Lot",
+      "transaction": "For Lease",
+      "places": [
+        "Ayala Alabang"
+      ],
+      "projects": []
+    },
+    {
+      "id": "REQ-0101",
+      "segment": "Lot / Land",
+      "transaction": "For Sale",
+      "places": [
+        "Tagaytay"
+      ],
+      "projects": [
+        "Tagaytay Heights"
+      ]
+    },
+    {
+      "id": "REQ-0102",
+      "segment": "Condo",
+      "transaction": "For Lease",
+      "places": [
+        "Rockwell"
+      ],
+      "projects": []
+    },
+    {
+      "id": "REQ-0103",
+      "segment": "Condo",
+      "transaction": "For Lease",
+      "places": [
+        "BGC"
+      ],
+      "projects": [
+        "Grand Hyatt"
+      ]
+    },
+    {
+      "id": "REQ-0105",
+      "segment": "Commercial",
+      "transaction": "For Lease",
+      "places": [
+        "Nuvali",
+        "Santa Rosa",
+        "Tagaytay"
+      ],
+      "projects": []
+    }
+  ]
+}
