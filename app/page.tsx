@@ -58,6 +58,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { listingLink, listingLinkTarget } from "../lib/listing-links";
 import { detectProjectName, matchesListingScope } from "../lib/property-project";
 import { furnishingChoices, residentialFilters, moneyValue, frequentManagers } from "../lib/listing-fields";
+import { MarketPriorities } from "./market-priorities";
 
 type View =
   | "home"
@@ -2318,6 +2319,7 @@ function WorkspaceHome({
         </form>
       </section>
 
+      <MarketPriorities properties={properties.map(property => ({ ...property, category: canonicalPropertyCategory(property.category, property.type, property.rawText), projectName: detectProjectName(property) }))} onOpen={selection => { const property = properties.find(item => item.id === selection.id); if (property) onOpenProperty(property); }} />
       <section className="home-market-section">
         <div className="home-section-heading">
           <div>
