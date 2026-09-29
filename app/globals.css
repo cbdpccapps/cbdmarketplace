@@ -1375,3 +1375,83 @@ html[data-view-mode="mobile"] .access-card { margin: 30px auto; }
 .related-search-results { margin-top: 32px; padding-top: 24px; border-top: 2px solid #dce0ef; }
 .related-search-results > h3 { margin: 0 0 8px; font-size: 20px; }
 .related-search-results > p { margin: 0 0 20px; color: #69748b; font-size: 14px; }
+/* CBD glass surfaces: opaque fallback first, translucency when supported. */
+:root {
+  --glass-surface: linear-gradient(145deg, rgba(255,255,255,.90), rgba(244,248,255,.72) 55%, rgba(232,239,255,.78));
+  --glass-edge: rgba(255,255,255,.88);
+  --glass-shadow: inset 0 1px 0 rgba(255,255,255,.98), inset 0 -1px 0 rgba(135,158,203,.13), 0 8px 28px rgba(32,54,101,.08), 0 1px 4px rgba(32,54,101,.05);
+}
+.app-shell {
+  background: radial-gradient(ellipse at 12% 15%, rgba(163,193,244,.26), transparent 48%),
+    radial-gradient(ellipse at 90% 40%, rgba(179,177,239,.20), transparent 44%),
+    radial-gradient(ellipse at 55% 85%, rgba(155,209,224,.18), transparent 42%), #eef2f9;
+}
+:is(.panel, .stat-card, .property-card, .requirement-card, .home-listing-card,
+  .home-requirement-card, .home-search-panel, .filter-panel, .priority-card,
+  .market-sale-hero, .market-type-panel, .demand-chart, .demand-movement,
+  .notification-panel, .source-download-card, .missing-card, .matched-row,
+  .profile-property, .profile-requirement, .analysis-summary article,
+  .backup-actions-grid > article, .backup-actions-grid > article.source-download-card, .access-card) {
+  background: #f8faff;
+  border: 1px solid var(--glass-edge);
+  border-radius: 18px;
+  box-shadow: var(--glass-shadow);
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :is(.panel, .stat-card, .property-card, .requirement-card, .home-listing-card,
+    .home-requirement-card, .home-search-panel, .filter-panel, .priority-card,
+    .market-sale-hero, .market-type-panel, .demand-chart, .demand-movement,
+    .notification-panel, .source-download-card, .missing-card, .matched-row,
+  .profile-property, .profile-requirement, .analysis-summary article,
+  .backup-actions-grid > article, .backup-actions-grid > article.source-download-card, .access-card) {
+    background: var(--glass-surface);
+    -webkit-backdrop-filter: blur(16px) saturate(135%);
+    backdrop-filter: blur(16px) saturate(135%);
+  }
+}
+/* Keep the large container light so the cards inside retain their depth. */
+.market-priorities.market-v2 {
+  background: linear-gradient(135deg, rgba(222,232,250,.46), rgba(247,249,255,.30));
+  border-color: rgba(255,255,255,.78);
+  box-shadow: inset 0 1px 0 white;
+}
+.home-listing-card > footer,
+.notification-panel > div > button { background: rgba(255,255,255,.38); }
+.demand-kpis > div {
+  background: linear-gradient(140deg, rgba(56,72,139,.94), rgba(32,43,98,.92));
+  border: 1px solid rgba(255,255,255,.48);
+  border-radius: 16px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.34), 0 8px 22px rgba(30,42,92,.12);
+}
+.home-market-stats > span, .market-mini-metrics > div, .market-week-scores > div {
+  background: linear-gradient(140deg, rgba(255,255,255,.82), rgba(235,241,254,.54));
+  border: 1px solid rgba(255,255,255,.82);
+  box-shadow: inset 0 1px 0 white, 0 3px 12px rgba(37,54,98,.04);
+}
+.missing-card { background: linear-gradient(145deg, rgba(255,250,237,.96), rgba(255,243,216,.84)); }
+:is(.property-card, .home-listing-card, .stat-card.clickable) {
+  transition: box-shadow .2s ease, border-color .2s ease, transform .2s ease;
+}
+@media (hover: hover) {
+  :is(.property-card, .home-listing-card, .stat-card.clickable):hover {
+    border-color: white;
+    box-shadow: inset 0 1px 0 white, inset 0 -1px 0 rgba(135,158,203,.16), 0 14px 34px rgba(32,54,101,.13);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.property-card, .home-listing-card, .stat-card.clickable) { transition: none; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  :is(.panel, .stat-card, .property-card, .requirement-card, .home-listing-card,
+    .home-requirement-card, .home-search-panel, .filter-panel, .priority-card,
+    .market-sale-hero, .market-type-panel, .demand-chart, .demand-movement,
+    .notification-panel, .source-download-card, .missing-card, .matched-row,
+  .profile-property, .profile-requirement, .analysis-summary article,
+  .backup-actions-grid > article, .backup-actions-grid > article.source-download-card, .access-card) {
+    background: #f8faff;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+.access-card { padding: 26px; }
