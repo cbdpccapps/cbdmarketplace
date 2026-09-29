@@ -570,8 +570,38 @@ function propertySearchDocument(property: Property) {
   );
 }
 
-function propertySearchScore(property: Property, query: string) {
-  const normalizedQuery = normalizePropertySearch(query);
+function propertySearchIntent(query: string) {
+  const text = normalizePropertySearch(query);
+  const intents: [string, RegExp][] = [
+    ["House and Lot", /\bhouse lot\b/],
+    ["Lot Only", /\b(?:(?:commercial|residential|industrial|vacant|agricultural) )?(?:lot(?: only)?|land)\b/],
+    ["Building", /\b(?:(?:office|commercial|apartment|whole) )?building\b/],
+    ["Warehouse", /\bwarehouse(?: space)?\b/],
+    ["Office Space", /\boffice(?: space)?\b/],
+    ["Commercial", /\b(?:commercial|retail)(?: space)?\b/],
+    ["Residential Condominium", /\bcondominium\b/],
+    ["House and Lot", /\bhouse\b/],
+    ["Resort", /\bresort\b/],
+    ["Island", /\bisland\b/],
+  ];
+  const intent = intents.find(([, pattern]) => pattern.test(text));
+  return { category: intent?.[0], remainder: intent ? text.replace(intent[1], " ").trim() : text };
+}
+
+function propertySearchCategory(property: Property) {
+  // Use the actual property type, never an incidental use mentioned in its description.
+  const type = propertySearchIntent(property.type || "").category;
+  return type || (property.category === "Residential" ? "Residential Condominium" : property.category);
+}
+
+function propertySearchScore(property: Property, query: string, related = false) {
+  const intent = propertySearchIntent(query);
+  const actualCategory = propertySearchCategory(property);
+  if (intent.category) {
+    const relatedTypes: Record<string, string[]> = { Commercial: ["Office Space"], "Office Space": ["Commercial"] };
+    if (related ? !relatedTypes[intent.category]?.includes(actualCategory) : actualCategory !== intent.category) return -1;
+  } else if (related) return -1;
+  const normalizedQuery = intent.category ? intent.remainder : normalizePropertySearch(query);
   if (!normalizedQuery) return 1;
   const bedroomIntent = normalizedQuery.match(/\b(\d+)\s+bedroom\b/);
   if (
@@ -632,6 +662,15 @@ function propertySearchScore(property: Property, query: string) {
 
 function propertyMatchesSearch(property: Property, query: string) {
   return propertySearchScore(property, query) >= 0;
+}
+
+function splitPropertySearchResults(properties: Property[], query: string) {
+  const matches = properties.filter(property => propertyMatchesSearch(property, query));
+  const suggestions = query.trim() && matches.length < 5
+    ? properties.filter(property => !matches.includes(property) && propertySearchScore(property, query, true) >= 0)
+      .sort((a, b) => propertySearchScore(b, query, true) - propertySearchScore(a, query, true) || recordTime(b) - recordTime(a) || b.id - a.id).slice(0, 6)
+    : [];
+  return { matches, suggestions };
 }
 
 function sortPropertiesBySearchRelevance(properties: Property[], query: string) {
@@ -2140,11 +2179,10 @@ function WorkspaceHome({
         .filter((value) => value && value !== "Not provided"),
     ),
   ).sort();
-  const matchingProperties = sortPropertiesBySearchRelevance(
+  const homeCandidates = sortPropertiesBySearchRelevance(
     properties.filter((property) => {
       return (
         matchesListingScope(property, listingScope, currentOwner) &&
-        propertyMatchesSearch(property, query) &&
         (transaction === "All" || property.transaction === transaction) &&
         (category === "All categories" || property.category === category) &&
         (location === "All locations" ||
@@ -2161,6 +2199,7 @@ function WorkspaceHome({
     }),
     query,
   );
+  const { matches: matchingProperties, suggestions: homeSuggestions } = splitPropertySearchResults(homeCandidates, query);
   const newestRequirements = newestFirst(
     requirementsData.filter((requirement) => requirement.status !== "Closed"),
   ).slice(0, 4);
@@ -2435,6 +2474,86 @@ function WorkspaceHome({
             </button>
           </div>
         )}
+        {homeSuggestions.length > 0 && <section className="related-search-results" aria-label="Related listings">
+          <h3>Related listings</h3><p>Different property types that match your other search terms and filters. These are not direct matches.</p>
+          <div className="home-listing-grid">
+            {homeSuggestions.map((property) => (
+              <article className="home-listing-card" key={property.id}>
+                <button
+                  className="home-listing-photo"
+                  onClick={() => onOpenProperty(property)}
+                  aria-label={`View ${property.title}`}
+                >
+                  <img src={property.image} alt={property.title} />
+                  <span
+                    className={`transaction ${property.transaction === "For Sale" ? "sale" : "lease"}`}
+                  >
+                    {property.transaction}
+                  </span>
+                  {isRecentUpload(property) && <em>Recent upload</em>}
+                </button>
+                <div className="home-listing-body">
+                  <span className="home-listing-category">
+                    {property.category} · {property.type}
+                  </span>
+                  <button
+                    className="home-listing-title"
+                    onClick={() => onOpenProperty(property)}
+                  >
+                    {property.title}
+                  </button>
+                  <p>
+                    <MapPin size={13} />
+                    {property.location}
+                  </p>
+                  <ProjectName property={property} />
+                  <strong>{property.priceLabel}</strong>
+                  <div className="home-listing-specs">
+                    <span>
+                      {property.area
+                        ? `${property.area.toLocaleString()} sqm`
+                        : "Area not provided"}
+                    </span>
+                    {property.beds !== undefined && (
+                      <span>
+                        <BedDouble size={14} />
+                        {property.beds} bed{property.beds !== 1 ? "s" : ""}
+                      </span>
+                    )}
+                    {property.baths !== undefined && (
+                      <span>
+                        <Bath size={14} />
+                        {property.baths} bath{property.baths !== 1 ? "s" : ""}
+                      </span>
+                    )}
+                    <span>
+                      <ParkingCircle size={14} />
+                      {property.parking || "—"}
+                    </span>
+                  </div>
+                </div>
+                <footer>
+                  <button onClick={() => onOwnerProfile(property.owner)}>
+                    <UserRound size={13} />
+                    <span>
+                      <small>Uploaded by</small>
+                      {property.owner}
+                    </span>
+                    <ChevronRight size={13} />
+                  </button>
+                  <button
+                    className="home-view-details"
+                    onClick={() => onOpenProperty(property)}
+                  >
+                    <Eye size={14} /> Full details
+                  </button>
+                  <CopyListingLink property={property} />
+                </footer>
+              </article>
+            ))}
+          </div>
+        </section>}
+
       </section>
 
       <section className="home-requirements-section">
@@ -4632,7 +4751,7 @@ function Marketplace({
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [sort, setSort] = useState("Newest first");
 
-  const filtered = useMemo(() => {
+  const candidates = useMemo(() => {
     const tabProperties =
       tab === "external"
         ? showSamples
@@ -4648,7 +4767,6 @@ function Marketplace({
     let result = tabProperties.filter((property) => {
       if (property.locked && property.owner !== currentOwner) return false;
       return (
-        propertyMatchesSearch(property, query) &&
         matchesListingScope(property, listingScope, currentOwner) &&
         (transaction === "All" || property.transaction === transaction) &&
         (category === "All categories" || property.category === category) &&
@@ -4683,6 +4801,8 @@ function Marketplace({
     sort,
     showSamples,
   ]);
+
+  const { matches: filtered, suggestions } = splitPropertySearchResults(candidates, query);
 
   return (
     <div className="page marketplace-page">
@@ -4834,7 +4954,7 @@ function Marketplace({
 
       <div className="result-bar">
         <span>
-          <strong>{filtered.length}</strong> properties shown{" "}
+          <strong>{filtered.length}</strong> {query.trim() ? "matching listings" : "properties shown"}{" "}
           <small>
             ·{" "}
             {tab === "external"
@@ -4912,6 +5032,29 @@ function Marketplace({
           </button>
         </div>
       )}
+      {suggestions.length > 0 && <section className="related-search-results" aria-label="Related listings">
+        <h3>Related listings</h3>
+        <p>Different property types that match your other search terms and filters. These are not direct matches.</p>
+        <div className={`property-grid ${list ? "list-view" : ""}`}>
+          {suggestions.map((property) => (
+            <PropertyCard
+              key={property.id}
+              property={property}
+              currentOwner={currentOwner}
+              list={list}
+              onLock={onLock}
+              onStatusChange={onStatusChange}
+              onDelete={onDelete}
+              onCopy={onCopy}
+              onOpen={onOpen}
+              onProjectNameSave={onProjectNameSave}
+              onEdit={onEdit}
+              onOwnerProfile={onOwnerProfile}
+            />
+          ))}
+        </div>
+      </section>}
+
     </div>
   );
 }

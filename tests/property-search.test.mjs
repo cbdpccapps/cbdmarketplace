@@ -10,13 +10,13 @@ const ast = ts.createSourceFile('page.tsx', source, ts.ScriptTarget.Latest, true
 const names = new Set(['recordTime', 'newestFirst', 'propertySearchStopWords', 'writtenSearchNumbers',
   'normalizePropertySearch', 'propertySearchEditDistance', 'propertySearchTokenMatches',
   'propertySearchTokenQuality', 'numericMatches', 'propertyBedroomCount', 'propertyBathroomCount',
-  'propertySearchDocument', 'propertySearchScore', 'propertyMatchesSearch', 'sortPropertiesBySearchRelevance']);
+  'propertySearchIntent', 'propertySearchCategory', 'splitPropertySearchResults', 'propertySearchDocument', 'propertySearchScore', 'propertyMatchesSearch', 'sortPropertiesBySearchRelevance']);
 const helpers = ast.statements.filter((statement) =>
   names.has(statement.name?.text) || (ts.isVariableStatement(statement) &&
     statement.declarationList.declarations.some((declaration) => names.has(declaration.name.getText(ast)))))
   .map((statement) => statement.getText(ast)).join('\n');
-const { matches, rank } = vm.runInNewContext(ts.transpileModule(helpers +
-  '\n;({ matches: propertyMatchesSearch, rank: sortPropertiesBySearchRelevance });',
+const { matches, rank, split } = vm.runInNewContext(ts.transpileModule(helpers +
+  '\n;({ matches: propertyMatchesSearch, rank: sortPropertiesBySearchRelevance, split: splitPropertySearchResults });',
   { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText);
 
 const infinity = { id: 1, title: 'FOR LEASE | Infinity Tower', location: 'Bonifacio Global City',
@@ -52,4 +52,30 @@ test('building-name matches outrank incidental description matches and empty sea
   assert.equal(rank([incidental, infinity], 'tower infiinty')[0].id, infinity.id);
   assert.equal(rank([incidental, infinity], '')[0].id, incidental.id);
   assert.equal(matches(infinity, '   '), true);
+});
+
+
+const commercial = {...infinity,id:10,title:'Commercial space BGC',category:'Commercial',type:'Retail Space'};
+const office = {...commercial,id:11,title:'Office space BGC',category:'Office Space',type:'Office Space',description:'Commercial space for office use'};
+test('explicit commercial and office intent never mix direct results',()=>{
+ assert.equal(matches(commercial,'commercial space bgc'),true);
+ assert.equal(matches(office,'commercial space bgc'),false);
+ assert.equal(matches(commercial,'office space bgc'),false);
+ assert.equal(matches(office,'office bgc'),true);
+ const results=split([commercial,office],'commercial space bgc');
+ assert.deepEqual(Array.from(results.matches,p=>p.id),[10]);
+ assert.deepEqual(Array.from(results.suggestions,p=>p.id),[11]);
+});
+test('related suggestions preserve other terms and only appear for scarce results',()=>{
+ assert.equal(split([office],'commercial space bgc').suggestions.length,1);
+ assert.equal(split([{...office,location:'Makati',title:'Office Makati'}],'commercial space bgc').suggestions.length,0);
+ assert.equal(split([office],'commercial space bgc infinity').suggestions.length,0);
+ assert.equal(split([office],'').suggestions.length,0);
+ const enough=Array.from({length:5},(_,i)=>({...commercial,id:100+i}));
+ assert.equal(split([...enough,office],'commercial space bgc').suggestions.length,0);
+});
+test('property types stay distinct even when descriptions mention alternate uses',()=>{
+ assert.equal(matches({...office,type:'Office Space',category:'Commercial'},'commercial space bgc'),false);
+ assert.equal(matches({...commercial,type:'Commercial Lot',category:'Lot Only'},'commercial space bgc'),false);
+ assert.equal(matches({...commercial,type:'Commercial Lot',category:'Lot Only'},'commercial lot bgc'),true);
 });
