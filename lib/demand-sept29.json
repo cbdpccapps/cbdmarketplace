@@ -1,0 +1,182 @@
+{
+  "report": {
+    "label": "Sep 29",
+    "coverage": "Sep 24–29",
+    "start": "2026-09-24",
+    "end": "2026-09-29",
+    "posts": 377,
+    "opportunities": 292,
+    "unit": "Reported unique opportunities (unverified)",
+    "counts": {
+      "Condo": 145,
+      "Warehouse": 56,
+      "House & Lot": 17,
+      "House / Apartment": 19,
+      "Lot / Land": 11,
+      "Office": 20,
+      "Commercial": 24
+    },
+    "transactionCounts": {
+      "For Sale": {
+        "Condo": 18,
+        "Warehouse": 10,
+        "House & Lot": 9,
+        "House / Apartment": 1,
+        "Lot / Land": 8,
+        "Office": 3,
+        "Commercial": 0
+      },
+      "For Lease": {
+        "Condo": 127,
+        "Warehouse": 46,
+        "House & Lot": 8,
+        "House / Apartment": 18,
+        "Lot / Land": 3,
+        "Office": 17,
+        "Commercial": 24
+      }
+    },
+    "transactionPlaces": {
+      "For Sale": {
+        "Condo": [
+          "Makati",
+          "BGC",
+          "Taguig"
+        ],
+        "Warehouse": [
+          "Caloocan",
+          "Valenzuela",
+          "Binondo",
+          "South Luzon"
+        ],
+        "House & Lot": [
+          "Pasig",
+          "Pampanga",
+          "Mandaluyong"
+        ],
+        "Lot / Land": [
+          "Bulacan",
+          "Baguio",
+          "Pampanga",
+          "Tagaytay"
+        ],
+        "Office": [
+          "BGC",
+          "Taguig",
+          "Quezon City",
+          "Mandaluyong",
+          "Pasig",
+          "Makati"
+        ]
+      },
+      "For Lease": {
+        "Condo": [
+          "BGC",
+          "Taguig",
+          "Makati",
+          "Rockwell",
+          "McKinley",
+          "Kapitolyo",
+          "Greenfield",
+          "Ortigas"
+        ],
+        "Warehouse": [
+          "Quezon City",
+          "Pasig",
+          "Taytay",
+          "Cainta",
+          "Carmona",
+          "Silang",
+          "CAMANAVA",
+          "Tondo"
+        ],
+        "House & Lot": [
+          "Makati",
+          "Alabang",
+          "Muntinlupa"
+        ],
+        "Lot / Land": [
+          "Meycauayan",
+          "Marilao"
+        ],
+        "Office": [
+          "BGC",
+          "Taguig",
+          "Makati",
+          "Ortigas",
+          "Pasig",
+          "Pasay",
+          "Mandaluyong",
+          "Cainta",
+          "Cavite"
+        ],
+        "Commercial": [
+          "Antipolo",
+          "Angono",
+          "Taytay",
+          "Cainta",
+          "Makati",
+          "Pasig",
+          "Taguig",
+          "Quezon City"
+        ]
+      }
+    },
+    "transactionProjects": {
+      "For Sale": {
+        "Condo": [
+          "Park Terraces",
+          "One Serendra"
+        ],
+        "Lot / Land": [
+          "Ayala Alabang",
+          "Pinewoods",
+          "Tagaytay Heights"
+        ]
+      },
+      "For Lease": {
+        "Condo": [
+          "Two Serendra",
+          "One Serendra",
+          "Park Terraces",
+          "Garden Towers",
+          "Prisma Residences",
+          "Allegra"
+        ],
+        "House & Lot": [
+          "Ayala Alabang",
+          "Hillsborough",
+          "Alabang 400"
+        ]
+      }
+    },
+    "places": {},
+    "projects": {}
+  },
+  "priorityProjects": [
+    {
+      "label": "One Serendra",
+      "count": 3
+    },
+    {
+      "label": "Park Terraces",
+      "count": 3
+    },
+    {
+      "label": "Two Serendra",
+      "count": 2
+    },
+    {
+      "label": "Garden Towers",
+      "count": 2
+    },
+    {
+      "label": "Prisma Residences",
+      "count": 1
+    },
+    {
+      "label": "Allegra",
+      "count": 1
+    }
+  ]
+}

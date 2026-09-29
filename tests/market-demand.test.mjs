@@ -2,16 +2,17 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import reviewed from '../lib/demand-sept25.json' with { type: 'json' };
 import {rankMarketListings,marketDashboard,reports,eligibleListings,marketSegment,reportSelection,latestDemandReview} from '../lib/market-demand.ts';
+const september25={start:'2026-09-21',end:'2026-09-25'};
 const priorWeek={start:'2026-09-15',end:'2026-09-21'};
 const firstThree={start:'2026-09-01',end:'2026-09-21'};
 const listing=(id,changes={})=>({id,title:`Unit ${id}`,projectName:'Two Serendra',location:'BGC',category:'Residential Condominium',type:'Condominium Unit',price:150000,priceLabel:'150,000/month',area:100,transaction:'For Lease',status:'Active',image:'',...changes});
 test('calendar includes only complete report windows with explicit partial exclusions',()=>{
  assert.deepEqual(reportSelection({start:'2026-09-01',end:'2026-09-07'}).indices,[0]);
  assert.deepEqual(reportSelection(firstThree).indices,[0,1,2]);
- assert.deepEqual(reportSelection('weekly').indices,[3]);
- assert.deepEqual(reportSelection('overall').indices,[0,1,2,3]);
+ assert.deepEqual(reportSelection('weekly').indices,[4]);
+ assert.deepEqual(reportSelection('overall').indices,[0,1,2,3,4]);
  const partial=reportSelection({start:'2026-09-22',end:'2026-09-25'});
- assert.equal(partial.indices.length,0);assert.equal(partial.partial.length,1);
+ assert.equal(partial.indices.length,0);assert.equal(partial.partial.length,2);
  assert.equal(reportSelection({start:'2026-09-31',end:'2026-10-01'}).valid,false);
  assert.equal(rankMarketListings([listing(1)],'All',{start:'2026-10-01',end:'2026-10-07'}).length,0);
  assert.equal(reportSelection({start:'2026-09-25',end:'2026-09-01'}).valid,false);
@@ -27,16 +28,16 @@ test('reviewed import reconciles, keeps no private raw text, and corrects obviou
 });
 test('latest sale and lease evidence is separated and all categories remain eligible',()=>{
  const warehouse=listing(8,{category:'Warehouse',type:'Warehouse',location:'Quezon City',projectName:''});
- assert.equal(rankMarketListings([{...warehouse,transaction:'For Sale'}]).length,0);
+ assert.equal(rankMarketListings([{...warehouse,transaction:'For Sale'}],'All',september25).length,0);
  assert.equal(rankMarketListings([warehouse]).length,1);
  const building=listing(9,{category:'Building',type:'Office Building',location:'Quezon City',transaction:'For Sale'});
- assert.equal(rankMarketListings([building]).length,1);
+ assert.equal(rankMarketListings([building],'All',september25).length,1);
  const all=rankMarketListings([listing(1),warehouse,building],'All','overall');
- assert.ok(all.every(r=>r.history.length===4&&r.score===r.parts.reduce((s,x)=>s+x.points,0)));
+ assert.ok(all.every(r=>r.history.length===5&&r.score===r.parts.reduce((s,x)=>s+x.points,0)));
 });
 test('each report reconciles in its own unit; latest includes missing office and other categories',()=>{
- assert.deepEqual(reports.map(r=>r.chart.reduce((s,x)=>s+x.count,0)),[148,46,273,90]);
- assert.equal(reports.reduce((s,r)=>s+r.posts,0),813);
+ assert.deepEqual(reports.map(r=>r.chart.reduce((s,x)=>s+x.count,0)),[148,46,273,90,292]);
+ assert.equal(reports.reduce((s,r)=>s+r.posts,0),1190);
  assert.equal(reports[2].counts.Office,8);
  assert.equal(rankMarketListings([listing(1)],"All",priorWeek)[0].score,100);
 });
@@ -69,4 +70,27 @@ test('no unsupported resort/island rank or Metro Manila false location credit',(
  const p=listing(2,{category:'Warehouse',projectName:'',location:'Metro Manila'});
  assert.equal(rankMarketListings([p])[0].parts[1].points,0);
  assert.equal(marketSegment(listing(3,{category:'Office Space'})),'Office');
+});
+
+
+test('September 29 reconciles every type and sale/lease without excluding warehouses',()=>{
+ const r=reports[4];
+ assert.equal(r.start,'2026-09-24');assert.equal(r.end,'2026-09-29');
+ assert.equal(Object.values(r.transactionCounts['For Sale']).reduce((a,b)=>a+b,0),49);
+ assert.equal(Object.values(r.transactionCounts['For Lease']).reduce((a,b)=>a+b,0),243);
+ for(const [type,count] of Object.entries(r.counts))assert.equal(r.transactionCounts['For Sale'][type]+r.transactionCounts['For Lease'][type],count);
+ const sale=listing(30,{category:'Warehouse',transaction:'For Sale',location:'Caloocan',projectName:''});
+ assert.equal(rankMarketListings([sale])[0].history[0].count,10);
+ assert.equal(rankMarketListings([sale])[0].history[0].place,'Caloocan');
+ assert.equal(rankMarketListings([listing(31,{category:'Commercial',transaction:'For Sale'})]).length,0);
+});
+
+test('new eligible uploads rerank immediately and sold listings leave the shortlist',()=>{
+ const existing=listing(1,{projectName:'',location:'Unknown'});
+ const uploaded=listing(2,{transaction:'For Sale',projectName:'Park Terraces',location:'Makati'});
+ assert.equal(marketDashboard([existing]).topSale,undefined);
+ const updated=marketDashboard([existing,uploaded]);
+ assert.equal(updated.topSale.property.id,2);
+ assert.equal(updated.overall[0].property.id,2);
+ assert.equal(marketDashboard([existing,{...uploaded,status:'Sold'}]).topSale,undefined);
 });

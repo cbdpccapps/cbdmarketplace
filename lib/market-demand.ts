@@ -1,3 +1,5 @@
+import september29Data from './demand-sept29.json' with { type: 'json' };
+const {report:september29,priorityProjects:september29PriorityProjects}=september29Data;
 import september25 from './demand-sept25.json' with { type: 'json' };
 // Counts retain each source's units; no mixed-unit or cross-week client totals.
 export const segments=['Condo','Warehouse','House & Lot','House / Apartment','Lot / Land','Office','Commercial','Building','Resort','Island','Other'] as const;
@@ -6,7 +8,7 @@ export type DateRange={start:string;end:string};
 export type Period='weekly'|'overall'|DateRange;
 export type MarketListing={id:number;title:string;location:string;category:string;type:string;projectName?:string;price:number;priceLabel:string;area:number;transaction:string;status?:string;locked?:boolean;sample?:boolean;source?:string;image:string};
 type Signals=Partial<Record<Segment,string[]>>;
-type Report={label:string;coverage:string;posts:number;opportunities:number;unit:string;counts:Partial<Record<Segment,number>>;chart:{label:string;count:number}[];places:Signals;projects:Signals;start?:string;end?:string};
+type Report={label:string;coverage:string;posts:number;opportunities:number;unit:string;counts:Partial<Record<Segment,number>>;chart:{label:string;count:number}[];places:Signals;projects:Signals;start?:string;end?:string;transactionCounts?:Record<string,Partial<Record<Segment,number>>>;transactionPlaces?:Record<string,Signals>;transactionProjects?:Record<string,Signals>};
 export const reports:Report[]=[
  {label:'Sep 7',coverage:'Sep 1–7',posts:200,opportunities:148,unit:'Estimated unique requirements',counts:{Condo:55,Warehouse:34,'House & Lot':10,'Lot / Land':5,Office:5,Commercial:19,Other:20},chart:[{label:'Condo',count:55},{label:'Warehouse',count:34},{label:'Commercial',count:19},{label:'House & Lot',count:10},{label:'Lot / Land',count:5},{label:'Office',count:5},{label:'Other',count:20}],
  places:{Condo:['BGC','Bonifacio Global City','Makati'],Warehouse:['Bicutan','Marikina','Muntinlupa','San Pedro','Quezon City','Parañaque','Manila','Las Piñas','Bulacan','Bacoor'],'House & Lot':['Makati','Alabang'],'Lot / Land':['Quezon City','Rizal','Pangasinan'],Office:['Makati','BGC','Bonifacio Global City','Pasay'],Commercial:['Makati','Pasig','Taguig','Quezon City'],Building:['Quezon City']},projects:{Condo:['Two Serendra','The Suites','Garden Towers','One Serendra','West Gallery Place','East Gallery Place','Uptown Parksuites'],'House & Lot':['Bel Air','Dasmarinas Village','San Lorenzo','Magallanes Village','Forbes Park'],'Lot / Land':['Bel Air']}},
@@ -19,9 +21,11 @@ reports.forEach((r,i)=>{r.start=['2026-09-01','2026-09-08','2026-09-15'][i];r.en
 const reviewedCounts=Object.fromEntries([...new Set(september25.records.map(r=>r.segment))].map(segment=>[segment,september25.records.filter(r=>r.segment===segment).length]));
 const newSignals=(field:'places'|'projects')=>Object.fromEntries(segments.map(segment=>[segment,[...new Set(september25.records.filter(r=>r.segment===segment&&r.transaction!=='Multiple').flatMap(r=>r[field]))]])) as Signals;
 reports.push({label:'Sep 25',coverage:'Sep 21–25',start:'2026-09-21',end:'2026-09-25',posts:133,opportunities:90,unit:'Reviewed demand records (not unique clients)',counts:reviewedCounts,chart:Object.entries(reviewedCounts).map(([label,count])=>({label,count})),places:newSignals('places'),projects:newSignals('projects')});
+reports.push({...september29,chart:Object.entries(september29.counts).map(([label,count])=>({label,count}))});
+export const latestReportIndex=reports.length-1;
 export const latestDemandReview={reported:105,retained:90,excluded:15,undated:105};
 export function reportSelection(period:Period='weekly'){
- const range=typeof period==='object'?period:period==='weekly'?{start:'2026-09-21',end:'2026-09-25'}:{start:'2026-09-01',end:'2026-09-25'};
+ const range=typeof period==='object'?period:period==='weekly'?{start:reports.at(-1)!.start!,end:reports.at(-1)!.end!}:{start:reports[0].start!,end:reports.at(-1)!.end!};
  const validDay=(value:string)=>/^\d{4}-\d{2}-\d{2}$/.test(value)&&Number.isFinite(Date.parse(value))&&new Date(value).toISOString().slice(0,10)===value;
  const valid=validDay(range.start)&&validDay(range.end)&&range.start<=range.end;
  const indices=valid?reports.flatMap((r,i)=>r.start!>=range.start&&r.end!<=range.end?[i]:[]):[];
@@ -32,7 +36,7 @@ export const demandByType=reports[2].chart;
 export const demandByProject=[{label:'Two Serendra',count:6},{label:'Uptown Parksuites',count:5},{label:'Serendra (unspecified)',count:5},{label:'Proscenium',count:4},{label:'Park Triangle',count:3},{label:'Grand Hyatt',count:3},{label:'One Serendra',count:2},{label:'Forbeswood Parklane',count:2}];
 const projectCounts:Record<string,number>[]=[{'Two Serendra':3,'The Suites':3,'Garden Towers':2,'One Serendra':1,'West Gallery Place':1,'East Gallery Place':1},{'Two Serendra':2,'The Florence':1,Venice:1,'Park Terraces':1,'Garden Towers':1,Serendra:1},Object.fromEntries(demandByProject.filter(x=>x.label!=='Serendra (unspecified)').map(x=>[x.label,x.count]))];
 projectCounts.push(Object.fromEntries((reports[3].projects.Condo||[]).map(name=>[name,september25.records.filter(r=>r.segment==='Condo'&&r.transaction!=='Multiple'&&r.projects.includes(name)).length])));
-export function reportProjectChart(index:number){return index===2?demandByProject:Object.entries(projectCounts[index]||{}).map(([label,count])=>({label,count})).sort((a,b)=>b.count-a.count).slice(0,8);}
+export function reportProjectChart(index:number){return index===4?september29PriorityProjects:index===2?demandByProject:Object.entries(projectCounts[index]||{}).map(([label,count])=>({label,count})).sort((a,b)=>b.count-a.count).slice(0,8);}
 const key=(s:string)=>s.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 const includes=(s:string,word:string)=>` ${key(s)} `.includes(` ${key(word)} `);
 export function marketSegment(p:MarketListing):Segment{if(/apartment|staff house/i.test(p.type))return 'House / Apartment';return ({'residential condominium':'Condo',warehouse:'Warehouse','house and lot':'House & Lot','lot only':'Lot / Land','office space':'Office',commercial:'Commercial',building:'Building',resort:'Resort',island:'Island'} as Record<string,Segment>)[key(p.category)]||'Other';}
@@ -51,12 +55,12 @@ export function rankMarketListings<T extends MarketListing>(listings:T[],transac
   const details=(p.price>0?7:0)+(p.area>0?7:0)+(validLocation?6:0);
   const history=reports.map((report,reportIndex)=>{
    const matchingRecords=september25.records.filter(r=>r.segment===type&&(r.transaction===p.transaction||r.transaction==='Multiple'));
-   const count=reportIndex===3?matchingRecords.length:report.counts[type],supported=reportIndex===3?count!>0:count!==undefined||type==='Building';
-   const scopedProjects=reportIndex===3?[...new Set(matchingRecords.filter(r=>r.transaction!=='Multiple').flatMap(r=>r.projects))]:report.projects[type]||[];
-   const scopedPlaces=reportIndex===3?[...new Set(matchingRecords.filter(r=>r.transaction!=='Multiple').flatMap(r=>r.places))]:report.places[type]||[];
+   const count=report.transactionCounts?report.transactionCounts[p.transaction]?.[type]:reportIndex===3?matchingRecords.length:report.counts[type],supported=report.transactionCounts||reportIndex===3?!!count:count!==undefined||type==='Building';
+   const scopedProjects=report.transactionProjects?report.transactionProjects[p.transaction]?.[type]||[]:reportIndex===3?[...new Set(matchingRecords.filter(r=>r.transaction!=='Multiple').flatMap(r=>r.projects))]:report.projects[type]||[];
+   const scopedPlaces=report.transactionPlaces?report.transactionPlaces[p.transaction]?.[type]||[]:reportIndex===3?[...new Set(matchingRecords.filter(r=>r.transaction!=='Multiple').flatMap(r=>r.places))]:report.places[type]||[];
    const project=scopedProjects.find(name=>includes(p.projectName||'',name));
    const place=scopedPlaces.find(name=>includes(location,name));
-   const projectCount=project?(reportIndex===3?matchingRecords.filter(r=>r.transaction!=='Multiple'&&r.projects.includes(project)).length:projectCounts[reportIndex][project]):undefined;
+   const projectCount=project?(reportIndex===3?matchingRecords.filter(r=>r.transaction!=='Multiple'&&r.projects.includes(project)).length:projectCounts[reportIndex]?.[project]):undefined;
    const demand=count===undefined?0:Math.round(count/Math.max(...report.chart.map(x=>x.count))*30);
    const focus=supported?(project?(type==='Condo'?(projectCount===undefined?35:25+Math.round(projectCount/Math.max(1,...Object.values(projectCounts[reportIndex]))*25)):50):place?25:0):0;
    return {label:report.label,count,unit:report.unit,supported,project,projectCount,place,demand,focus,details:supported?details:0,score:supported?demand+focus+details:0};

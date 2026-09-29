@@ -11843,6 +11843,44 @@ export default function Home() {
       });
   }, [profile]);
 
+  // Keep another account's uploads/status changes reflected in Home priorities.
+  const currentProperties = useRef(properties);
+  useEffect(() => { currentProperties.current = properties; }, [properties]);
+  useEffect(() => {
+    if (!profile || view !== "home" || listingLoadState !== "ready") return;
+    let stopped = false;
+    let pending = false;
+    const controller = new AbortController();
+    async function refreshInventory() {
+      if (pending || document.visibilityState !== "visible") return;
+      pending = true;
+      const snapshot = currentProperties.current;
+      try {
+        const response = await fetch("/api/listings", { cache: "no-store", signal: controller.signal });
+        if (!response.ok) return;
+        const payload = await response.json() as { listings?: Property[] };
+        if (!stopped && Array.isArray(payload.listings)) {
+          const refreshed = payload.listings.map(normalizePropertyRecord);
+          // A local upload/edit completed during the request: preserve that newer state.
+          setProperties(current => current === snapshot ? refreshed : current);
+        }
+      } catch {
+        // Keep the last successful inventory on a transient network failure.
+      } finally { pending = false; }
+    }
+    void refreshInventory();
+    const interval = window.setInterval(refreshInventory, 60_000);
+    window.addEventListener("focus", refreshInventory);
+    document.addEventListener("visibilitychange", refreshInventory);
+    return () => {
+      stopped = true;
+      controller.abort();
+      window.clearInterval(interval);
+      window.removeEventListener("focus", refreshInventory);
+      document.removeEventListener("visibilitychange", refreshInventory);
+    };
+  }, [profile, view, listingLoadState]);
+
   useEffect(() => {
     if (!linkedListingId || !profile || listingLoadState !== "ready") return;
     const sharedListing = properties.find(
