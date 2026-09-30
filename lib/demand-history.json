@@ -1,0 +1,5418 @@
+{
+  "reports": [
+    {
+      "label": "Jun 10",
+      "coverage": "Jun 10",
+      "start": "2026-06-10",
+      "end": "2026-06-10",
+      "posts": 15,
+      "opportunities": 15,
+      "unit": "Source-classified requirements (exact repeats removed)",
+      "counts": {
+        "House & Lot": 2,
+        "Resort": 1,
+        "Condo": 6,
+        "Commercial": 1,
+        "Other": 5
+      },
+      "chart": [
+        {
+          "label": "House & Lot",
+          "count": 2
+        },
+        {
+          "label": "Resort",
+          "count": 1
+        },
+        {
+          "label": "Condo",
+          "count": 6
+        },
+        {
+          "label": "Commercial",
+          "count": 1
+        },
+        {
+          "label": "Other",
+          "count": 5
+        }
+      ],
+      "places": {},
+      "projects": {},
+      "source": "Facebook_Groups_Property_leads_june_10_2026.xlsx",
+      "datasetKey": "9be33d182a50aeed1f41df73",
+      "dateBasis": "Filename reporting snapshot; not verified dates of all posts",
+      "records": [
+        {
+          "key": "d21c2754af82381a8f8d5fd4",
+          "segment": "House & Lot",
+          "transaction": "For Sale",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "311f313dd56367c0bb105571",
+          "segment": "Resort",
+          "transaction": "Unknown",
+          "places": [
+            "Cavite"
+          ],
+          "projects": []
+        },
+        {
+          "key": "cc87002a127552191945b980",
+          "segment": "Condo",
+          "transaction": "Unknown",
+          "places": [
+            "Makati"
+          ],
+          "projects": []
+        },
+        {
+          "key": "f693fa3c446703365eefc9e5",
+          "segment": "Condo",
+          "transaction": "For Sale",
+          "places": [
+            "Laguna"
+          ],
+          "projects": []
+        },
+        {
+          "key": "d6190cf208e2786e2449aad6",
+          "segment": "Commercial",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "7590e11f12169ac27f7a30d3",
+          "segment": "House & Lot",
+          "transaction": "For Sale",
+          "places": [
+            "Parañaque"
+          ],
+          "projects": []
+        },
+        {
+          "key": "a647edc4edd9cb713d3e12db",
+          "segment": "Condo",
+          "transaction": "Unknown",
+          "places": [
+            "BGC"
+          ],
+          "projects": []
+        },
+        {
+          "key": "5844e39b4e1097373340026e",
+          "segment": "Other",
+          "transaction": "For Sale",
+          "places": [
+            "BGC"
+          ],
+          "projects": []
+        },
+        {
+          "key": "052788b1a2e85cea1e44d479",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "d07f7e019b12b74ff2e07f31",
+          "segment": "Other",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "6715b818750328bceb5094ce",
+          "segment": "Other",
+          "transaction": "For Lease",
+          "places": [
+            "BGC"
+          ],
+          "projects": []
+        },
+        {
+          "key": "c14b6953f9b492359307cae6",
+          "segment": "Condo",
+          "transaction": "Unknown",
+          "places": [
+            "Makati"
+          ],
+          "projects": []
+        },
+        {
+          "key": "588c7cf5996401ee2049d2b1",
+          "segment": "Condo",
+          "transaction": "For Sale",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "a5ae46391cc580bc9959a8f0",
+          "segment": "Other",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "611d707e82495935a57b1334",
+          "segment": "Other",
+          "transaction": "For Sale",
+          "places": [],
+          "projects": []
+        }
+      ]
+    },
+    {
+      "label": "Jun 11",
+      "coverage": "Jun 11",
+      "start": "2026-06-11",
+      "end": "2026-06-11",
+      "posts": 26,
+      "opportunities": 24,
+      "unit": "Source-classified requirements (exact repeats removed)",
+      "counts": {
+        "Warehouse": 3,
+        "Office": 7,
+        "Commercial": 2,
+        "Condo": 11,
+        "Lot / Land": 1
+      },
+      "chart": [
+        {
+          "label": "Warehouse",
+          "count": 3
+        },
+        {
+          "label": "Office",
+          "count": 7
+        },
+        {
+          "label": "Commercial",
+          "count": 2
+        },
+        {
+          "label": "Condo",
+          "count": 11
+        },
+        {
+          "label": "Lot / Land",
+          "count": 1
+        }
+      ],
+      "places": {},
+      "projects": {},
+      "source": "Facebook_Groups_Property_leads_june_11_2026.xlsx",
+      "datasetKey": "2607f3debca488510300ce51",
+      "dateBasis": "Filename reporting snapshot; not verified dates of all posts",
+      "records": [
+        {
+          "key": "86078018b461faadcb2ab617",
+          "segment": "Warehouse",
+          "transaction": "For Lease",
+          "places": [
+            "Caloocan"
+          ],
+          "projects": []
+        },
+        {
+          "key": "c761d7f55a34064307d40fef",
+          "segment": "Office",
+          "transaction": "Unknown",
+          "places": [
+            "BGC"
+          ],
+          "projects": []
+        },
+        {
+          "key": "be1be0846ee8e307c08c07da",
+          "segment": "Office",
+          "transaction": "Unknown",
+          "places": [
+            "Quezon City"
+          ],
+          "projects": []
+        },
+        {
+          "key": "fce47816c8da4ac7066da9ad",
+          "segment": "Commercial",
+          "transaction": "For Sale",
+          "places": [
+            "Makati"
+          ],
+          "projects": []
+        },
+        {
+          "key": "32a42ba4ba7d6f8a67e73024",
+          "segment": "Condo",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "cb65f6d5d77364642a157ae6",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [
+            "Makati"
+          ],
+          "projects": []
+        },
+        {
+          "key": "f488a59f9d49d1a1282829d1",
+          "segment": "Warehouse",
+          "transaction": "For Sale",
+          "places": [
+            "Makati"
+          ],
+          "projects": [
+            "Bel Air"
+          ]
+        },
+        {
+          "key": "92f12576ef9c12a2cf8b2bcb",
+          "segment": "Condo",
+          "transaction": "Multiple",
+          "places": [
+            "Makati"
+          ],
+          "projects": []
+        },
+        {
+          "key": "b18e3f39905bb283fc4267ad",
+          "segment": "Warehouse",
+          "transaction": "For Lease",
+          "places": [
+            "Cavite"
+          ],
+          "projects": []
+        },
+        {
+          "key": "2e190a6b226f6cfc74a844a7",
+          "segment": "Condo",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "53eacea29d0ba1ce5f026e7a",
+          "segment": "Condo",
+          "transaction": "Unknown",
+          "places": [
+            "Makati"
+          ],
+          "projects": []
+        },
+        {
+          "key": "bc8f7427bc5ecdfadb46724e",
+          "segment": "Lot / Land",
+          "transaction": "For Lease",
+          "places": [
+            "Quezon City"
+          ],
+          "projects": []
+        },
+        {
+          "key": "1f52b822dd97fe8cb4dcd250",
+          "segment": "Condo",
+          "transaction": "For Sale",
+          "places": [
+            "Makati"
+          ],
+          "projects": [
+            "One Rockwell"
+          ]
+        },
+        {
+          "key": "96037e5feda4e487d0c7bedf",
+          "segment": "Condo",
+          "transaction": "For Sale",
+          "places": [
+            "BGC"
+          ],
+          "projects": [
+            "Forbeswood Heights"
+          ]
+        },
+        {
+          "key": "72115b83110fe2cb48c57a29",
+          "segment": "Condo",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "c77e1a8727a5291f789153e8",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [
+            "Makati"
+          ],
+          "projects": []
+        },
+        {
+          "key": "c957f19139987a1785b28261",
+          "segment": "Office",
+          "transaction": "For Sale",
+          "places": [
+            "Makati"
+          ],
+          "projects": []
+        },
+        {
+          "key": "9ab460a7c7f3ebcfdf084488",
+          "segment": "Condo",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "1fb1fab0707e83eabd23c5f0",
+          "segment": "Office",
+          "transaction": "For Lease",
+          "places": [
+            "Pasay"
+          ],
+          "projects": []
+        },
+        {
+          "key": "8927dc9e9e8a45d4a47e9979",
+          "segment": "Office",
+          "transaction": "For Lease",
+          "places": [
+            "BGC"
+          ],
+          "projects": []
+        },
+        {
+          "key": "214fa507590d51d93b76bb3f",
+          "segment": "Office",
+          "transaction": "For Lease",
+          "places": [
+            "BGC"
+          ],
+          "projects": []
+        },
+        {
+          "key": "c3d0203ca823757d9aa0a248",
+          "segment": "Office",
+          "transaction": "For Sale",
+          "places": [
+            "Makati"
+          ],
+          "projects": []
+        },
+        {
+          "key": "92cc35e92bd9bb3cf7305201",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "96fd2503ee26cc6e21a1efde",
+          "segment": "Commercial",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        }
+      ]
+    },
+    {
+      "label": "Jun 16",
+      "coverage": "Jun 16",
+      "start": "2026-06-16",
+      "end": "2026-06-16",
+      "posts": 35,
+      "opportunities": 35,
+      "unit": "Source-classified requirements (exact repeats removed)",
+      "counts": {
+        "Warehouse": 8,
+        "Condo": 15,
+        "Office": 4,
+        "Commercial": 4,
+        "Lot / Land": 3,
+        "Building": 1
+      },
+      "chart": [
+        {
+          "label": "Warehouse",
+          "count": 8
+        },
+        {
+          "label": "Condo",
+          "count": 15
+        },
+        {
+          "label": "Office",
+          "count": 4
+        },
+        {
+          "label": "Commercial",
+          "count": 4
+        },
+        {
+          "label": "Lot / Land",
+          "count": 3
+        },
+        {
+          "label": "Building",
+          "count": 1
+        }
+      ],
+      "places": {},
+      "projects": {},
+      "source": "Facebook_Groups_Property_leads_june_16_2026.xlsx",
+      "datasetKey": "db910b60259fcfb7de62b222",
+      "dateBasis": "Filename reporting snapshot; not verified dates of all posts",
+      "records": [
+        {
+          "key": "04cc622b31cb4c4f64a0379e",
+          "segment": "Warehouse",
+          "transaction": "For Sale",
+          "places": [
+            "Makati"
+          ],
+          "projects": []
+        },
+        {
+          "key": "5a95810c60fedef7d26a1f2e",
+          "segment": "Condo",
+          "transaction": "For Sale",
+          "places": [
+            "BGC"
+          ],
+          "projects": []
+        },
+        {
+          "key": "ebe580237ca1bf91aee13853",
+          "segment": "Office",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "566bf18a956015fb0dd6c7ab",
+          "segment": "Condo",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "417d07a933fe8a732b6ccaa9",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "ea7a2947340d992edfee8e39",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "ca1155c2c29c9da19decd953",
+          "segment": "Commercial",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "5fcfc4483ced05181398ff03",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "16d82ee3e668300a7142c65b",
+          "segment": "Office",
+          "transaction": "For Lease",
+          "places": [
+            "BGC"
+          ],
+          "projects": []
+        },
+        {
+          "key": "af2b7fe19e0e4078ce5e5e5c",
+          "segment": "Warehouse",
+          "transaction": "For Sale",
+          "places": [
+            "Makati"
+          ],
+          "projects": []
+        },
+        {
+          "key": "92a692c5a8628012c8e06588",
+          "segment": "Condo",
+          "transaction": "For Sale",
+          "places": [],
+          "projects": [
+            "Two Serendra"
+          ]
+        },
+        {
+          "key": "e4a9c6ce8e5e2895c5f1519a",
+          "segment": "Lot / Land",
+          "transaction": "For Sale",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "64cf48ffc7ae05a4e426f6c1",
+          "segment": "Warehouse",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "39bc47392cfb6ff1f8e8d5dc",
+          "segment": "Condo",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "bae3a5f2894aa3180560342f",
+          "segment": "Warehouse",
+          "transaction": "For Lease",
+          "places": [
+            "Makati"
+          ],
+          "projects": []
+        },
+        {
+          "key": "dc65f9f216007b3d6adfda4e",
+          "segment": "Warehouse",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "98c8d58c8eb3b9fc42f021d1",
+          "segment": "Commercial",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "a26aa35cca4c8a3dc627e451",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [
+            "Mandaluyong"
+          ],
+          "projects": []
+        },
+        {
+          "key": "fc5a7924a6e108e3ade95106",
+          "segment": "Commercial",
+          "transaction": "For Lease",
+          "places": [
+            "BGC"
+          ],
+          "projects": []
+        },
+        {
+          "key": "49f553655b925d49a0dd222f",
+          "segment": "Lot / Land",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "5b92b4836f588e40170daf84",
+          "segment": "Lot / Land",
+          "transaction": "For Sale",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "bc8351126d7a108408d3cbc4",
+          "segment": "Building",
+          "transaction": "For Lease",
+          "places": [
+            "BGC"
+          ],
+          "projects": []
+        },
+        {
+          "key": "da6976c618a8454d86f74bbd",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [
+            "BGC"
+          ],
+          "projects": []
+        },
+        {
+          "key": "da98f9773c1103e1effb9ff7",
+          "segment": "Condo",
+          "transaction": "For Sale",
+          "places": [
+            "Alabang"
+          ],
+          "projects": []
+        },
+        {
+          "key": "8e46782321e30a7eb65200a0",
+          "segment": "Warehouse",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "68dab72d8b2952569f8637c1",
+          "segment": "Office",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "b8a7ca437c76d7dbe2cc158d",
+          "segment": "Office",
+          "transaction": "Unknown",
+          "places": [
+            "Quezon City"
+          ],
+          "projects": []
+        },
+        {
+          "key": "5be582c4940e0a8366cd5445",
+          "segment": "Commercial",
+          "transaction": "For Sale",
+          "places": [
+            "Makati"
+          ],
+          "projects": []
+        },
+        {
+          "key": "32a42ba4ba7d6f8a67e73024",
+          "segment": "Condo",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": [
+            "Icon Residences"
+          ]
+        },
+        {
+          "key": "cb65f6d5d77364642a157ae6",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [
+            "Makati"
+          ],
+          "projects": []
+        },
+        {
+          "key": "0d7ab9b68fc5b4d6e1874461",
+          "segment": "Warehouse",
+          "transaction": "For Sale",
+          "places": [
+            "Makati"
+          ],
+          "projects": []
+        },
+        {
+          "key": "92f12576ef9c12a2cf8b2bcb",
+          "segment": "Condo",
+          "transaction": "Multiple",
+          "places": [
+            "Makati"
+          ],
+          "projects": []
+        },
+        {
+          "key": "6461f2aaabefbf79e7d045a5",
+          "segment": "Warehouse",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "d1e2ce82a3ebcf7f04fadd1d",
+          "segment": "Condo",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "d8676d7a6400124fd6034eec",
+          "segment": "Condo",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        }
+      ]
+    },
+    {
+      "label": "Jun 18",
+      "coverage": "Jun 18",
+      "start": "2026-06-18",
+      "end": "2026-06-18",
+      "posts": 14,
+      "opportunities": 14,
+      "unit": "Source-classified requirements (exact repeats removed)",
+      "counts": {
+        "Condo": 6,
+        "Commercial": 2,
+        "Office": 1,
+        "Warehouse": 5
+      },
+      "chart": [
+        {
+          "label": "Condo",
+          "count": 6
+        },
+        {
+          "label": "Commercial",
+          "count": 2
+        },
+        {
+          "label": "Office",
+          "count": 1
+        },
+        {
+          "label": "Warehouse",
+          "count": 5
+        }
+      ],
+      "places": {},
+      "projects": {},
+      "source": "Facebook_Groups_Property_leads_june_18_2026.xlsx",
+      "datasetKey": "20af92ab71794d8c3fe241b6",
+      "dateBasis": "Filename reporting snapshot; not verified dates of all posts",
+      "records": [
+        {
+          "key": "774544baafaa627318a30bc0",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "d39390c2aa6540a1c3ec8356",
+          "segment": "Condo",
+          "transaction": "Unknown",
+          "places": [
+            "Makati"
+          ],
+          "projects": []
+        },
+        {
+          "key": "e2bab21b988d24cde3aabb2d",
+          "segment": "Commercial",
+          "transaction": "For Lease",
+          "places": [
+            "Makati"
+          ],
+          "projects": []
+        },
+        {
+          "key": "7c9031b1c75cead2b33e2c60",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [
+            "Makati"
+          ],
+          "projects": []
+        },
+        {
+          "key": "bb4ab128212dd17f00a6e641",
+          "segment": "Condo",
+          "transaction": "Unknown",
+          "places": [
+            "Pasig"
+          ],
+          "projects": []
+        },
+        {
+          "key": "9854c5c03190f7c012428c44",
+          "segment": "Condo",
+          "transaction": "Unknown",
+          "places": [
+            "BGC"
+          ],
+          "projects": []
+        },
+        {
+          "key": "bfa69750461f606ba59baebc",
+          "segment": "Commercial",
+          "transaction": "For Lease",
+          "places": [
+            "Makati"
+          ],
+          "projects": []
+        },
+        {
+          "key": "92ee20808e4959747427e19b",
+          "segment": "Office",
+          "transaction": "For Lease",
+          "places": [
+            "Pasig"
+          ],
+          "projects": []
+        },
+        {
+          "key": "a5fb4f793c0b1fbc8df8aa98",
+          "segment": "Warehouse",
+          "transaction": "Unknown",
+          "places": [
+            "Caloocan"
+          ],
+          "projects": []
+        },
+        {
+          "key": "f9e6a8e3ac19c39e1da28a79",
+          "segment": "Warehouse",
+          "transaction": "For Lease",
+          "places": [
+            "Makati"
+          ],
+          "projects": []
+        },
+        {
+          "key": "8e46782321e30a7eb65200a0",
+          "segment": "Warehouse",
+          "transaction": "For Lease",
+          "places": [
+            "Caloocan"
+          ],
+          "projects": []
+        },
+        {
+          "key": "146967d61ee95a4eae4ba6a7",
+          "segment": "Warehouse",
+          "transaction": "For Lease",
+          "places": [
+            "Quezon City"
+          ],
+          "projects": []
+        },
+        {
+          "key": "29cb25aeff637c5fb5a10070",
+          "segment": "Warehouse",
+          "transaction": "For Sale",
+          "places": [
+            "Makati"
+          ],
+          "projects": [
+            "Forbes Park"
+          ]
+        },
+        {
+          "key": "5a95810c60fedef7d26a1f2e",
+          "segment": "Condo",
+          "transaction": "For Sale",
+          "places": [
+            "BGC"
+          ],
+          "projects": []
+        }
+      ]
+    },
+    {
+      "label": "Jun 19",
+      "coverage": "Jun 19",
+      "start": "2026-06-19",
+      "end": "2026-06-19",
+      "posts": 12,
+      "opportunities": 12,
+      "unit": "Source-classified requirements (exact repeats removed)",
+      "counts": {
+        "Warehouse": 5,
+        "Office": 1,
+        "Condo": 6
+      },
+      "chart": [
+        {
+          "label": "Warehouse",
+          "count": 5
+        },
+        {
+          "label": "Office",
+          "count": 1
+        },
+        {
+          "label": "Condo",
+          "count": 6
+        }
+      ],
+      "places": {},
+      "projects": {},
+      "source": "Facebook_Groups_Property_leads_june_19_2026.xlsx",
+      "datasetKey": "0dea8ee6b0e32b0d5639dcb8",
+      "dateBasis": "Filename reporting snapshot; not verified dates of all posts",
+      "records": [
+        {
+          "key": "5d46b6ec63e0ae67ff0600a3",
+          "segment": "Warehouse",
+          "transaction": "For Sale",
+          "places": [
+            "Makati"
+          ],
+          "projects": [
+            "Bel Air",
+            "San Lorenzo"
+          ]
+        },
+        {
+          "key": "23ab7c7b9909862f165ba59a",
+          "segment": "Warehouse",
+          "transaction": "Unknown",
+          "places": [
+            "Pasig"
+          ],
+          "projects": []
+        },
+        {
+          "key": "40b01e45c30044e3747e58f8",
+          "segment": "Office",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "fb88c09dbb976b21f739a087",
+          "segment": "Condo",
+          "transaction": "For Sale",
+          "places": [
+            "BGC"
+          ],
+          "projects": []
+        },
+        {
+          "key": "86d64fe7621b937f53ac7e30",
+          "segment": "Warehouse",
+          "transaction": "For Lease",
+          "places": [
+            "Manila"
+          ],
+          "projects": []
+        },
+        {
+          "key": "1e87a4157ae3aaa854fa28f3",
+          "segment": "Warehouse",
+          "transaction": "For Lease",
+          "places": [
+            "Makati"
+          ],
+          "projects": []
+        },
+        {
+          "key": "dd29e4d877ab0e753f0583c6",
+          "segment": "Warehouse",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "1ea82116a6948807b1cadd8d",
+          "segment": "Condo",
+          "transaction": "Unknown",
+          "places": [
+            "Makati"
+          ],
+          "projects": []
+        },
+        {
+          "key": "1fdcd0940442314dfaf02164",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [
+            "Taguig"
+          ],
+          "projects": []
+        },
+        {
+          "key": "d4cfce21111f3e85fc0cef5a",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": [
+            "West Gallery Place"
+          ]
+        },
+        {
+          "key": "58d87b12bdcf73d6de6036f0",
+          "segment": "Condo",
+          "transaction": "Unknown",
+          "places": [
+            "Pasay"
+          ],
+          "projects": []
+        },
+        {
+          "key": "25ef3a875930dad458bdc8f6",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        }
+      ]
+    },
+    {
+      "label": "Jun 22",
+      "coverage": "Jun 22",
+      "start": "2026-06-22",
+      "end": "2026-06-22",
+      "posts": 13,
+      "opportunities": 13,
+      "unit": "Source-classified requirements (exact repeats removed)",
+      "counts": {
+        "Condo": 6,
+        "Commercial": 3,
+        "Warehouse": 1,
+        "Lot / Land": 1,
+        "Office": 2
+      },
+      "chart": [
+        {
+          "label": "Condo",
+          "count": 6
+        },
+        {
+          "label": "Commercial",
+          "count": 3
+        },
+        {
+          "label": "Warehouse",
+          "count": 1
+        },
+        {
+          "label": "Lot / Land",
+          "count": 1
+        },
+        {
+          "label": "Office",
+          "count": 2
+        }
+      ],
+      "places": {},
+      "projects": {},
+      "source": "Facebook_Groups_Property_leads_june_22_2026.xlsx",
+      "datasetKey": "d1573ac0dbc1f5dac476a94d",
+      "dateBasis": "Filename reporting snapshot; not verified dates of all posts",
+      "records": [
+        {
+          "key": "58afc0a5eb43823b6fc37216",
+          "segment": "Condo",
+          "transaction": "Unknown",
+          "places": [
+            "BGC"
+          ],
+          "projects": [
+            "Two Serendra"
+          ]
+        },
+        {
+          "key": "16bc6c7512018cc2eec38d6c",
+          "segment": "Commercial",
+          "transaction": "For Lease",
+          "places": [
+            "BGC"
+          ],
+          "projects": []
+        },
+        {
+          "key": "fd16859b4be7b2971c688701",
+          "segment": "Condo",
+          "transaction": "For Sale",
+          "places": [
+            "BGC"
+          ],
+          "projects": [
+            "Two Serendra"
+          ]
+        },
+        {
+          "key": "b46dad96be1b7ed768e073fa",
+          "segment": "Commercial",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "a44a80dfec4766a7011e09cf",
+          "segment": "Condo",
+          "transaction": "Unknown",
+          "places": [
+            "Manila"
+          ],
+          "projects": []
+        },
+        {
+          "key": "4fe2c0f9d7f35643fddcd96b",
+          "segment": "Condo",
+          "transaction": "For Sale",
+          "places": [
+            "Manila"
+          ],
+          "projects": []
+        },
+        {
+          "key": "4d2b42b3db78fbf2b7a35a10",
+          "segment": "Warehouse",
+          "transaction": "For Sale",
+          "places": [
+            "Makati"
+          ],
+          "projects": []
+        },
+        {
+          "key": "a5609e66ccd716b2530cb286",
+          "segment": "Lot / Land",
+          "transaction": "Unknown",
+          "places": [
+            "Cavite"
+          ],
+          "projects": []
+        },
+        {
+          "key": "028f5137496c0902d6331c16",
+          "segment": "Office",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "ae0f60787c18cc82505899d3",
+          "segment": "Office",
+          "transaction": "For Lease",
+          "places": [
+            "BGC"
+          ],
+          "projects": []
+        },
+        {
+          "key": "3ba75ce1ce2cd3057693fdc0",
+          "segment": "Commercial",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "011aef415b60ce9dd226ce57",
+          "segment": "Condo",
+          "transaction": "Multiple",
+          "places": [],
+          "projects": [
+            "One Serendra",
+            "Two Serendra"
+          ]
+        },
+        {
+          "key": "b6b58441e329b53fa88d3e67",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [
+            "BGC"
+          ],
+          "projects": [
+            "Two Serendra"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Jun 23",
+      "coverage": "Jun 23",
+      "start": "2026-06-23",
+      "end": "2026-06-23",
+      "posts": 18,
+      "opportunities": 18,
+      "unit": "Source-classified requirements (exact repeats removed)",
+      "counts": {
+        "Warehouse": 3,
+        "Condo": 9,
+        "Commercial": 3,
+        "Office": 2,
+        "Lot / Land": 1
+      },
+      "chart": [
+        {
+          "label": "Warehouse",
+          "count": 3
+        },
+        {
+          "label": "Condo",
+          "count": 9
+        },
+        {
+          "label": "Commercial",
+          "count": 3
+        },
+        {
+          "label": "Office",
+          "count": 2
+        },
+        {
+          "label": "Lot / Land",
+          "count": 1
+        }
+      ],
+      "places": {},
+      "projects": {},
+      "source": "Facebook_Groups_Property_leads_june_23_2026.xlsx",
+      "datasetKey": "c5bab1f3b10852c9fda489ba",
+      "dateBasis": "Filename reporting snapshot; not verified dates of all posts",
+      "records": [
+        {
+          "key": "ebf45b3d515a1b5051e7c8bd",
+          "segment": "Warehouse",
+          "transaction": "For Sale",
+          "places": [
+            "Makati"
+          ],
+          "projects": [
+            "Bel Air",
+            "San Lorenzo"
+          ]
+        },
+        {
+          "key": "884fd35e795946e5e2a2a192",
+          "segment": "Warehouse",
+          "transaction": "Unknown",
+          "places": [
+            "Manila"
+          ],
+          "projects": []
+        },
+        {
+          "key": "73f06c40875739688ce4c770",
+          "segment": "Warehouse",
+          "transaction": "For Lease",
+          "places": [
+            "Cebu"
+          ],
+          "projects": []
+        },
+        {
+          "key": "5cf7267b50f3509068b4aa5b",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [
+            "Taguig"
+          ],
+          "projects": []
+        },
+        {
+          "key": "11e38b994b039805a1fb1f79",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [
+            "Makati"
+          ],
+          "projects": []
+        },
+        {
+          "key": "b21e2c5b381ae6b93dba6efb",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "1ec9374022fd6de2a685c8b5",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [
+            "BGC"
+          ],
+          "projects": []
+        },
+        {
+          "key": "93b6a8a7741a5f4e0ac5f35e",
+          "segment": "Commercial",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "e61c64dff980ba17df2f3445",
+          "segment": "Condo",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "2a11242c322be4d524b4eb5f",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "83e3313a3a85893ddf0a346d",
+          "segment": "Condo",
+          "transaction": "Unknown",
+          "places": [
+            "Makati"
+          ],
+          "projects": []
+        },
+        {
+          "key": "8dcc7c9b62ac16f73c19523f",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [
+            "BGC"
+          ],
+          "projects": []
+        },
+        {
+          "key": "7b81e1226095dfdf418dbe82",
+          "segment": "Commercial",
+          "transaction": "For Lease",
+          "places": [
+            "Pasig"
+          ],
+          "projects": []
+        },
+        {
+          "key": "0bf0681081cd78ae88ee723c",
+          "segment": "Condo",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "63309b453d4d3fa87f76b821",
+          "segment": "Office",
+          "transaction": "For Lease",
+          "places": [
+            "BGC"
+          ],
+          "projects": []
+        },
+        {
+          "key": "92bf94a78522757c6c5a56c9",
+          "segment": "Office",
+          "transaction": "Unknown",
+          "places": [
+            "BGC"
+          ],
+          "projects": []
+        },
+        {
+          "key": "16bc6c7512018cc2eec38d6c",
+          "segment": "Commercial",
+          "transaction": "For Lease",
+          "places": [
+            "BGC"
+          ],
+          "projects": []
+        },
+        {
+          "key": "ba7485fc4df9a279a2fe3ea5",
+          "segment": "Lot / Land",
+          "transaction": "For Sale",
+          "places": [],
+          "projects": []
+        }
+      ]
+    },
+    {
+      "label": "Jun 25",
+      "coverage": "Jun 24–25",
+      "start": "2026-06-24",
+      "end": "2026-06-25",
+      "posts": 31,
+      "opportunities": 31,
+      "unit": "Source-classified requirements (exact repeats removed)",
+      "counts": {
+        "Warehouse": 9,
+        "Condo": 10,
+        "Commercial": 8,
+        "Lot / Land": 3,
+        "Building": 1
+      },
+      "chart": [
+        {
+          "label": "Warehouse",
+          "count": 9
+        },
+        {
+          "label": "Condo",
+          "count": 10
+        },
+        {
+          "label": "Commercial",
+          "count": 8
+        },
+        {
+          "label": "Lot / Land",
+          "count": 3
+        },
+        {
+          "label": "Building",
+          "count": 1
+        }
+      ],
+      "places": {},
+      "projects": {},
+      "source": "Facebook_Groups_Property_leads_june_24_25_2026.xlsx",
+      "datasetKey": "3c909b18f3f2362379f82916",
+      "dateBasis": "Filename reporting snapshot; not verified dates of all posts",
+      "records": [
+        {
+          "key": "31d86242ad1c9345e9f9be67",
+          "segment": "Warehouse",
+          "transaction": "For Lease",
+          "places": [
+            "Marikina"
+          ],
+          "projects": []
+        },
+        {
+          "key": "2cced05fedeb52bf837f18f4",
+          "segment": "Warehouse",
+          "transaction": "For Lease",
+          "places": [
+            "Pasig"
+          ],
+          "projects": []
+        },
+        {
+          "key": "94191fa5c0bf26d92d444c50",
+          "segment": "Condo",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "9c9f6e10c0cb6d29f034b38a",
+          "segment": "Commercial",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "321ef4e490b717bc9ee9a86e",
+          "segment": "Condo",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "9a44b39e991eb6e792c6e28e",
+          "segment": "Lot / Land",
+          "transaction": "For Sale",
+          "places": [
+            "Laguna"
+          ],
+          "projects": []
+        },
+        {
+          "key": "6fb4c3636648a916346aa85b",
+          "segment": "Commercial",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "43b34ad100f08b069adb9159",
+          "segment": "Lot / Land",
+          "transaction": "For Sale",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "3be1083fc092feef6b6c9f81",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [
+            "Makati"
+          ],
+          "projects": []
+        },
+        {
+          "key": "7829a1c421b957a83d76e8ce",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [
+            "Makati"
+          ],
+          "projects": []
+        },
+        {
+          "key": "e165fdef3dd9bf8a6402d958",
+          "segment": "Condo",
+          "transaction": "For Sale",
+          "places": [
+            "Makati"
+          ],
+          "projects": []
+        },
+        {
+          "key": "244c3867606e437f85497c4d",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [
+            "Makati"
+          ],
+          "projects": []
+        },
+        {
+          "key": "dc00c2759064c612fedccc20",
+          "segment": "Commercial",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "3af4a149446bdb411a72d7b0",
+          "segment": "Commercial",
+          "transaction": "For Lease",
+          "places": [
+            "Makati"
+          ],
+          "projects": []
+        },
+        {
+          "key": "9eb3329310de74ecfcf2e2c1",
+          "segment": "Condo",
+          "transaction": "For Sale",
+          "places": [
+            "Rizal"
+          ],
+          "projects": []
+        },
+        {
+          "key": "a62eee11c917a1d0527bfeb4",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [
+            "Makati"
+          ],
+          "projects": []
+        },
+        {
+          "key": "8b13416eba05bc1a4f95f444",
+          "segment": "Warehouse",
+          "transaction": "For Lease",
+          "places": [
+            "BGC"
+          ],
+          "projects": []
+        },
+        {
+          "key": "11923cf49a7327ab9ba65428",
+          "segment": "Lot / Land",
+          "transaction": "For Sale",
+          "places": [
+            "Manila"
+          ],
+          "projects": []
+        },
+        {
+          "key": "7012497d113e514d37e0ff94",
+          "segment": "Building",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "1af78e20fd4ec1828aeab76d",
+          "segment": "Warehouse",
+          "transaction": "For Sale",
+          "places": [
+            "Makati"
+          ],
+          "projects": [
+            "Bel Air",
+            "San Lorenzo"
+          ]
+        },
+        {
+          "key": "d24461434bee5b94c71057c0",
+          "segment": "Warehouse",
+          "transaction": "Unknown",
+          "places": [
+            "Manila"
+          ],
+          "projects": []
+        },
+        {
+          "key": "4a4b2a58aabb6916aa2ece07",
+          "segment": "Warehouse",
+          "transaction": "For Sale",
+          "places": [
+            "Laguna"
+          ],
+          "projects": []
+        },
+        {
+          "key": "8fcaefdc0f0c7bfabc3ce4ec",
+          "segment": "Commercial",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "4b52037ebe9a48ba1b9dd420",
+          "segment": "Warehouse",
+          "transaction": "Unknown",
+          "places": [
+            "Pasig"
+          ],
+          "projects": []
+        },
+        {
+          "key": "7f0fa5ce598065170bc27cbd",
+          "segment": "Warehouse",
+          "transaction": "Unknown",
+          "places": [
+            "Pasig"
+          ],
+          "projects": []
+        },
+        {
+          "key": "609cc9c95ecddbeaa1ae2de3",
+          "segment": "Commercial",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "e9b052b4e69d0464ea7ec369",
+          "segment": "Warehouse",
+          "transaction": "Unknown",
+          "places": [
+            "Pasig"
+          ],
+          "projects": []
+        },
+        {
+          "key": "d1750bff883e31e86bd9ded0",
+          "segment": "Commercial",
+          "transaction": "Unknown",
+          "places": [
+            "Pasay"
+          ],
+          "projects": []
+        },
+        {
+          "key": "d2a2896b73b2992a172f240c",
+          "segment": "Condo",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "89a413da7586ce7dbc346614",
+          "segment": "Commercial",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "fc08ca256eaa7bf58c3a8ee0",
+          "segment": "Condo",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        }
+      ]
+    },
+    {
+      "label": "Jun 29",
+      "coverage": "Jun 29",
+      "start": "2026-06-29",
+      "end": "2026-06-29",
+      "posts": 45,
+      "opportunities": 45,
+      "unit": "Source-classified requirements (exact repeats removed)",
+      "counts": {
+        "Office": 4,
+        "Condo": 21,
+        "Warehouse": 9,
+        "Building": 1,
+        "Commercial": 7,
+        "Lot / Land": 3
+      },
+      "chart": [
+        {
+          "label": "Office",
+          "count": 4
+        },
+        {
+          "label": "Condo",
+          "count": 21
+        },
+        {
+          "label": "Warehouse",
+          "count": 9
+        },
+        {
+          "label": "Building",
+          "count": 1
+        },
+        {
+          "label": "Commercial",
+          "count": 7
+        },
+        {
+          "label": "Lot / Land",
+          "count": 3
+        }
+      ],
+      "places": {},
+      "projects": {},
+      "source": "Facebook_Groups_Property_leads_june_29_2026.xlsx",
+      "datasetKey": "73799f2764f69c3e20fa082e",
+      "dateBasis": "Filename reporting snapshot; not verified dates of all posts",
+      "records": [
+        {
+          "key": "8587e3c3ae88f4e4650b66dd",
+          "segment": "Office",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "848b2cd8f9d35928eb979c20",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "02dc15ad3fe16ebb04b4132d",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [
+            "Makati"
+          ],
+          "projects": []
+        },
+        {
+          "key": "cbff46a032211940355246c4",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [
+            "BGC"
+          ],
+          "projects": []
+        },
+        {
+          "key": "b92c05f6882a12a790219534",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [
+            "Muntinlupa"
+          ],
+          "projects": []
+        },
+        {
+          "key": "b9953fb0752e705b1409e585",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "ef3a15e77b766007b573c53d",
+          "segment": "Warehouse",
+          "transaction": "For Sale",
+          "places": [
+            "Makati"
+          ],
+          "projects": []
+        },
+        {
+          "key": "2053cda5b7f29f93b5d184f0",
+          "segment": "Building",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "2a5fd5b08f0ae044ae543b77",
+          "segment": "Commercial",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "20751fbbb1c409f53d22c19b",
+          "segment": "Commercial",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "6fe36cea251b1082cc654227",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "8bc3de74778aab5e046cdcd0",
+          "segment": "Condo",
+          "transaction": "For Sale",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "056321101c076c8f90e3e4cf",
+          "segment": "Warehouse",
+          "transaction": "For Lease",
+          "places": [
+            "Quezon City"
+          ],
+          "projects": []
+        },
+        {
+          "key": "9ca4aee06b981c325bd0aee3",
+          "segment": "Condo",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "dc3f2cb5cfbb7ea3d83f196b",
+          "segment": "Lot / Land",
+          "transaction": "For Sale",
+          "places": [
+            "Quezon City"
+          ],
+          "projects": []
+        },
+        {
+          "key": "c9bfdc1ce76a3aec54744d1e",
+          "segment": "Condo",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "5546206cde519a5b4d4f458a",
+          "segment": "Condo",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "55c3835e76b1f1bc5a656348",
+          "segment": "Condo",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "6f8d708288fc1c37d7a57e74",
+          "segment": "Condo",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "0e6680d030393b8f96da314d",
+          "segment": "Office",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "160cff00c2a6c7c91e1d6c74",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [
+            "BGC"
+          ],
+          "projects": []
+        },
+        {
+          "key": "20d573561ecd95acf83bf414",
+          "segment": "Office",
+          "transaction": "For Lease",
+          "places": [
+            "Makati"
+          ],
+          "projects": []
+        },
+        {
+          "key": "39aae9412425afa843e6f279",
+          "segment": "Condo",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "f00313b4ae16fad724380029",
+          "segment": "Condo",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "da05befff9a3ce7d632ab44d",
+          "segment": "Condo",
+          "transaction": "For Sale",
+          "places": [
+            "BGC"
+          ],
+          "projects": []
+        },
+        {
+          "key": "c2d9374b3d9d97cf705cad20",
+          "segment": "Commercial",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "793ee68177f0d487719aab1d",
+          "segment": "Condo",
+          "transaction": "Unknown",
+          "places": [
+            "Pasig"
+          ],
+          "projects": []
+        },
+        {
+          "key": "7275dfd86022f3b5ca634e7e",
+          "segment": "Condo",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "338a120ffd1e4e652ced9a28",
+          "segment": "Warehouse",
+          "transaction": "Unknown",
+          "places": [
+            "Manila"
+          ],
+          "projects": []
+        },
+        {
+          "key": "e14a7292a35606e4845aa912",
+          "segment": "Warehouse",
+          "transaction": "Unknown",
+          "places": [
+            "Cebu"
+          ],
+          "projects": []
+        },
+        {
+          "key": "d5da687b365dbe8337f41f59",
+          "segment": "Lot / Land",
+          "transaction": "For Sale",
+          "places": [
+            "Manila"
+          ],
+          "projects": []
+        },
+        {
+          "key": "2532cdedef8a7601c6a8e516",
+          "segment": "Office",
+          "transaction": "Unknown",
+          "places": [
+            "Pasig"
+          ],
+          "projects": []
+        },
+        {
+          "key": "fcd85cdacc6b5b853cd416f9",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [
+            "Pasig"
+          ],
+          "projects": []
+        },
+        {
+          "key": "eb309bd0d287b860c7f18c71",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [
+            "BGC"
+          ],
+          "projects": []
+        },
+        {
+          "key": "a3cc9483504f63cf070a9bc4",
+          "segment": "Lot / Land",
+          "transaction": "For Sale",
+          "places": [
+            "Alabang"
+          ],
+          "projects": []
+        },
+        {
+          "key": "56818d7609d7e51f8785edcd",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [
+            "Pasay"
+          ],
+          "projects": []
+        },
+        {
+          "key": "bc47e55f1d1ff94a9cd31bc9",
+          "segment": "Warehouse",
+          "transaction": "For Sale",
+          "places": [
+            "Laguna"
+          ],
+          "projects": []
+        },
+        {
+          "key": "eae61bc91bc240ff62e3e37e",
+          "segment": "Commercial",
+          "transaction": "Unknown",
+          "places": [
+            "Rizal"
+          ],
+          "projects": []
+        },
+        {
+          "key": "994d3ee2dd9fb15eb64c2e25",
+          "segment": "Warehouse",
+          "transaction": "Unknown",
+          "places": [
+            "Pasig"
+          ],
+          "projects": []
+        },
+        {
+          "key": "880669e0851071834e2b0ecd",
+          "segment": "Warehouse",
+          "transaction": "For Lease",
+          "places": [
+            "Manila"
+          ],
+          "projects": []
+        },
+        {
+          "key": "730d6f949975faeb5287ae02",
+          "segment": "Commercial",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "91055677bb2118d64b48babc",
+          "segment": "Commercial",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "2dfaeecb4e457c55e6e55652",
+          "segment": "Commercial",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "34f9d6708fcbf035729d26b4",
+          "segment": "Warehouse",
+          "transaction": "For Lease",
+          "places": [
+            "Quezon City"
+          ],
+          "projects": []
+        },
+        {
+          "key": "77c4ad42cda24a60f138123e",
+          "segment": "Warehouse",
+          "transaction": "Unknown",
+          "places": [
+            "Pampanga"
+          ],
+          "projects": []
+        }
+      ]
+    },
+    {
+      "label": "Jul 1",
+      "coverage": "Jul 1",
+      "start": "2026-07-01",
+      "end": "2026-07-01",
+      "posts": 45,
+      "opportunities": 45,
+      "unit": "Source-classified requirements (exact repeats removed)",
+      "counts": {
+        "Office": 4,
+        "Condo": 21,
+        "Warehouse": 9,
+        "Building": 1,
+        "Commercial": 7,
+        "Lot / Land": 3
+      },
+      "chart": [
+        {
+          "label": "Office",
+          "count": 4
+        },
+        {
+          "label": "Condo",
+          "count": 21
+        },
+        {
+          "label": "Warehouse",
+          "count": 9
+        },
+        {
+          "label": "Building",
+          "count": 1
+        },
+        {
+          "label": "Commercial",
+          "count": 7
+        },
+        {
+          "label": "Lot / Land",
+          "count": 3
+        }
+      ],
+      "places": {},
+      "projects": {},
+      "source": "Facebook_Groups_Property_leads_july_1_2026.xlsx",
+      "datasetKey": "73799f2764f69c3e20fa082e",
+      "dateBasis": "Filename reporting snapshot; not verified dates of all posts",
+      "records": [
+        {
+          "key": "8587e3c3ae88f4e4650b66dd",
+          "segment": "Office",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "848b2cd8f9d35928eb979c20",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "02dc15ad3fe16ebb04b4132d",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [
+            "Makati"
+          ],
+          "projects": []
+        },
+        {
+          "key": "cbff46a032211940355246c4",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [
+            "BGC"
+          ],
+          "projects": []
+        },
+        {
+          "key": "b92c05f6882a12a790219534",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [
+            "Muntinlupa"
+          ],
+          "projects": []
+        },
+        {
+          "key": "b9953fb0752e705b1409e585",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "ef3a15e77b766007b573c53d",
+          "segment": "Warehouse",
+          "transaction": "For Sale",
+          "places": [
+            "Makati"
+          ],
+          "projects": []
+        },
+        {
+          "key": "2053cda5b7f29f93b5d184f0",
+          "segment": "Building",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "2a5fd5b08f0ae044ae543b77",
+          "segment": "Commercial",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "20751fbbb1c409f53d22c19b",
+          "segment": "Commercial",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "6fe36cea251b1082cc654227",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "8bc3de74778aab5e046cdcd0",
+          "segment": "Condo",
+          "transaction": "For Sale",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "056321101c076c8f90e3e4cf",
+          "segment": "Warehouse",
+          "transaction": "For Lease",
+          "places": [
+            "Quezon City"
+          ],
+          "projects": []
+        },
+        {
+          "key": "9ca4aee06b981c325bd0aee3",
+          "segment": "Condo",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "dc3f2cb5cfbb7ea3d83f196b",
+          "segment": "Lot / Land",
+          "transaction": "For Sale",
+          "places": [
+            "Quezon City"
+          ],
+          "projects": []
+        },
+        {
+          "key": "c9bfdc1ce76a3aec54744d1e",
+          "segment": "Condo",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "5546206cde519a5b4d4f458a",
+          "segment": "Condo",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "55c3835e76b1f1bc5a656348",
+          "segment": "Condo",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "6f8d708288fc1c37d7a57e74",
+          "segment": "Condo",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "0e6680d030393b8f96da314d",
+          "segment": "Office",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "160cff00c2a6c7c91e1d6c74",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [
+            "BGC"
+          ],
+          "projects": []
+        },
+        {
+          "key": "20d573561ecd95acf83bf414",
+          "segment": "Office",
+          "transaction": "For Lease",
+          "places": [
+            "Makati"
+          ],
+          "projects": []
+        },
+        {
+          "key": "39aae9412425afa843e6f279",
+          "segment": "Condo",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "f00313b4ae16fad724380029",
+          "segment": "Condo",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "da05befff9a3ce7d632ab44d",
+          "segment": "Condo",
+          "transaction": "For Sale",
+          "places": [
+            "BGC"
+          ],
+          "projects": []
+        },
+        {
+          "key": "c2d9374b3d9d97cf705cad20",
+          "segment": "Commercial",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "793ee68177f0d487719aab1d",
+          "segment": "Condo",
+          "transaction": "Unknown",
+          "places": [
+            "Pasig"
+          ],
+          "projects": []
+        },
+        {
+          "key": "7275dfd86022f3b5ca634e7e",
+          "segment": "Condo",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "338a120ffd1e4e652ced9a28",
+          "segment": "Warehouse",
+          "transaction": "Unknown",
+          "places": [
+            "Manila"
+          ],
+          "projects": []
+        },
+        {
+          "key": "e14a7292a35606e4845aa912",
+          "segment": "Warehouse",
+          "transaction": "Unknown",
+          "places": [
+            "Cebu"
+          ],
+          "projects": []
+        },
+        {
+          "key": "d5da687b365dbe8337f41f59",
+          "segment": "Lot / Land",
+          "transaction": "For Sale",
+          "places": [
+            "Manila"
+          ],
+          "projects": []
+        },
+        {
+          "key": "2532cdedef8a7601c6a8e516",
+          "segment": "Office",
+          "transaction": "Unknown",
+          "places": [
+            "Pasig"
+          ],
+          "projects": []
+        },
+        {
+          "key": "fcd85cdacc6b5b853cd416f9",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [
+            "Pasig"
+          ],
+          "projects": []
+        },
+        {
+          "key": "eb309bd0d287b860c7f18c71",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [
+            "BGC"
+          ],
+          "projects": []
+        },
+        {
+          "key": "a3cc9483504f63cf070a9bc4",
+          "segment": "Lot / Land",
+          "transaction": "For Sale",
+          "places": [
+            "Alabang"
+          ],
+          "projects": []
+        },
+        {
+          "key": "56818d7609d7e51f8785edcd",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [
+            "Pasay"
+          ],
+          "projects": []
+        },
+        {
+          "key": "bc47e55f1d1ff94a9cd31bc9",
+          "segment": "Warehouse",
+          "transaction": "For Sale",
+          "places": [
+            "Laguna"
+          ],
+          "projects": []
+        },
+        {
+          "key": "eae61bc91bc240ff62e3e37e",
+          "segment": "Commercial",
+          "transaction": "Unknown",
+          "places": [
+            "Rizal"
+          ],
+          "projects": []
+        },
+        {
+          "key": "994d3ee2dd9fb15eb64c2e25",
+          "segment": "Warehouse",
+          "transaction": "Unknown",
+          "places": [
+            "Pasig"
+          ],
+          "projects": []
+        },
+        {
+          "key": "880669e0851071834e2b0ecd",
+          "segment": "Warehouse",
+          "transaction": "For Lease",
+          "places": [
+            "Manila"
+          ],
+          "projects": []
+        },
+        {
+          "key": "730d6f949975faeb5287ae02",
+          "segment": "Commercial",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "91055677bb2118d64b48babc",
+          "segment": "Commercial",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "2dfaeecb4e457c55e6e55652",
+          "segment": "Commercial",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "34f9d6708fcbf035729d26b4",
+          "segment": "Warehouse",
+          "transaction": "For Lease",
+          "places": [
+            "Quezon City"
+          ],
+          "projects": []
+        },
+        {
+          "key": "77c4ad42cda24a60f138123e",
+          "segment": "Warehouse",
+          "transaction": "Unknown",
+          "places": [
+            "Pampanga"
+          ],
+          "projects": []
+        }
+      ]
+    },
+    {
+      "label": "Aug 3",
+      "coverage": "Aug 3",
+      "start": "2026-08-03",
+      "end": "2026-08-03",
+      "posts": 21,
+      "opportunities": 21,
+      "unit": "Source-classified requirements (exact repeats removed)",
+      "counts": {
+        "Warehouse": 8,
+        "Commercial": 5,
+        "Office": 1,
+        "Condo": 6,
+        "Lot / Land": 1
+      },
+      "chart": [
+        {
+          "label": "Warehouse",
+          "count": 8
+        },
+        {
+          "label": "Commercial",
+          "count": 5
+        },
+        {
+          "label": "Office",
+          "count": 1
+        },
+        {
+          "label": "Condo",
+          "count": 6
+        },
+        {
+          "label": "Lot / Land",
+          "count": 1
+        }
+      ],
+      "places": {},
+      "projects": {},
+      "source": "Facebook_Groups_Property_leads_August_3_2026.xlsx",
+      "datasetKey": "ef2c0259b0ef967ada3d6887",
+      "dateBasis": "Filename reporting snapshot; not verified dates of all posts",
+      "records": [
+        {
+          "key": "281ff997014077433e0642bd",
+          "segment": "Warehouse",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "4c76d75fa9a8b16ad526df06",
+          "segment": "Commercial",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "e4626858ae2a5379362d39c1",
+          "segment": "Warehouse",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "c9cfd8b04d79aeafc135bdcb",
+          "segment": "Commercial",
+          "transaction": "For Sale",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "848797c3f978cfad301f1d02",
+          "segment": "Office",
+          "transaction": "For Sale",
+          "places": [
+            "BGC"
+          ],
+          "projects": []
+        },
+        {
+          "key": "4907ca8513b9da1fdd8edc41",
+          "segment": "Commercial",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "ef9b80b34560884a6cd32298",
+          "segment": "Condo",
+          "transaction": "Unknown",
+          "places": [
+            "BGC"
+          ],
+          "projects": []
+        },
+        {
+          "key": "5a5e7cd9bf20de79a513b238",
+          "segment": "Condo",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "e81672953dd3ee9f69e93c76",
+          "segment": "Condo",
+          "transaction": "For Sale",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "304599b729c01f18428f9b1a",
+          "segment": "Warehouse",
+          "transaction": "Unknown",
+          "places": [
+            "Rizal"
+          ],
+          "projects": []
+        },
+        {
+          "key": "46dbc2fe6d7816f1ec6dd4cf",
+          "segment": "Condo",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "245a70c3e66af76aa06da4d4",
+          "segment": "Condo",
+          "transaction": "Unknown",
+          "places": [
+            "Makati"
+          ],
+          "projects": []
+        },
+        {
+          "key": "beb475eb6da1906d396c3f03",
+          "segment": "Warehouse",
+          "transaction": "For Lease",
+          "places": [
+            "Bulacan"
+          ],
+          "projects": []
+        },
+        {
+          "key": "884942d98360c38a28012802",
+          "segment": "Warehouse",
+          "transaction": "For Lease",
+          "places": [
+            "Marilao"
+          ],
+          "projects": []
+        },
+        {
+          "key": "60d91d5378de8c1ea48d7b00",
+          "segment": "Warehouse",
+          "transaction": "Unknown",
+          "places": [
+            "Bulacan"
+          ],
+          "projects": []
+        },
+        {
+          "key": "4c536ee85834aa54be511c7a",
+          "segment": "Commercial",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "ce8395cfd73b0113e57fb790",
+          "segment": "Commercial",
+          "transaction": "Unknown",
+          "places": [
+            "Pasig"
+          ],
+          "projects": []
+        },
+        {
+          "key": "5c56c12a6eda46bba93619bf",
+          "segment": "Lot / Land",
+          "transaction": "For Sale",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "9bea679cfe93bf2a8fe3db9b",
+          "segment": "Condo",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "c6a5b6c8d4b000dbaa552d61",
+          "segment": "Warehouse",
+          "transaction": "Unknown",
+          "places": [
+            "Manila"
+          ],
+          "projects": []
+        },
+        {
+          "key": "ea9c51aa3fb2297f2f2b2be5",
+          "segment": "Warehouse",
+          "transaction": "Unknown",
+          "places": [
+            "Pasay"
+          ],
+          "projects": []
+        }
+      ]
+    },
+    {
+      "label": "Aug 4",
+      "coverage": "Aug 4",
+      "start": "2026-08-04",
+      "end": "2026-08-04",
+      "posts": 29,
+      "opportunities": 29,
+      "unit": "Source-classified requirements (exact repeats removed)",
+      "counts": {
+        "Condo": 13,
+        "Commercial": 7,
+        "Warehouse": 4,
+        "Lot / Land": 3,
+        "Other": 1,
+        "Office": 1
+      },
+      "chart": [
+        {
+          "label": "Condo",
+          "count": 13
+        },
+        {
+          "label": "Commercial",
+          "count": 7
+        },
+        {
+          "label": "Warehouse",
+          "count": 4
+        },
+        {
+          "label": "Lot / Land",
+          "count": 3
+        },
+        {
+          "label": "Other",
+          "count": 1
+        },
+        {
+          "label": "Office",
+          "count": 1
+        }
+      ],
+      "places": {},
+      "projects": {},
+      "source": "Facebook_Groups_Property_leads_August_4_2026.xlsx",
+      "datasetKey": "ee9fc30334e927b6fb8affbb",
+      "dateBasis": "Filename reporting snapshot; not verified dates of all posts",
+      "records": [
+        {
+          "key": "d1cd4b364abf160e86956e4f",
+          "segment": "Condo",
+          "transaction": "For Sale",
+          "places": [
+            "Cavite"
+          ],
+          "projects": []
+        },
+        {
+          "key": "8a83b80f03ba2cb7b7173648",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [
+            "Makati"
+          ],
+          "projects": []
+        },
+        {
+          "key": "d82cd09f52e191128a22f7e9",
+          "segment": "Commercial",
+          "transaction": "For Lease",
+          "places": [
+            "Batangas"
+          ],
+          "projects": []
+        },
+        {
+          "key": "3fb58afec314679f0be723d5",
+          "segment": "Warehouse",
+          "transaction": "For Sale",
+          "places": [
+            "Bulacan"
+          ],
+          "projects": []
+        },
+        {
+          "key": "466778022cb8e4cc87935dac",
+          "segment": "Lot / Land",
+          "transaction": "For Sale",
+          "places": [
+            "Pasay"
+          ],
+          "projects": []
+        },
+        {
+          "key": "b11c9ee3bdc52ef4af40fba2",
+          "segment": "Warehouse",
+          "transaction": "For Lease",
+          "places": [
+            "Caloocan"
+          ],
+          "projects": []
+        },
+        {
+          "key": "0ef1fa0a1adf5897a00fe8fe",
+          "segment": "Warehouse",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "c49590b0aa48bc08ec0ebcf8",
+          "segment": "Lot / Land",
+          "transaction": "For Sale",
+          "places": [
+            "Makati"
+          ],
+          "projects": []
+        },
+        {
+          "key": "880fa2b092d6d15930288b27",
+          "segment": "Other",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "c6412418008cbc8a658111b2",
+          "segment": "Condo",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "295115bacea2cbba2343327a",
+          "segment": "Condo",
+          "transaction": "For Sale",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "481cfe9fa95feddd44320668",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [
+            "BGC"
+          ],
+          "projects": []
+        },
+        {
+          "key": "47c1218a379ff23e36a70f8e",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "6641ce4da9a765e1da760ad9",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "efc3b5c68c1633c694fcf322",
+          "segment": "Commercial",
+          "transaction": "For Lease",
+          "places": [
+            "Taguig"
+          ],
+          "projects": []
+        },
+        {
+          "key": "b0718a0517351ff6d0d899f5",
+          "segment": "Condo",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "c46f83c0b12504f52c9195dd",
+          "segment": "Condo",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "65de76e2bc1411ef6bbeaf23",
+          "segment": "Commercial",
+          "transaction": "For Lease",
+          "places": [
+            "Taguig"
+          ],
+          "projects": []
+        },
+        {
+          "key": "32f77848f026a0b0d4812fa1",
+          "segment": "Commercial",
+          "transaction": "Unknown",
+          "places": [
+            "Parañaque"
+          ],
+          "projects": []
+        },
+        {
+          "key": "4cfd147866654a3fdff22c76",
+          "segment": "Condo",
+          "transaction": "For Sale",
+          "places": [
+            "BGC"
+          ],
+          "projects": []
+        },
+        {
+          "key": "4451aa54104facf63e09aff7",
+          "segment": "Lot / Land",
+          "transaction": "Unknown",
+          "places": [
+            "Muntinlupa"
+          ],
+          "projects": []
+        },
+        {
+          "key": "ce36743f1dc2b1d7b24c9dab",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [
+            "Makati"
+          ],
+          "projects": []
+        },
+        {
+          "key": "281ff997014077433e0642bd",
+          "segment": "Warehouse",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "4c76d75fa9a8b16ad526df06",
+          "segment": "Commercial",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "f1a958841eb06e02b383a7c6",
+          "segment": "Commercial",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "c9cfd8b04d79aeafc135bdcb",
+          "segment": "Condo",
+          "transaction": "For Sale",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "848797c3f978cfad301f1d02",
+          "segment": "Office",
+          "transaction": "For Sale",
+          "places": [
+            "BGC"
+          ],
+          "projects": []
+        },
+        {
+          "key": "4907ca8513b9da1fdd8edc41",
+          "segment": "Commercial",
+          "transaction": "Unknown",
+          "places": [
+            "Manila"
+          ],
+          "projects": []
+        },
+        {
+          "key": "1a7a31c5f402e3661045ce0d",
+          "segment": "Condo",
+          "transaction": "Unknown",
+          "places": [
+            "BGC"
+          ],
+          "projects": []
+        }
+      ]
+    },
+    {
+      "label": "Aug 25",
+      "coverage": "Aug 25",
+      "start": "2026-08-25",
+      "end": "2026-08-25",
+      "posts": 24,
+      "opportunities": 24,
+      "unit": "Source-classified requirements (exact repeats removed)",
+      "counts": {
+        "Warehouse": 6,
+        "Commercial": 3,
+        "Condo": 11,
+        "Other": 2,
+        "Office": 1,
+        "Lot / Land": 1
+      },
+      "chart": [
+        {
+          "label": "Warehouse",
+          "count": 6
+        },
+        {
+          "label": "Commercial",
+          "count": 3
+        },
+        {
+          "label": "Condo",
+          "count": 11
+        },
+        {
+          "label": "Other",
+          "count": 2
+        },
+        {
+          "label": "Office",
+          "count": 1
+        },
+        {
+          "label": "Lot / Land",
+          "count": 1
+        }
+      ],
+      "places": {},
+      "projects": {},
+      "source": "Facebook_Groups_Property_leads_August_25_2026.xlsx",
+      "datasetKey": "99d7c2fc3d8ada9a8babf743",
+      "dateBasis": "Filename reporting snapshot; not verified dates of all posts",
+      "records": [
+        {
+          "key": "fd58d6104208d5820f514785",
+          "segment": "Warehouse",
+          "transaction": "For Lease",
+          "places": [
+            "Bulacan"
+          ],
+          "projects": []
+        },
+        {
+          "key": "c88b3c978992a12ba0ed3efb",
+          "segment": "Warehouse",
+          "transaction": "For Lease",
+          "places": [
+            "Taguig"
+          ],
+          "projects": []
+        },
+        {
+          "key": "79a9465de1c85c488f97ec15",
+          "segment": "Warehouse",
+          "transaction": "For Sale",
+          "places": [
+            "Parañaque"
+          ],
+          "projects": []
+        },
+        {
+          "key": "ad3121c47f395d7642b6876e",
+          "segment": "Warehouse",
+          "transaction": "For Sale",
+          "places": [
+            "Cavite"
+          ],
+          "projects": []
+        },
+        {
+          "key": "91d6d3c9c83866b629179240",
+          "segment": "Commercial",
+          "transaction": "Unknown",
+          "places": [
+            "Manila"
+          ],
+          "projects": []
+        },
+        {
+          "key": "efc3b5c68c1633c694fcf322",
+          "segment": "Commercial",
+          "transaction": "For Lease",
+          "places": [
+            "Taguig"
+          ],
+          "projects": []
+        },
+        {
+          "key": "09472d93ea8469a18d095dd0",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [
+            "Makati"
+          ],
+          "projects": []
+        },
+        {
+          "key": "2633e79f39780cd7d7cd2254",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [
+            "Batangas"
+          ],
+          "projects": []
+        },
+        {
+          "key": "063ce7ea1827dc3b656dcb55",
+          "segment": "Other",
+          "transaction": "For Lease",
+          "places": [
+            "Makati"
+          ],
+          "projects": []
+        },
+        {
+          "key": "e4053409d14fd141c3771aac",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [
+            "Makati"
+          ],
+          "projects": []
+        },
+        {
+          "key": "01ff2bfcdac56d01f8841baa",
+          "segment": "Warehouse",
+          "transaction": "For Sale",
+          "places": [
+            "Pasig"
+          ],
+          "projects": []
+        },
+        {
+          "key": "32e2913b4f6208bce3277f37",
+          "segment": "Commercial",
+          "transaction": "For Lease",
+          "places": [
+            "Pasig"
+          ],
+          "projects": []
+        },
+        {
+          "key": "3d6a9d943e25665b11f2d645",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "7d1d3295ac9401e0fdc76fbd",
+          "segment": "Condo",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "64f28c928fad18ebcc283d58",
+          "segment": "Warehouse",
+          "transaction": "For Lease",
+          "places": [
+            "Manila"
+          ],
+          "projects": []
+        },
+        {
+          "key": "3d2f7d5910c048d478d79a47",
+          "segment": "Condo",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "481c3d49140ee1494f4e7a2f",
+          "segment": "Office",
+          "transaction": "For Lease",
+          "places": [
+            "BGC"
+          ],
+          "projects": []
+        },
+        {
+          "key": "90681244b1da2005c65f3983",
+          "segment": "Condo",
+          "transaction": "Unknown",
+          "places": [
+            "Pasig"
+          ],
+          "projects": []
+        },
+        {
+          "key": "ed205fd4f95e0e2f7df10fe0",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "4a1d009bc2d997a3e0ac6ce8",
+          "segment": "Lot / Land",
+          "transaction": "For Sale",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "4cb303ed02e8d9b27363ad1c",
+          "segment": "Condo",
+          "transaction": "For Sale",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "f25b4a02bce4a7910f491b2d",
+          "segment": "Condo",
+          "transaction": "For Sale",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "0def676930fc0a8005b149c4",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [
+            "Alabang"
+          ],
+          "projects": []
+        },
+        {
+          "key": "31c0d3df0e2770e04b5f05c3",
+          "segment": "Other",
+          "transaction": "For Lease",
+          "places": [
+            "Alabang"
+          ],
+          "projects": []
+        }
+      ]
+    },
+    {
+      "label": "Aug 27",
+      "coverage": "Aug 26–27",
+      "start": "2026-08-26",
+      "end": "2026-08-27",
+      "posts": 102,
+      "opportunities": 102,
+      "unit": "Source-classified requirements (exact repeats removed)",
+      "counts": {
+        "Warehouse": 30,
+        "Condo": 33,
+        "Lot / Land": 5,
+        "Commercial": 16,
+        "Other": 14,
+        "Office": 3,
+        "Building": 1
+      },
+      "chart": [
+        {
+          "label": "Warehouse",
+          "count": 30
+        },
+        {
+          "label": "Condo",
+          "count": 33
+        },
+        {
+          "label": "Lot / Land",
+          "count": 5
+        },
+        {
+          "label": "Commercial",
+          "count": 16
+        },
+        {
+          "label": "Other",
+          "count": 14
+        },
+        {
+          "label": "Office",
+          "count": 3
+        },
+        {
+          "label": "Building",
+          "count": 1
+        }
+      ],
+      "places": {},
+      "projects": {},
+      "source": "Facebook_Groups_Property_leads_August_26&27_2026.xlsx",
+      "datasetKey": "c87f57928557e5485ff9ead6",
+      "dateBasis": "Filename reporting snapshot; not verified dates of all posts",
+      "records": [
+        {
+          "key": "2ecf1d934e50356447456fba",
+          "segment": "Warehouse",
+          "transaction": "For Sale",
+          "places": [
+            "Makati"
+          ],
+          "projects": []
+        },
+        {
+          "key": "fb91e15c6d40910762783bfb",
+          "segment": "Condo",
+          "transaction": "Unknown",
+          "places": [
+            "Manila"
+          ],
+          "projects": []
+        },
+        {
+          "key": "930d366ecf18a4f0ae9042fb",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [
+            "Makati"
+          ],
+          "projects": []
+        },
+        {
+          "key": "0656d7540402eb793c4d403d",
+          "segment": "Lot / Land",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "620d00addbfaf55f25cbf707",
+          "segment": "Warehouse",
+          "transaction": "For Lease",
+          "places": [
+            "Rizal"
+          ],
+          "projects": []
+        },
+        {
+          "key": "247b75003e2a4c084f161ae9",
+          "segment": "Warehouse",
+          "transaction": "For Lease",
+          "places": [
+            "Makati"
+          ],
+          "projects": []
+        },
+        {
+          "key": "f1255264666da0732194a880",
+          "segment": "Warehouse",
+          "transaction": "For Lease",
+          "places": [
+            "Makati"
+          ],
+          "projects": []
+        },
+        {
+          "key": "62b69bc35e28eeaa030e4ad6",
+          "segment": "Condo",
+          "transaction": "For Sale",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "a97a1746176876e119b14287",
+          "segment": "Warehouse",
+          "transaction": "Unknown",
+          "places": [
+            "Manila"
+          ],
+          "projects": []
+        },
+        {
+          "key": "eae08b16b56d55610aca202a",
+          "segment": "Warehouse",
+          "transaction": "For Lease",
+          "places": [
+            "Pasig"
+          ],
+          "projects": []
+        },
+        {
+          "key": "507b6218e500644a63ecd93f",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "7db15d32d66cefbbf8bd9dcf",
+          "segment": "Commercial",
+          "transaction": "Unknown",
+          "places": [
+            "Manila"
+          ],
+          "projects": []
+        },
+        {
+          "key": "9d3774b8eb72ddcd552e6d81",
+          "segment": "Other",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "b4ff6ffc29674542131c4fa2",
+          "segment": "Condo",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "8fba3843ad9ec0a6798a7c0f",
+          "segment": "Other",
+          "transaction": "Unknown",
+          "places": [
+            "Makati"
+          ],
+          "projects": []
+        },
+        {
+          "key": "949080a7703f99f2569ae25c",
+          "segment": "Warehouse",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "8a93b7b7847ec91340f5d7cc",
+          "segment": "Condo",
+          "transaction": "For Sale",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "2cf5750d508c1a3de45477a8",
+          "segment": "Warehouse",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "1fa0dfeef02c204f0d09ec00",
+          "segment": "Condo",
+          "transaction": "For Sale",
+          "places": [
+            "BGC"
+          ],
+          "projects": []
+        },
+        {
+          "key": "50cc9c198d60efa19ec7c616",
+          "segment": "Warehouse",
+          "transaction": "For Lease",
+          "places": [
+            "Pasay"
+          ],
+          "projects": []
+        },
+        {
+          "key": "e7814428c59f0f57b3156acd",
+          "segment": "Warehouse",
+          "transaction": "For Sale",
+          "places": [
+            "Bulacan"
+          ],
+          "projects": []
+        },
+        {
+          "key": "a6385ae3ddb6918e43c90461",
+          "segment": "Warehouse",
+          "transaction": "For Lease",
+          "places": [
+            "Parañaque"
+          ],
+          "projects": []
+        },
+        {
+          "key": "4304f7f7e7ccdff80f240133",
+          "segment": "Condo",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "a4bbc172444b851a00172d19",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [
+            "Makati"
+          ],
+          "projects": []
+        },
+        {
+          "key": "3611d2789110f19d85e3f6a4",
+          "segment": "Other",
+          "transaction": "For Sale",
+          "places": [
+            "Pampanga"
+          ],
+          "projects": []
+        },
+        {
+          "key": "a311bd3f4029b8ccd3f042a0",
+          "segment": "Warehouse",
+          "transaction": "For Lease",
+          "places": [
+            "Makati"
+          ],
+          "projects": []
+        },
+        {
+          "key": "2850ffb2afe91b9f4551ae24",
+          "segment": "Warehouse",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "b2fe07d87a08e89b6d96fddd",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [
+            "Makati"
+          ],
+          "projects": []
+        },
+        {
+          "key": "aab4b6949f7027f46fd6fa70",
+          "segment": "Other",
+          "transaction": "For Lease",
+          "places": [
+            "Pasay"
+          ],
+          "projects": []
+        },
+        {
+          "key": "a4e6efb24141e9aaa6aee773",
+          "segment": "Other",
+          "transaction": "For Sale",
+          "places": [
+            "Pampanga"
+          ],
+          "projects": []
+        },
+        {
+          "key": "7441edae267671b6b10b52f7",
+          "segment": "Condo",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "3d969cdcc5be80392f80c4b1",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [
+            "BGC"
+          ],
+          "projects": []
+        },
+        {
+          "key": "f721af83327a95443b4f7500",
+          "segment": "Condo",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "6b43e369a374f00ea2a69afd",
+          "segment": "Commercial",
+          "transaction": "For Lease",
+          "places": [
+            "Makati"
+          ],
+          "projects": []
+        },
+        {
+          "key": "bafa8d9e060dce6a674f72aa",
+          "segment": "Condo",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "465eb89d61a869ecde91a172",
+          "segment": "Office",
+          "transaction": "For Lease",
+          "places": [
+            "BGC"
+          ],
+          "projects": []
+        },
+        {
+          "key": "131c35164548edb34f4906b6",
+          "segment": "Warehouse",
+          "transaction": "Unknown",
+          "places": [
+            "Cavite"
+          ],
+          "projects": []
+        },
+        {
+          "key": "69477ceb81bf1534bdc6404b",
+          "segment": "Building",
+          "transaction": "For Sale",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "b1658baf85380d2d52f70920",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [
+            "BGC"
+          ],
+          "projects": []
+        },
+        {
+          "key": "7092424355d7bf9c852dd065",
+          "segment": "Other",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "0e84dda06cf864cd11874705",
+          "segment": "Office",
+          "transaction": "For Lease",
+          "places": [
+            "BGC"
+          ],
+          "projects": []
+        },
+        {
+          "key": "46441ea01e195a847e449289",
+          "segment": "Other",
+          "transaction": "For Lease",
+          "places": [
+            "Cavite"
+          ],
+          "projects": []
+        },
+        {
+          "key": "1db2636a26e2bd0a4c88b918",
+          "segment": "Warehouse",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "4c4e1166bcc64a0492796f6c",
+          "segment": "Commercial",
+          "transaction": "For Lease",
+          "places": [
+            "Bulacan"
+          ],
+          "projects": []
+        },
+        {
+          "key": "07d75fb12afbf134a4072161",
+          "segment": "Commercial",
+          "transaction": "Unknown",
+          "places": [
+            "Pasig"
+          ],
+          "projects": []
+        },
+        {
+          "key": "4635c8b92127c521418f698d",
+          "segment": "Lot / Land",
+          "transaction": "For Sale",
+          "places": [
+            "Manila"
+          ],
+          "projects": []
+        },
+        {
+          "key": "819a1588b8a6da8c3719f58d",
+          "segment": "Other",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "5cb9c4b726fd83193b98becf",
+          "segment": "Condo",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "dbc8298b45ee2c1eadd13cd6",
+          "segment": "Other",
+          "transaction": "For Sale",
+          "places": [
+            "Rizal"
+          ],
+          "projects": []
+        },
+        {
+          "key": "3400af9b9bdd0996d45f8197",
+          "segment": "Commercial",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "1b5f90f8db3d3b09db7a781b",
+          "segment": "Warehouse",
+          "transaction": "Unknown",
+          "places": [
+            "Manila"
+          ],
+          "projects": []
+        },
+        {
+          "key": "e795cf8dd4f2a57af7b29be0",
+          "segment": "Commercial",
+          "transaction": "For Lease",
+          "places": [
+            "Taguig"
+          ],
+          "projects": []
+        },
+        {
+          "key": "746d88a738a92d1977aa4849",
+          "segment": "Warehouse",
+          "transaction": "For Lease",
+          "places": [
+            "Batangas"
+          ],
+          "projects": []
+        },
+        {
+          "key": "40dba78d2116d0ef5d734233",
+          "segment": "Warehouse",
+          "transaction": "Unknown",
+          "places": [
+            "Taguig"
+          ],
+          "projects": []
+        },
+        {
+          "key": "c4891e1cefbd4b7cca7a55ad",
+          "segment": "Commercial",
+          "transaction": "For Lease",
+          "places": [
+            "Taguig"
+          ],
+          "projects": []
+        },
+        {
+          "key": "601764c843d3269e934ea34b",
+          "segment": "Condo",
+          "transaction": "For Sale",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "68211bef11aea30f0e3b096f",
+          "segment": "Warehouse",
+          "transaction": "For Lease",
+          "places": [
+            "Laguna"
+          ],
+          "projects": []
+        },
+        {
+          "key": "901dce2d2a0a6073188c4f3e",
+          "segment": "Commercial",
+          "transaction": "Unknown",
+          "places": [
+            "BGC"
+          ],
+          "projects": []
+        },
+        {
+          "key": "26aa736534be8bfecbc6f3ec",
+          "segment": "Condo",
+          "transaction": "For Sale",
+          "places": [
+            "BGC"
+          ],
+          "projects": []
+        },
+        {
+          "key": "3e06eb10aea9fcdf530884e5",
+          "segment": "Warehouse",
+          "transaction": "For Sale",
+          "places": [
+            "Bulacan"
+          ],
+          "projects": []
+        },
+        {
+          "key": "5d5f9bfee21e857d96723dfa",
+          "segment": "Warehouse",
+          "transaction": "For Lease",
+          "places": [
+            "Cavite"
+          ],
+          "projects": []
+        },
+        {
+          "key": "e402dbd9b33f8e9680d61867",
+          "segment": "Other",
+          "transaction": "Unknown",
+          "places": [
+            "Batangas"
+          ],
+          "projects": []
+        },
+        {
+          "key": "9c7ad51f43450d1e853648ff",
+          "segment": "Warehouse",
+          "transaction": "For Lease",
+          "places": [
+            "Taguig"
+          ],
+          "projects": []
+        },
+        {
+          "key": "202dc880f63869f9d33ba424",
+          "segment": "Warehouse",
+          "transaction": "Unknown",
+          "places": [
+            "Bulacan"
+          ],
+          "projects": []
+        },
+        {
+          "key": "c02f72ba2dc4bced6fc3c194",
+          "segment": "Commercial",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "5f08ab2946e30a00e63195fc",
+          "segment": "Commercial",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "67100b52f7ce7c8723b2bcc7",
+          "segment": "Lot / Land",
+          "transaction": "For Sale",
+          "places": [
+            "Batangas"
+          ],
+          "projects": []
+        },
+        {
+          "key": "3ec20c02d44ea5e044bf2f45",
+          "segment": "Lot / Land",
+          "transaction": "For Sale",
+          "places": [
+            "Alabang"
+          ],
+          "projects": []
+        },
+        {
+          "key": "2b74488a06bc2242e0d06170",
+          "segment": "Other",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "ab22d176346d9449aafa5d11",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [
+            "Alabang"
+          ],
+          "projects": []
+        },
+        {
+          "key": "8bcf172748ea4ba36e1afaf4",
+          "segment": "Condo",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "afb8c4120a037751dd0ad8e3",
+          "segment": "Warehouse",
+          "transaction": "Multiple",
+          "places": [
+            "Bulacan"
+          ],
+          "projects": []
+        },
+        {
+          "key": "9af5fa85cab4a2106b97efb5",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "e7feabaaad2004c77ed0baeb",
+          "segment": "Condo",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "707dde266dd8b3431e3e4609",
+          "segment": "Other",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "27117a7166bf43d2a775da70",
+          "segment": "Commercial",
+          "transaction": "Unknown",
+          "places": [
+            "BGC"
+          ],
+          "projects": []
+        },
+        {
+          "key": "ca2e3d7e8ebc5784eb30adc7",
+          "segment": "Commercial",
+          "transaction": "Unknown",
+          "places": [
+            "Manila"
+          ],
+          "projects": []
+        },
+        {
+          "key": "481429e48fc1838cb5d49292",
+          "segment": "Commercial",
+          "transaction": "For Lease",
+          "places": [
+            "Batangas"
+          ],
+          "projects": []
+        },
+        {
+          "key": "299893d2c02d0d09abef6f20",
+          "segment": "Other",
+          "transaction": "For Lease",
+          "places": [
+            "Pasig"
+          ],
+          "projects": []
+        },
+        {
+          "key": "d98eecd404ee514012fa052e",
+          "segment": "Commercial",
+          "transaction": "Unknown",
+          "places": [
+            "Laguna"
+          ],
+          "projects": []
+        },
+        {
+          "key": "fd58d6104208d5820f514785",
+          "segment": "Warehouse",
+          "transaction": "For Lease",
+          "places": [
+            "Bulacan"
+          ],
+          "projects": []
+        },
+        {
+          "key": "aeff3d4350781af7d73609e0",
+          "segment": "Warehouse",
+          "transaction": "For Lease",
+          "places": [
+            "Taguig"
+          ],
+          "projects": []
+        },
+        {
+          "key": "79a9465de1c85c488f97ec15",
+          "segment": "Warehouse",
+          "transaction": "For Sale",
+          "places": [
+            "Parañaque"
+          ],
+          "projects": []
+        },
+        {
+          "key": "ad3121c47f395d7642b6876e",
+          "segment": "Warehouse",
+          "transaction": "For Sale",
+          "places": [
+            "Cavite"
+          ],
+          "projects": []
+        },
+        {
+          "key": "91d6d3c9c83866b629179240",
+          "segment": "Commercial",
+          "transaction": "Unknown",
+          "places": [
+            "Manila"
+          ],
+          "projects": []
+        },
+        {
+          "key": "09472d93ea8469a18d095dd0",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [
+            "Makati"
+          ],
+          "projects": []
+        },
+        {
+          "key": "2633e79f39780cd7d7cd2254",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [
+            "Batangas"
+          ],
+          "projects": []
+        },
+        {
+          "key": "e4053409d14fd141c3771aac",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [
+            "Makati"
+          ],
+          "projects": []
+        },
+        {
+          "key": "01ff2bfcdac56d01f8841baa",
+          "segment": "Warehouse",
+          "transaction": "For Sale",
+          "places": [
+            "Pasig"
+          ],
+          "projects": []
+        },
+        {
+          "key": "32e2913b4f6208bce3277f37",
+          "segment": "Commercial",
+          "transaction": "For Lease",
+          "places": [
+            "Pasig"
+          ],
+          "projects": []
+        },
+        {
+          "key": "3d6a9d943e25665b11f2d645",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "7d1d3295ac9401e0fdc76fbd",
+          "segment": "Condo",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "64f28c928fad18ebcc283d58",
+          "segment": "Warehouse",
+          "transaction": "For Lease",
+          "places": [
+            "Manila"
+          ],
+          "projects": []
+        },
+        {
+          "key": "3d2f7d5910c048d478d79a47",
+          "segment": "Condo",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "391027cee6b34a16ccd6515f",
+          "segment": "Office",
+          "transaction": "For Lease",
+          "places": [
+            "BGC"
+          ],
+          "projects": []
+        },
+        {
+          "key": "456f3a7e5dbd4ba68aa5f475",
+          "segment": "Condo",
+          "transaction": "Unknown",
+          "places": [
+            "Pasig"
+          ],
+          "projects": []
+        },
+        {
+          "key": "ed205fd4f95e0e2f7df10fe0",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "4a1d009bc2d997a3e0ac6ce8",
+          "segment": "Lot / Land",
+          "transaction": "For Sale",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "4cb303ed02e8d9b27363ad1c",
+          "segment": "Condo",
+          "transaction": "For Sale",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "f25b4a02bce4a7910f491b2d",
+          "segment": "Condo",
+          "transaction": "For Sale",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "92d9b1dc00a24fa213d7777d",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [
+            "Alabang"
+          ],
+          "projects": []
+        },
+        {
+          "key": "31c0d3df0e2770e04b5f05c3",
+          "segment": "Other",
+          "transaction": "For Lease",
+          "places": [
+            "Alabang"
+          ],
+          "projects": []
+        }
+      ]
+    },
+    {
+      "label": "Sep 1",
+      "coverage": "Sep 1",
+      "start": "2026-09-01",
+      "end": "2026-09-01",
+      "posts": 70,
+      "opportunities": 70,
+      "unit": "Source-classified requirements (exact repeats removed)",
+      "counts": {
+        "Condo": 26,
+        "Other": 5,
+        "Warehouse": 16,
+        "Commercial": 17,
+        "Lot / Land": 1,
+        "Building": 1,
+        "Office": 3,
+        "House & Lot": 1
+      },
+      "chart": [
+        {
+          "label": "Condo",
+          "count": 26
+        },
+        {
+          "label": "Other",
+          "count": 5
+        },
+        {
+          "label": "Warehouse",
+          "count": 16
+        },
+        {
+          "label": "Commercial",
+          "count": 17
+        },
+        {
+          "label": "Lot / Land",
+          "count": 1
+        },
+        {
+          "label": "Building",
+          "count": 1
+        },
+        {
+          "label": "Office",
+          "count": 3
+        },
+        {
+          "label": "House & Lot",
+          "count": 1
+        }
+      ],
+      "places": {},
+      "projects": {},
+      "source": "Facebook_Groups_Property_leads_Sept_1_2026.xlsx",
+      "datasetKey": "1c4745a69ed53f63103b8cdd",
+      "dateBasis": "Filename reporting snapshot; not verified dates of all posts",
+      "records": [
+        {
+          "key": "c732d50654962a4e6c45ace3",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [
+            "BGC"
+          ],
+          "projects": []
+        },
+        {
+          "key": "0b8b9d0d3a54a63f6bbb90eb",
+          "segment": "Other",
+          "transaction": "For Sale",
+          "places": [],
+          "projects": [
+            "Bel Air",
+            "Forbes Park"
+          ]
+        },
+        {
+          "key": "09d2e03233cb81b950377713",
+          "segment": "Warehouse",
+          "transaction": "For Sale",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "6a81c2a7c928a7c0bea419f0",
+          "segment": "Commercial",
+          "transaction": "Unknown",
+          "places": [
+            "Makati"
+          ],
+          "projects": []
+        },
+        {
+          "key": "093bd4259fdddf42e66775d4",
+          "segment": "Warehouse",
+          "transaction": "For Lease",
+          "places": [
+            "Manila"
+          ],
+          "projects": []
+        },
+        {
+          "key": "ae82581ca47de279333e11b6",
+          "segment": "Warehouse",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "5d3f2d42773bfc7dc7f7615d",
+          "segment": "Other",
+          "transaction": "For Sale",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "e3b6041b0590be74f268a122",
+          "segment": "Commercial",
+          "transaction": "For Sale",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "9719d9b62c806d69d3cd6f95",
+          "segment": "Commercial",
+          "transaction": "Unknown",
+          "places": [
+            "Cebu"
+          ],
+          "projects": []
+        },
+        {
+          "key": "75bd8b7d8cd1e8305eeee962",
+          "segment": "Other",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "6d945f3a8717011fd2a4d7bd",
+          "segment": "Other",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "67b9cd3354a464a66a0eb4b0",
+          "segment": "Commercial",
+          "transaction": "For Lease",
+          "places": [
+            "Taguig"
+          ],
+          "projects": []
+        },
+        {
+          "key": "e5f9f06a801954a650284650",
+          "segment": "Warehouse",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "4d5496b79c750e229b73b84d",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [
+            "BGC"
+          ],
+          "projects": []
+        },
+        {
+          "key": "dd69928f784340574d0284b7",
+          "segment": "Condo",
+          "transaction": "For Sale",
+          "places": [
+            "BGC"
+          ],
+          "projects": [
+            "Park Triangle Residences"
+          ]
+        },
+        {
+          "key": "0d7c3c7bd701c62765515bc3",
+          "segment": "Condo",
+          "transaction": "Unknown",
+          "places": [
+            "BGC"
+          ],
+          "projects": []
+        },
+        {
+          "key": "8f70025b1c8e8c525d4aa19a",
+          "segment": "Other",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "357ca1d089e49bc65eb506c0",
+          "segment": "Warehouse",
+          "transaction": "For Lease",
+          "places": [
+            "Quezon City"
+          ],
+          "projects": []
+        },
+        {
+          "key": "3c18706cd97a9ce4627e6b3f",
+          "segment": "Condo",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "d07423648638af413507d956",
+          "segment": "Commercial",
+          "transaction": "For Lease",
+          "places": [
+            "Rizal"
+          ],
+          "projects": []
+        },
+        {
+          "key": "c2c9de08a98fdaff34a26438",
+          "segment": "Commercial",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "4162574d516a6a9029246783",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [
+            "BGC"
+          ],
+          "projects": [
+            "Net Lima"
+          ]
+        },
+        {
+          "key": "b821e422f4c5b6ff099e7901",
+          "segment": "Commercial",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "cacd48efcefd96a94966988d",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [
+            "Makati"
+          ],
+          "projects": []
+        },
+        {
+          "key": "bc37942c54c3e06573d557f7",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": [
+            "Arbor Lanes"
+          ]
+        },
+        {
+          "key": "1c8b4361a8fec7d8ef6b67df",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "c35592f1fe9e8927b54c0e95",
+          "segment": "Warehouse",
+          "transaction": "For Sale",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "ebf366753a814d6e9f0216b5",
+          "segment": "Condo",
+          "transaction": "Unknown",
+          "places": [
+            "Caloocan"
+          ],
+          "projects": []
+        },
+        {
+          "key": "acc3060d780cb1fb54aebcc8",
+          "segment": "Commercial",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "5a830522047307d83a0f35af",
+          "segment": "Lot / Land",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "f483b65c9225d556ab95e23d",
+          "segment": "Commercial",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "7a0d274149b6de92de0c32e8",
+          "segment": "Building",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "4c66572c6975a91b7d341e43",
+          "segment": "Commercial",
+          "transaction": "For Lease",
+          "places": [
+            "Pasig"
+          ],
+          "projects": []
+        },
+        {
+          "key": "720f42b5c955a55235fda159",
+          "segment": "Commercial",
+          "transaction": "For Lease",
+          "places": [
+            "Pasig"
+          ],
+          "projects": []
+        },
+        {
+          "key": "3459824a4293727ad488b938",
+          "segment": "Condo",
+          "transaction": "Unknown",
+          "places": [
+            "Makati"
+          ],
+          "projects": []
+        },
+        {
+          "key": "108be275ad6c6f3e1fa02c31",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [
+            "Manila"
+          ],
+          "projects": [
+            "East Gallery Place"
+          ]
+        },
+        {
+          "key": "b1ea4bb410edf80c1bc3dfb7",
+          "segment": "Condo",
+          "transaction": "For Sale",
+          "places": [],
+          "projects": [
+            "Two Serendra"
+          ]
+        },
+        {
+          "key": "e2c0645b74afe08550e096c7",
+          "segment": "Commercial",
+          "transaction": "Unknown",
+          "places": [
+            "Makati"
+          ],
+          "projects": []
+        },
+        {
+          "key": "985aad6559cca3172658df6e",
+          "segment": "Office",
+          "transaction": "For Lease",
+          "places": [
+            "Makati"
+          ],
+          "projects": []
+        },
+        {
+          "key": "c369caca9782516c3b61bfe3",
+          "segment": "Warehouse",
+          "transaction": "Unknown",
+          "places": [
+            "Las Piñas"
+          ],
+          "projects": []
+        },
+        {
+          "key": "fcb0bcb52a412afdb106e61d",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [
+            "BGC"
+          ],
+          "projects": []
+        },
+        {
+          "key": "ce57429f2fe2b6ea5232caf1",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [
+            "BGC"
+          ],
+          "projects": []
+        },
+        {
+          "key": "f19c5458e21a88e91f746014",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "fbea63b16988d246020475a2",
+          "segment": "Condo",
+          "transaction": "Unknown",
+          "places": [
+            "BGC"
+          ],
+          "projects": []
+        },
+        {
+          "key": "d477da0f0f523845ca252f08",
+          "segment": "Warehouse",
+          "transaction": "For Lease",
+          "places": [
+            "Parañaque"
+          ],
+          "projects": []
+        },
+        {
+          "key": "f92bf67f201fdd3b280a05d1",
+          "segment": "Commercial",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "098492506aa3064b488983db",
+          "segment": "Commercial",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "d7c3aae7e9715f45d1d1a188",
+          "segment": "Warehouse",
+          "transaction": "For Lease",
+          "places": [
+            "Bulacan"
+          ],
+          "projects": []
+        },
+        {
+          "key": "3522a44d4158cb4b0955c506",
+          "segment": "Warehouse",
+          "transaction": "For Lease",
+          "places": [
+            "Cavite"
+          ],
+          "projects": []
+        },
+        {
+          "key": "3c84928511b7191d4bb9049c",
+          "segment": "Warehouse",
+          "transaction": "For Lease",
+          "places": [
+            "Manila"
+          ],
+          "projects": []
+        },
+        {
+          "key": "82e06c66510b358209fdf6e9",
+          "segment": "Warehouse",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "1568a82115dc423f83507b86",
+          "segment": "Warehouse",
+          "transaction": "Unknown",
+          "places": [
+            "Manila"
+          ],
+          "projects": []
+        },
+        {
+          "key": "3cc7f100ef55f4bcd4eba722",
+          "segment": "Warehouse",
+          "transaction": "For Lease",
+          "places": [
+            "Cavite"
+          ],
+          "projects": []
+        },
+        {
+          "key": "fec3b14775ba1fb514ba5c21",
+          "segment": "Warehouse",
+          "transaction": "For Sale",
+          "places": [
+            "Las Piñas"
+          ],
+          "projects": []
+        },
+        {
+          "key": "4b6bed83888f5cae88ec2217",
+          "segment": "Commercial",
+          "transaction": "Unknown",
+          "places": [
+            "Laguna"
+          ],
+          "projects": []
+        },
+        {
+          "key": "82d09e2482b648e3f09dd7f0",
+          "segment": "Commercial",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "e0fb3e3f5ecbae4f10241a4c",
+          "segment": "Condo",
+          "transaction": "Unknown",
+          "places": [
+            "BGC"
+          ],
+          "projects": []
+        },
+        {
+          "key": "43e93be8f39edfeade5a82c7",
+          "segment": "Warehouse",
+          "transaction": "Unknown",
+          "places": [
+            "Bulacan"
+          ],
+          "projects": []
+        },
+        {
+          "key": "d3e1b3f05c16d6cfe6205fc6",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "070cdc1c8d2c73acdfbe7d3f",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "fc2f24dc9c70763ea0cec5bd",
+          "segment": "Condo",
+          "transaction": "Unknown",
+          "places": [
+            "Makati"
+          ],
+          "projects": []
+        },
+        {
+          "key": "cad6b8cdae11fb2f1b3b48d6",
+          "segment": "Condo",
+          "transaction": "For Sale",
+          "places": [
+            "BGC"
+          ],
+          "projects": []
+        },
+        {
+          "key": "c3b1e194322a2dcaccfb57ab",
+          "segment": "Commercial",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "fc583a1ad95e69472fb9ef1b",
+          "segment": "Condo",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "d397ac9368996aca76b85476",
+          "segment": "Office",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "8e177a7cb9c559aca1e44e92",
+          "segment": "Office",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": [
+            "RCBC Plaza"
+          ]
+        },
+        {
+          "key": "2f056abc8b4bf5fdc7142391",
+          "segment": "Condo",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "07e93ca78a1495f3e08bb553",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [
+            "BGC"
+          ],
+          "projects": [
+            "East Gallery Place"
+          ]
+        },
+        {
+          "key": "0263165dd05bdde6304d565e",
+          "segment": "House & Lot",
+          "transaction": "For Sale",
+          "places": [
+            "Makati"
+          ],
+          "projects": []
+        },
+        {
+          "key": "0054bc12bcd257b84d423d1e",
+          "segment": "Condo",
+          "transaction": "Unknown",
+          "places": [
+            "BGC"
+          ],
+          "projects": [
+            "Uptown Parksuites"
+          ]
+        }
+      ],
+      "supersededBy": "Sep 7"
+    },
+    {
+      "label": "Sep 2",
+      "coverage": "Sep 2",
+      "start": "2026-09-02",
+      "end": "2026-09-02",
+      "posts": 42,
+      "opportunities": 42,
+      "unit": "Source-classified requirements (exact repeats removed)",
+      "counts": {
+        "Condo": 10,
+        "Lot / Land": 3,
+        "Warehouse": 11,
+        "Commercial": 7,
+        "Other": 5,
+        "Office": 5,
+        "House & Lot": 1
+      },
+      "chart": [
+        {
+          "label": "Condo",
+          "count": 10
+        },
+        {
+          "label": "Lot / Land",
+          "count": 3
+        },
+        {
+          "label": "Warehouse",
+          "count": 11
+        },
+        {
+          "label": "Commercial",
+          "count": 7
+        },
+        {
+          "label": "Other",
+          "count": 5
+        },
+        {
+          "label": "Office",
+          "count": 5
+        },
+        {
+          "label": "House & Lot",
+          "count": 1
+        }
+      ],
+      "places": {},
+      "projects": {},
+      "source": "Facebook_Groups_Property_leads_Sept_2_2026.xlsx",
+      "datasetKey": "b7de15a7312f492996436b72",
+      "dateBasis": "Filename reporting snapshot; not verified dates of all posts",
+      "records": [
+        {
+          "key": "efd0e164ac64bc343adae241",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "0656d7540402eb793c4d403d",
+          "segment": "Lot / Land",
+          "transaction": "For Lease",
+          "places": [
+            "San Juan"
+          ],
+          "projects": []
+        },
+        {
+          "key": "312a8c4a143a177f70598345",
+          "segment": "Warehouse",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "19ba05423008a614d5fa5f86",
+          "segment": "Warehouse",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "d42964d4ad461ca95ccdb2f1",
+          "segment": "Lot / Land",
+          "transaction": "For Lease",
+          "places": [
+            "Valenzuela"
+          ],
+          "projects": []
+        },
+        {
+          "key": "13e80b27c7abc5929e13466e",
+          "segment": "Warehouse",
+          "transaction": "For Lease",
+          "places": [
+            "Quezon City"
+          ],
+          "projects": []
+        },
+        {
+          "key": "ca2e3d7e8ebc5784eb30adc7",
+          "segment": "Commercial",
+          "transaction": "Unknown",
+          "places": [
+            "Manila"
+          ],
+          "projects": []
+        },
+        {
+          "key": "43038c3336806bceb02101d4",
+          "segment": "Warehouse",
+          "transaction": "For Lease",
+          "places": [
+            "Bulacan"
+          ],
+          "projects": []
+        },
+        {
+          "key": "0eabc50058eaac6d52adf512",
+          "segment": "Warehouse",
+          "transaction": "For Lease",
+          "places": [
+            "Bulacan"
+          ],
+          "projects": []
+        },
+        {
+          "key": "4f07a26cb8e904e76f60efe6",
+          "segment": "Warehouse",
+          "transaction": "Unknown",
+          "places": [
+            "Pampanga"
+          ],
+          "projects": []
+        },
+        {
+          "key": "09d2e03233cb81b950377713",
+          "segment": "Warehouse",
+          "transaction": "For Sale",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "86d58e0aafed4586fe700b67",
+          "segment": "Lot / Land",
+          "transaction": "For Sale",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "76b583b74081b607cfd53295",
+          "segment": "Other",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "1f38f2680bd932f6e677c0c5",
+          "segment": "Office",
+          "transaction": "Unknown",
+          "places": [
+            "Pasay"
+          ],
+          "projects": []
+        },
+        {
+          "key": "4079ffde4ad5e9d23699971a",
+          "segment": "Other",
+          "transaction": "Unknown",
+          "places": [
+            "Cavite"
+          ],
+          "projects": []
+        },
+        {
+          "key": "bb21eb4d764824fe24f118aa",
+          "segment": "Commercial",
+          "transaction": "For Lease",
+          "places": [
+            "Manila"
+          ],
+          "projects": []
+        },
+        {
+          "key": "fd4d7855d26bc240fdd95c8f",
+          "segment": "House & Lot",
+          "transaction": "Unknown",
+          "places": [
+            "Alabang"
+          ],
+          "projects": []
+        },
+        {
+          "key": "21e33cf6bd0f3e5bf1c28858",
+          "segment": "Warehouse",
+          "transaction": "For Lease",
+          "places": [
+            "Bulacan"
+          ],
+          "projects": []
+        },
+        {
+          "key": "643b2d77f5ca33fed5024c42",
+          "segment": "Warehouse",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "b421f6a52ce436baa5c50578",
+          "segment": "Warehouse",
+          "transaction": "Unknown",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "8ef47abde1ad155edd119f97",
+          "segment": "Warehouse",
+          "transaction": "For Lease",
+          "places": [
+            "Cavite"
+          ],
+          "projects": []
+        },
+        {
+          "key": "4c4e1166bcc64a0492796f6c",
+          "segment": "Commercial",
+          "transaction": "For Lease",
+          "places": [
+            "Bulacan"
+          ],
+          "projects": []
+        },
+        {
+          "key": "ee5cdfc92c8d8d19e528d839",
+          "segment": "Commercial",
+          "transaction": "For Sale",
+          "places": [
+            "Pasig"
+          ],
+          "projects": []
+        },
+        {
+          "key": "799221fda56ee0996c94d08b",
+          "segment": "Office",
+          "transaction": "For Lease",
+          "places": [
+            "BGC"
+          ],
+          "projects": []
+        },
+        {
+          "key": "6b22cdd1ff4bf7364a7a716f",
+          "segment": "Office",
+          "transaction": "For Lease",
+          "places": [
+            "BGC"
+          ],
+          "projects": []
+        },
+        {
+          "key": "2e7d79ff188774fb4d7b2924",
+          "segment": "Commercial",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "4afd48697737d68d1f810467",
+          "segment": "Commercial",
+          "transaction": "For Lease",
+          "places": [
+            "Batangas"
+          ],
+          "projects": []
+        },
+        {
+          "key": "9fc385bf06c424c75f5344b2",
+          "segment": "Office",
+          "transaction": "For Lease",
+          "places": [
+            "Muntinlupa"
+          ],
+          "projects": []
+        },
+        {
+          "key": "ac96a5b21e82192f62aebb4f",
+          "segment": "Office",
+          "transaction": "For Lease",
+          "places": [
+            "Makati"
+          ],
+          "projects": []
+        },
+        {
+          "key": "18ee926e6087ac76f05a6d6c",
+          "segment": "Other",
+          "transaction": "Unknown",
+          "places": [
+            "Makati"
+          ],
+          "projects": []
+        },
+        {
+          "key": "5eff1ce84e7c92a1fa7d61a3",
+          "segment": "Condo",
+          "transaction": "Unknown",
+          "places": [
+            "Makati"
+          ],
+          "projects": [
+            "Jazz Residences"
+          ]
+        },
+        {
+          "key": "f859bd597e2e3c7d833e1e9f",
+          "segment": "Condo",
+          "transaction": "Unknown",
+          "places": [
+            "BGC"
+          ],
+          "projects": [
+            "Uptown Parksuites"
+          ]
+        },
+        {
+          "key": "57debe03507f7877cf77b621",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [
+            "BGC"
+          ],
+          "projects": []
+        },
+        {
+          "key": "3dafb76a3c76f999cfe1c003",
+          "segment": "Other",
+          "transaction": "For Lease",
+          "places": [
+            "Manila"
+          ],
+          "projects": []
+        },
+        {
+          "key": "a0f0d6eb7792965d10642ce0",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [],
+          "projects": []
+        },
+        {
+          "key": "4b58511f96d25a4f5f9196f5",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [
+            "BGC"
+          ],
+          "projects": []
+        },
+        {
+          "key": "6788aaf2e58301574b31d0a8",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [
+            "BGC"
+          ],
+          "projects": []
+        },
+        {
+          "key": "156539c747fa1603ef5c7881",
+          "segment": "Condo",
+          "transaction": "For Lease",
+          "places": [
+            "Taguig"
+          ],
+          "projects": []
+        },
+        {
+          "key": "cdb5408c6924ca8ecbb35fd8",
+          "segment": "Condo",
+          "transaction": "For Sale",
+          "places": [
+            "BGC"
+          ],
+          "projects": []
+        },
+        {
+          "key": "197e623fc9ff905abdb8c8c1",
+          "segment": "Commercial",
+          "transaction": "For Lease",
+          "places": [
+            "Makati"
+          ],
+          "projects": []
+        },
+        {
+          "key": "3214319149425eacf12105ea",
+          "segment": "Other",
+          "transaction": "For Sale",
+          "places": [],
+          "projects": [
+            "One Rockwell",
+            "One Shangri-La Place",
+            "One Uptown Residences"
+          ]
+        },
+        {
+          "key": "386d8d05d91d86f1c94e2364",
+          "segment": "Condo",
+          "transaction": "For Sale",
+          "places": [
+            "Makati"
+          ],
+          "projects": []
+        }
+      ],
+      "supersededBy": "Sep 7"
+    }
+  ],
+  "catalog": [
+    {
+      "file": "Facebook_Groups_Property_leads_Sept 1_to_7_2026.xlsx",
+      "coverage": "Sep 1–7, 2026",
+      "requirements": 46,
+      "retained": 46,
+      "status": "Supporting weekly extract; use the consolidated September 7 report for this window",
+      "datasetKey": "a3636ffaa8086d42208c946f"
+    },
+    {
+      "file": "Facebook_Groups_Property_leads_Sept_2_2026.xlsx",
+      "coverage": "Sep 2, 2026",
+      "requirements": 42,
+      "retained": 42,
+      "status": "Imported reporting snapshot",
+      "datasetKey": "b7de15a7312f492996436b72"
+    },
+    {
+      "file": "Facebook_Groups_Property_leads_Sept_1_2026.xlsx",
+      "coverage": "Sep 1, 2026",
+      "requirements": 70,
+      "retained": 70,
+      "status": "Imported reporting snapshot",
+      "datasetKey": "1c4745a69ed53f63103b8cdd"
+    },
+    {
+      "file": "Facebook_Groups_Property_leads_Sept_1_2026 ARCHIVE.xlsx",
+      "coverage": "Sep 1, 2026",
+      "requirements": 240,
+      "retained": 239,
+      "status": "Archive reference only; superseded by the September 1 corrected workbook",
+      "datasetKey": "21d19ce036578a750a022739"
+    },
+    {
+      "file": "Facebook_Groups_Property_leads_August_26&27_2026.xlsx",
+      "coverage": "Aug 26–27, 2026",
+      "requirements": 102,
+      "retained": 102,
+      "status": "Imported reporting snapshot",
+      "datasetKey": "c87f57928557e5485ff9ead6"
+    },
+    {
+      "file": "Facebook_Groups_Property_leads_August_25_2026.xlsx",
+      "coverage": "Aug 25, 2026",
+      "requirements": 24,
+      "retained": 24,
+      "status": "Imported reporting snapshot",
+      "datasetKey": "99d7c2fc3d8ada9a8babf743"
+    },
+    {
+      "file": "Facebook_Groups_Property_leads_August_4_2026.xlsx",
+      "coverage": "Aug 4, 2026",
+      "requirements": 29,
+      "retained": 29,
+      "status": "Imported reporting snapshot",
+      "datasetKey": "ee9fc30334e927b6fb8affbb"
+    },
+    {
+      "file": "Facebook_Groups_Property_leads_August_3_2026.xlsx",
+      "coverage": "Aug 3, 2026",
+      "requirements": 21,
+      "retained": 21,
+      "status": "Imported reporting snapshot",
+      "datasetKey": "ef2c0259b0ef967ada3d6887"
+    },
+    {
+      "file": "Facebook_Groups_Property_leads_july_1_2026.xlsx",
+      "coverage": "Jul 1, 2026",
+      "requirements": 45,
+      "retained": 45,
+      "status": "Imported reporting snapshot; identical demand dataset: Facebook_Groups_Property_leads_june_29_2026.xlsx",
+      "datasetKey": "73799f2764f69c3e20fa082e"
+    },
+    {
+      "file": "Facebook_Groups_Property_leads_june_29_2026.xlsx",
+      "coverage": "Jun 29, 2026",
+      "requirements": 45,
+      "retained": 45,
+      "status": "Imported reporting snapshot; identical demand dataset: Facebook_Groups_Property_leads_july_1_2026.xlsx",
+      "datasetKey": "73799f2764f69c3e20fa082e"
+    },
+    {
+      "file": "Facebook_Groups_Property_leads_june_24_25_2026.xlsx",
+      "coverage": "Jun 24–25, 2026",
+      "requirements": 31,
+      "retained": 31,
+      "status": "Imported reporting snapshot",
+      "datasetKey": "3c909b18f3f2362379f82916"
+    },
+    {
+      "file": "Facebook_Groups_Property_leads_june_23_2026.xlsx",
+      "coverage": "Jun 23, 2026",
+      "requirements": 18,
+      "retained": 18,
+      "status": "Imported reporting snapshot",
+      "datasetKey": "c5bab1f3b10852c9fda489ba"
+    },
+    {
+      "file": "Facebook_Groups_Property_leads_june_22_2026.xlsx",
+      "coverage": "Jun 22, 2026",
+      "requirements": 13,
+      "retained": 13,
+      "status": "Imported reporting snapshot",
+      "datasetKey": "d1573ac0dbc1f5dac476a94d"
+    },
+    {
+      "file": "Facebook_Groups_Property_leads_june_19_2026.xlsx",
+      "coverage": "Jun 19, 2026",
+      "requirements": 12,
+      "retained": 12,
+      "status": "Imported reporting snapshot",
+      "datasetKey": "0dea8ee6b0e32b0d5639dcb8"
+    },
+    {
+      "file": "Facebook_Groups_Property_leads_june_18_2026.xlsx",
+      "coverage": "Jun 18, 2026",
+      "requirements": 14,
+      "retained": 14,
+      "status": "Imported reporting snapshot",
+      "datasetKey": "20af92ab71794d8c3fe241b6"
+    },
+    {
+      "file": "Facebook_Groups_Property_leads_june_16_2026.xlsx",
+      "coverage": "Jun 16, 2026",
+      "requirements": 35,
+      "retained": 35,
+      "status": "Imported reporting snapshot",
+      "datasetKey": "db910b60259fcfb7de62b222"
+    },
+    {
+      "file": "Facebook_Groups_Property_leads_june_11_2026.xlsx",
+      "coverage": "Jun 11, 2026",
+      "requirements": 26,
+      "retained": 24,
+      "status": "Imported reporting snapshot",
+      "datasetKey": "2607f3debca488510300ce51"
+    },
+    {
+      "file": "Facebook_Groups_Property_leads_june_10_2026.xlsx",
+      "coverage": "Jun 10, 2026",
+      "requirements": 15,
+      "retained": 15,
+      "status": "Imported reporting snapshot",
+      "datasetKey": "9be33d182a50aeed1f41df73"
+    }
+  ]
+}

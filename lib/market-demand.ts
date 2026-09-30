@@ -1,5 +1,7 @@
+import historicalDemand from './demand-history.json' with { type: 'json' };
 import september29Data from './demand-sept29.json' with { type: 'json' };
 const {report:september29,priorityProjects:september29PriorityProjects}=september29Data;
+export const latestSummaryCharts=september29Data.summaryCharts;
 import september25 from './demand-sept25.json' with { type: 'json' };
 // Counts retain each source's units; no mixed-unit or cross-week client totals.
 export const segments=['Condo','Warehouse','House & Lot','House / Apartment','Lot / Land','Office','Commercial','Building','Resort','Island','Other'] as const;
@@ -8,7 +10,8 @@ export type DateRange={start:string;end:string};
 export type Period='weekly'|'overall'|DateRange;
 export type MarketListing={id:number;title:string;location:string;category:string;type:string;projectName?:string;price:number;priceLabel:string;area:number;transaction:string;status?:string;locked?:boolean;sample?:boolean;source?:string;image:string};
 type Signals=Partial<Record<Segment,string[]>>;
-type Report={label:string;coverage:string;posts:number;opportunities:number;unit:string;counts:Partial<Record<Segment,number>>;chart:{label:string;count:number}[];places:Signals;projects:Signals;start?:string;end?:string;transactionCounts?:Record<string,Partial<Record<Segment,number>>>;transactionPlaces?:Record<string,Signals>;transactionProjects?:Record<string,Signals>};
+type DemandRecord={key?:string;segment:string;transaction:string;places:string[];projects:string[]};
+type Report={source?:string;datasetKey?:string;dateBasis?:string;supersededBy?:string;records?:DemandRecord[];label:string;coverage:string;posts:number;opportunities:number;unit:string;counts:Partial<Record<Segment,number>>;chart:{label:string;count:number}[];places:Signals;projects:Signals;start?:string;end?:string;transactionCounts?:Record<string,Partial<Record<Segment,number>>>;transactionPlaces?:Record<string,Signals>;transactionProjects?:Record<string,Signals>};
 export const reports:Report[]=[
  {label:'Sep 7',coverage:'Sep 1–7',posts:200,opportunities:148,unit:'Estimated unique requirements',counts:{Condo:55,Warehouse:34,'House & Lot':10,'Lot / Land':5,Office:5,Commercial:19,Other:20},chart:[{label:'Condo',count:55},{label:'Warehouse',count:34},{label:'Commercial',count:19},{label:'House & Lot',count:10},{label:'Lot / Land',count:5},{label:'Office',count:5},{label:'Other',count:20}],
  places:{Condo:['BGC','Bonifacio Global City','Makati'],Warehouse:['Bicutan','Marikina','Muntinlupa','San Pedro','Quezon City','Parañaque','Manila','Las Piñas','Bulacan','Bacoor'],'House & Lot':['Makati','Alabang'],'Lot / Land':['Quezon City','Rizal','Pangasinan'],Office:['Makati','BGC','Bonifacio Global City','Pasay'],Commercial:['Makati','Pasig','Taguig','Quezon City'],Building:['Quezon City']},projects:{Condo:['Two Serendra','The Suites','Garden Towers','One Serendra','West Gallery Place','East Gallery Place','Uptown Parksuites'],'House & Lot':['Bel Air','Dasmarinas Village','San Lorenzo','Magallanes Village','Forbes Park'],'Lot / Land':['Bel Air']}},
@@ -23,20 +26,42 @@ const newSignals=(field:'places'|'projects')=>Object.fromEntries(segments.map(se
 reports.push({label:'Sep 25',coverage:'Sep 21–25',start:'2026-09-21',end:'2026-09-25',posts:133,opportunities:90,unit:'Reviewed demand records (not unique clients)',counts:reviewedCounts,chart:Object.entries(reviewedCounts).map(([label,count])=>({label,count})),places:newSignals('places'),projects:newSignals('projects')});
 reports.push({...september29,chart:Object.entries(september29.counts).map(([label,count])=>({label,count}))});
 export const latestReportIndex=reports.length-1;
+reports.push(...historicalDemand.reports as Report[]);
+export const earliestReportDate=reports.reduce((min,r)=>r.start!<min?r.start!:min,reports[0].start!);
+export const reportSourceCatalog=[
+ {file:'Weekly Client Demand Report September 21 to 29 2026.pdf',coverage:'Sep 24–29, 2026 (dates inside PDF)',requirements:377,retained:292,status:'Updated summary of the existing September 29 dataset; counted once'},
+ {file:september25.source,coverage:'Sep 21–25, 2026',requirements:105,retained:90,status:'Previously imported; 15 unsuitable/repeated rows excluded'},
+ {file:'CBD_Weekly_Real_Estate_Demand_Report_September_15-21_2026_FINAL.pdf',coverage:'Sep 15–21, 2026',requirements:434,retained:273,status:'Previously imported'},
+ {file:'September_14_2026_Weekly_Real_Estate_Demand_Report.pdf',coverage:'Sep 8–14, 2026',requirements:46,retained:41,status:'Previously imported; chart retains demand-post units'},
+ {file:'September_7_2026_Weekly_Sales_Opportunity_Report.xlsx',coverage:'Sep 1–7, 2026',requirements:200,retained:148,status:'Consolidated weekly report; takes precedence over September 1/2 snapshots and supporting extract'},
+ ...historicalDemand.catalog
+];
 export const latestDemandReview={reported:105,retained:90,excluded:15,undated:105};
 export function reportSelection(period:Period='weekly'){
- const range=typeof period==='object'?period:period==='weekly'?{start:reports.at(-1)!.start!,end:reports.at(-1)!.end!}:{start:reports[0].start!,end:reports.at(-1)!.end!};
+ const range=typeof period==='object'?period:period==='weekly'?{start:reports[latestReportIndex].start!,end:reports[latestReportIndex].end!}:{start:earliestReportDate,end:reports[latestReportIndex].end!};
  const validDay=(value:string)=>/^\d{4}-\d{2}-\d{2}$/.test(value)&&Number.isFinite(Date.parse(value))&&new Date(value).toISOString().slice(0,10)===value;
  const valid=validDay(range.start)&&validDay(range.end)&&range.start<=range.end;
- const indices=valid?reports.flatMap((r,i)=>r.start!>=range.start&&r.end!<=range.end?[i]:[]):[];
- const partial=valid?reports.filter((r,i)=>r.start!<=range.end&&r.end!>=range.start&&!indices.includes(i)):[];
- return {range,valid,indices,partial,reports:indices.map(i=>reports[i])};
+ const candidates=valid?reports.flatMap((r,i)=>r.start!>=range.start&&r.end!<=range.end?[i]:[]):[];
+ const excluded:{label:string;reason:string}[]=[];
+ const seen=new Set<string>();
+ const indices=candidates.sort((a,b)=>reports[a].end!.localeCompare(reports[b].end!)).filter(i=>{
+  const r=reports[i];
+  if(r.supersededBy&&candidates.some(j=>reports[j].label===r.supersededBy)) {excluded.push({label:r.coverage,reason:'Covered by consolidated '+r.supersededBy+' report'});return false;}
+  if(r.datasetKey&&seen.has(r.datasetKey)) {excluded.push({label:r.coverage,reason:'Identical demand dataset already selected'});return false;}
+  if(r.datasetKey)seen.add(r.datasetKey);
+  return true;
+ });
+ const partial=valid?reports.filter((r,i)=>r.start!<=range.end&&r.end!>=range.start&&!candidates.includes(i)):[];
+ return {range,valid,indices,partial,excluded,reports:indices.map(i=>reports[i])};
 }
 export const demandByType=reports[2].chart;
 export const demandByProject=[{label:'Two Serendra',count:6},{label:'Uptown Parksuites',count:5},{label:'Serendra (unspecified)',count:5},{label:'Proscenium',count:4},{label:'Park Triangle',count:3},{label:'Grand Hyatt',count:3},{label:'One Serendra',count:2},{label:'Forbeswood Parklane',count:2}];
 const projectCounts:Record<string,number>[]=[{'Two Serendra':3,'The Suites':3,'Garden Towers':2,'One Serendra':1,'West Gallery Place':1,'East Gallery Place':1},{'Two Serendra':2,'The Florence':1,Venice:1,'Park Terraces':1,'Garden Towers':1,Serendra:1},Object.fromEntries(demandByProject.filter(x=>x.label!=='Serendra (unspecified)').map(x=>[x.label,x.count]))];
 projectCounts.push(Object.fromEntries((reports[3].projects.Condo||[]).map(name=>[name,september25.records.filter(r=>r.segment==='Condo'&&r.transaction!=='Multiple'&&r.projects.includes(name)).length])));
-export function reportProjectChart(index:number){return index===4?september29PriorityProjects:index===2?demandByProject:Object.entries(projectCounts[index]||{}).map(([label,count])=>({label,count})).sort((a,b)=>b.count-a.count).slice(0,8);}
+export function reportProjectChart(index:number){
+ const records=reports[index]?.records;
+ if(records){const counts:Record<string,number>={};for(const r of records)for(const p of r.projects)counts[p]=(counts[p]||0)+1;return Object.entries(counts).map(([label,count])=>({label,count})).sort((a,b)=>b.count-a.count).slice(0,8);}
+ return index===4?september29PriorityProjects:index===2?demandByProject:Object.entries(projectCounts[index]||{}).map(([label,count])=>({label,count})).sort((a,b)=>b.count-a.count).slice(0,8);}
 const key=(s:string)=>s.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 const includes=(s:string,word:string)=>` ${key(s)} `.includes(` ${key(word)} `);
 export function marketSegment(p:MarketListing):Segment{if(/apartment|staff house/i.test(p.type))return 'House / Apartment';return ({'residential condominium':'Condo',warehouse:'Warehouse','house and lot':'House & Lot','lot only':'Lot / Land','office space':'Office',commercial:'Commercial',building:'Building',resort:'Resort',island:'Island'} as Record<string,Segment>)[key(p.category)]||'Other';}
@@ -53,19 +78,21 @@ export function rankMarketListings<T extends MarketListing>(listings:T[],transac
   const type=marketSegment(p),location=p.location.replace(/metro\s+manila/ig,'');
   const validLocation=Boolean(location.trim()&&!/not provided|not stated|unknown/i.test(location));
   const details=(p.price>0?7:0)+(p.area>0?7:0)+(validLocation?6:0);
-  const history=reports.map((report,reportIndex)=>{
-   const matchingRecords=september25.records.filter(r=>r.segment===type&&(r.transaction===p.transaction||r.transaction==='Multiple'));
-   const count=report.transactionCounts?report.transactionCounts[p.transaction]?.[type]:reportIndex===3?matchingRecords.length:report.counts[type],supported=report.transactionCounts||reportIndex===3?!!count:count!==undefined||type==='Building';
-   const scopedProjects=report.transactionProjects?report.transactionProjects[p.transaction]?.[type]||[]:reportIndex===3?[...new Set(matchingRecords.filter(r=>r.transaction!=='Multiple').flatMap(r=>r.projects))]:report.projects[type]||[];
-   const scopedPlaces=report.transactionPlaces?report.transactionPlaces[p.transaction]?.[type]||[]:reportIndex===3?[...new Set(matchingRecords.filter(r=>r.transaction!=='Multiple').flatMap(r=>r.places))]:report.places[type]||[];
+  const history=windows.map(reportIndex=>{
+   const report=reports[reportIndex];
+   const sourceRecords=report.records||(reportIndex===3?september25.records:undefined);
+   const matchingRecords=(sourceRecords||[]).filter(r=>r.segment===type&&(r.transaction===p.transaction||r.transaction==='Multiple'));
+   const count=report.transactionCounts?report.transactionCounts[p.transaction]?.[type]:sourceRecords?matchingRecords.length:report.counts[type],supported=report.transactionCounts||sourceRecords?!!count:count!==undefined||(reportIndex<3&&type==='Building');
+   const scopedProjects=report.transactionProjects?report.transactionProjects[p.transaction]?.[type]||[]:sourceRecords?[...new Set(matchingRecords.filter(r=>r.transaction!=='Multiple').flatMap(r=>r.projects))]:report.projects[type]||[];
+   const scopedPlaces=report.transactionPlaces?report.transactionPlaces[p.transaction]?.[type]||[]:sourceRecords?[...new Set(matchingRecords.filter(r=>r.transaction!=='Multiple').flatMap(r=>r.places))]:report.places[type]||[];
    const project=scopedProjects.find(name=>includes(p.projectName||'',name));
    const place=scopedPlaces.find(name=>includes(location,name));
-   const projectCount=project?(reportIndex===3?matchingRecords.filter(r=>r.transaction!=='Multiple'&&r.projects.includes(project)).length:projectCounts[reportIndex]?.[project]):undefined;
+   const projectCount=project?(sourceRecords?matchingRecords.filter(r=>r.transaction!=='Multiple'&&r.projects.includes(project)).length:projectCounts[reportIndex]?.[project]):undefined;
    const demand=count===undefined?0:Math.round(count/Math.max(...report.chart.map(x=>x.count))*30);
-   const focus=supported?(project?(type==='Condo'?(projectCount===undefined?35:25+Math.round(projectCount/Math.max(1,...Object.values(projectCounts[reportIndex]))*25)):50):place?25:0):0;
+   const focus=supported?(project?(type==='Condo'?(projectCount===undefined?35:25+Math.round(projectCount/Math.max(1,...Object.values(projectCounts[reportIndex]||Object.fromEntries(reportProjectChart(reportIndex).map(x=>[x.label,x.count])) ))*25)):50):place?25:0):0;
    return {label:report.label,count,unit:report.unit,supported,project,projectCount,place,demand,focus,details:supported?details:0,score:supported?demand+focus+details:0};
   });
-  const selected=windows.map(i=>history[i]);
+  const selected=history;
   const average=(field:'demand'|'focus'|'details')=>Math.round(selected.reduce((s,x)=>s+x[field],0)/selected.length);
   const parts=[{label:'Demand prominence',points:average('demand'),max:30},{label:'Project / location fit',points:average('focus'),max:50},{label:'Listing information',points:average('details'),max:20}];
   const supported=selected.some(x=>x.supported),score=supported?parts.reduce((sum,x)=>sum+x.points,0):0;

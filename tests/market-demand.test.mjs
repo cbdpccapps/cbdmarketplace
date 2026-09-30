@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import reviewed from '../lib/demand-sept25.json' with { type: 'json' };
-import {rankMarketListings,marketDashboard,reports,eligibleListings,marketSegment,reportSelection,latestDemandReview} from '../lib/market-demand.ts';
+import {rankMarketListings,marketDashboard,reports,eligibleListings,marketSegment,reportSelection,latestDemandReview,reportSourceCatalog,earliestReportDate,latestSummaryCharts} from '../lib/market-demand.ts';
 const september25={start:'2026-09-21',end:'2026-09-25'};
 const priorWeek={start:'2026-09-15',end:'2026-09-21'};
 const firstThree={start:'2026-09-01',end:'2026-09-21'};
@@ -10,7 +10,7 @@ test('calendar includes only complete report windows with explicit partial exclu
  assert.deepEqual(reportSelection({start:'2026-09-01',end:'2026-09-07'}).indices,[0]);
  assert.deepEqual(reportSelection(firstThree).indices,[0,1,2]);
  assert.deepEqual(reportSelection('weekly').indices,[4]);
- assert.deepEqual(reportSelection('overall').indices,[0,1,2,3,4]);
+ assert.equal(reportSelection('overall').indices.length,18);
  const partial=reportSelection({start:'2026-09-22',end:'2026-09-25'});
  assert.equal(partial.indices.length,0);assert.equal(partial.partial.length,2);
  assert.equal(reportSelection({start:'2026-09-31',end:'2026-10-01'}).valid,false);
@@ -33,11 +33,11 @@ test('latest sale and lease evidence is separated and all categories remain elig
  const building=listing(9,{category:'Building',type:'Office Building',location:'Quezon City',transaction:'For Sale'});
  assert.equal(rankMarketListings([building],'All',september25).length,1);
  const all=rankMarketListings([listing(1),warehouse,building],'All','overall');
- assert.ok(all.every(r=>r.history.length===5&&r.score===r.parts.reduce((s,x)=>s+x.points,0)));
+ assert.ok(all.every(r=>r.history.length===18&&r.score===r.parts.reduce((s,x)=>s+x.points,0)));
 });
 test('each report reconciles in its own unit; latest includes missing office and other categories',()=>{
- assert.deepEqual(reports.map(r=>r.chart.reduce((s,x)=>s+x.count,0)),[148,46,273,90,292]);
- assert.equal(reports.reduce((s,r)=>s+r.posts,0),1190);
+ assert.deepEqual(reports.slice(0,5).map(r=>r.chart.reduce((s,x)=>s+x.count,0)),[148,46,273,90,292]);
+ assert.equal(reports.slice(0,5).reduce((s,r)=>s+r.posts,0),1190);
  assert.equal(reports[2].counts.Office,8);
  assert.equal(rankMarketListings([listing(1)],"All",priorWeek)[0].score,100);
 });
@@ -93,4 +93,42 @@ test('new eligible uploads rerank immediately and sold listings leave the shortl
  assert.equal(updated.topSale.property.id,2);
  assert.equal(updated.overall[0].property.id,2);
  assert.equal(marketDashboard([existing,{...uploaded,status:'Sold'}]).topSale,undefined);
+});
+
+
+test('all 23 supplied reports are accounted for and history starts June 10',()=>{
+ assert.equal(reportSourceCatalog.length,23);
+ assert.equal(new Set(reportSourceCatalog.map(r=>r.file)).size,23);
+ assert.equal(earliestReportDate,'2026-06-10');
+ assert.equal(reportSelection('overall').range.start,'2026-06-10');
+ assert.deepEqual(reportSelection('weekly').indices,[4]);
+ assert.equal(reports.length,21);
+ for(const r of reports.filter(r=>r.records)) {
+  assert.equal(r.chart.reduce((n,x)=>n+x.count,0),r.records.length);
+  assert.equal(new Set(r.records.map(x=>x.key)).size,r.records.length);
+  assert.ok(r.records.every(x=>Object.keys(x).every(k=>['key','segment','transaction','places','projects'].includes(k))));
+ }
+});
+test('identical June/July snapshots and contained September snapshots count once',()=>{
+ const combined=reportSelection({start:'2026-06-29',end:'2026-07-01'});
+ assert.equal(combined.reports.length,1);
+ assert.ok(combined.excluded.some(x=>x.label==='Jul 1'));
+ assert.equal(reportSelection({start:'2026-07-01',end:'2026-07-01'}).reports[0].label,'Jul 1');
+ const september=reportSelection({start:'2026-09-01',end:'2026-09-07'});
+ assert.deepEqual(september.indices,[0]);assert.equal(september.excluded.length,2);
+ assert.equal(reportSelection({start:'2026-09-02',end:'2026-09-02'}).reports[0].label,'Sep 2');
+});
+test('historical reporting gaps and multi-day snapshots do not fabricate coverage',()=>{
+ assert.equal(reportSelection({start:'2026-07-15',end:'2026-07-20'}).indices.length,0);
+ assert.equal(reportSelection({start:'2026-08-26',end:'2026-08-26'}).indices.length,0);
+ const r=reportSelection({start:'2026-08-26',end:'2026-08-27'}).reports[0];
+ assert.equal(r.opportunities,102);
+ assert.equal(latestSummaryCharts[0].rows.find(r=>r.label==='2BR').count,44);
+});
+test('historic sale rankings use explicit intent and bounded source scores',()=>{
+ const range={start:'2026-06-10',end:'2026-06-10'};
+ assert.equal(rankMarketListings([listing(1,{category:'Resort',transaction:'For Sale'})],'All',range).length,0);
+ const rows=rankMarketListings([listing(2,{transaction:'For Sale',projectName:'One Serendra'})],'All',range);
+ assert.equal(rows.length,1);assert.equal(rows[0].history[0].label,'Jun 10');
+ assert.ok(rows[0].score>=0&&rows[0].score<=100);
 });

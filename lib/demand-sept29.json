@@ -178,5 +178,99 @@
       "label": "Allegra",
       "count": 1
     }
+  ],
+  "summaryCharts": [
+    {
+      "title": "Condo bedroom demand",
+      "unit": "Stated bedroom specifications; 145 condo requirements",
+      "rows": [
+        {
+          "label": "2BR",
+          "count": 44
+        },
+        {
+          "label": "1BR",
+          "count": 31
+        },
+        {
+          "label": "3BR",
+          "count": 21
+        },
+        {
+          "label": "Studio",
+          "count": 10
+        },
+        {
+          "label": "4BR",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "title": "Condo furnishing demand",
+      "unit": "Stated furnishing specifications; 145 condo requirements",
+      "rows": [
+        {
+          "label": "Fully furnished",
+          "count": 37
+        },
+        {
+          "label": "Bare",
+          "count": 10
+        },
+        {
+          "label": "Semi-furnished",
+          "count": 9
+        },
+        {
+          "label": "Unfurnished",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "title": "Warehouse locations",
+      "unit": "Named locations; 56 warehouse requirements",
+      "rows": [
+        {
+          "label": "Quezon City",
+          "count": 8
+        },
+        {
+          "label": "Caloocan",
+          "count": 4
+        },
+        {
+          "label": "Manila",
+          "count": 4
+        },
+        {
+          "label": "Cavite",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "title": "Commercial locations",
+      "unit": "Named locations; 24 commercial requirements",
+      "rows": [
+        {
+          "label": "Pasig",
+          "count": 3
+        },
+        {
+          "label": "Taguig",
+          "count": 3
+        },
+        {
+          "label": "Makati",
+          "count": 3
+        },
+        {
+          "label": "Quezon City",
+          "count": 2
+        }
+      ]
+    }
   ]
 }

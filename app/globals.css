@@ -1451,3 +1451,11 @@ html, body, .app-shell, .content { background: #fff; }
 }
 
 .access-card { padding: 26px; }
+
+/* Long report histories remain readable on narrow screens. */
+.market-columns { overflow-x: auto; justify-content: flex-start; height: 250px; }
+.market-columns > div { min-width: 70px; flex: 1 0 70px; }
+.report-library-table { overflow-x: auto; margin: 14px 0; }
+.report-library-table table { width: 100%; border-collapse: collapse; min-width: 650px; font-size: 12px; text-align: left; }
+.report-library-table th, .report-library-table td { padding: 10px; border-bottom: 1px solid #e1e5ec; vertical-align: top; }
+.report-library-table td:first-child { max-width: 320px; overflow-wrap: anywhere; }
