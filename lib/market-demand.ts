@@ -77,24 +77,32 @@ export function rankMarketListings<T extends MarketListing>(listings:T[],transac
  return eligibleListings(listings,transaction).filter(p=>!segment||marketSegment(p)===segment).map(p=>{
   const type=marketSegment(p),location=p.location.replace(/metro\s+manila/ig,'');
   const validLocation=Boolean(location.trim()&&!/not provided|not stated|unknown/i.test(location));
-  const details=(p.price>0?7:0)+(p.area>0?7:0)+(validLocation?6:0);
   const history=windows.map(reportIndex=>{
    const report=reports[reportIndex];
    const sourceRecords=report.records||(reportIndex===3?september25.records:undefined);
-   const matchingRecords=(sourceRecords||[]).filter(r=>r.segment===type&&(r.transaction===p.transaction||r.transaction==='Multiple'));
-   const count=report.transactionCounts?report.transactionCounts[p.transaction]?.[type]:sourceRecords?matchingRecords.length:report.counts[type],supported=report.transactionCounts||sourceRecords?!!count:count!==undefined||(reportIndex<3&&type==='Building');
+   // Ambiguous transaction intent cannot establish a sale or lease requirement.
+   const transactionRecords=(sourceRecords||[]).filter(r=>r.transaction===p.transaction);
+   const matchingRecords=transactionRecords.filter(r=>r.segment===type);
+   const transactionSpecific=Boolean(report.transactionCounts||sourceRecords);
+   const count=report.transactionCounts?report.transactionCounts[p.transaction]?.[type]:sourceRecords?matchingRecords.length:report.counts[type],supported=transactionSpecific?!!count:!!count||(reportIndex<3&&type==='Building'&&!!report.places.Building?.length);
    const scopedProjects=report.transactionProjects?report.transactionProjects[p.transaction]?.[type]||[]:sourceRecords?[...new Set(matchingRecords.filter(r=>r.transaction!=='Multiple').flatMap(r=>r.projects))]:report.projects[type]||[];
    const scopedPlaces=report.transactionPlaces?report.transactionPlaces[p.transaction]?.[type]||[]:sourceRecords?[...new Set(matchingRecords.filter(r=>r.transaction!=='Multiple').flatMap(r=>r.places))]:report.places[type]||[];
-   const project=scopedProjects.find(name=>includes(p.projectName||'',name));
+   // An unspecified Serendra request does not establish One or Two Serendra demand.
+   const project=scopedProjects.find(name=>key(p.projectName||'')===key(name)||(!['serendra','avida','sm','dmci'].includes(key(name))&&includes(p.projectName||'',name)));
    const place=scopedPlaces.find(name=>includes(location,name));
    const projectCount=project?(sourceRecords?matchingRecords.filter(r=>r.transaction!=='Multiple'&&r.projects.includes(project)).length:projectCounts[reportIndex]?.[project]):undefined;
-   const demand=count===undefined?0:Math.round(count/Math.max(...report.chart.map(x=>x.count))*30);
-   const focus=supported?(project?(type==='Condo'?(projectCount===undefined?35:25+Math.round(projectCount/Math.max(1,...Object.values(projectCounts[reportIndex]||Object.fromEntries(reportProjectChart(reportIndex).map(x=>[x.label,x.count])) ))*25)):50):place?25:0):0;
-   return {label:report.label,count,unit:report.unit,supported,project,projectCount,place,demand,focus,details:supported?details:0,score:supported?demand+focus+details:0};
+   const categoryCounts=report.transactionCounts?Object.values(report.transactionCounts[p.transaction]||{}):sourceRecords?segments.map(segment=>transactionRecords.filter(r=>r.segment===segment).length):report.chart.map(x=>x.count);
+   const benchmark=Math.max(1,...categoryCounts);
+   // Combined-transaction summaries are indirect evidence, with half weight.
+   // Project mention counts are descriptive only: some sources cover just a subset.
+   const evidenceWeight=transactionSpecific?1:0.5;
+   const demand=supported?Math.round(Math.min(1,(count||0)/benchmark)*40*evidenceWeight):0;
+   const focus=supported?Math.round((project?60:place?30:0)*evidenceWeight):0;
+   return {label:report.label,count,unit:report.unit,supported,project,projectCount,place,transactionSpecific,evidenceWeight,benchmark,demand,focus,score:demand+focus};
   });
   const selected=history;
-  const average=(field:'demand'|'focus'|'details')=>Math.round(selected.reduce((s,x)=>s+x[field],0)/selected.length);
-  const parts=[{label:'Demand prominence',points:average('demand'),max:30},{label:'Project / location fit',points:average('focus'),max:50},{label:'Listing information',points:average('details'),max:20}];
+  const average=(field:'demand'|'focus')=>Math.round(selected.reduce((s,x)=>s+x[field],0)/selected.length);
+  const parts=[{label:'Property-type demand',points:average('demand'),max:40},{label:'Project / location demand match',points:average('focus'),max:60}];
   const supported=selected.some(x=>x.supported),score=supported?parts.reduce((sum,x)=>sum+x.points,0):0;
   const gaps=[!(p.price>0)&&'Price missing',!(p.area>0)&&'Area missing',!validLocation&&'Location missing'].filter(Boolean) as string[];
   return {property:p,segment:type,history:selected,parts,score,supported,gaps,signalWeeks:selected.filter(x=>x.project||x.place).length,windowCount:selected.length};
@@ -107,5 +115,5 @@ export function marketDashboard<T extends MarketListing>(listings:T[],period:Per
  const leaders=groups.flatMap(x=>x.ranked.slice(0,1)).sort((a,b)=>b.score-a.score||a.property.id-b.property.id).slice(0,5);
  const ids=new Set(leaders.map(x=>x.property.id));
  const overall=[...leaders,...pool.filter(x=>!ids.has(x.property.id))].slice(0,5).sort((a,b)=>b.score-a.score||a.property.id-b.property.id);
- return {groups,overall,topSale:rankMarketListings(listings,'For Sale',period)[0],eligible:eligible.length};
+ return {groups,overall,topSale:rankMarketListings(listings,'For Sale',period,undefined,Infinity).find(item=>item.signalWeeks>0),eligible:eligible.length};
 }
