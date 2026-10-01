@@ -64,6 +64,13 @@
       "when": 1790228435437,
       "tag": "0008_striped_deadpool",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1790839869076,
+      "tag": "0009_watery_sabretooth",
+      "breakpoints": true
     }
   ]
 }

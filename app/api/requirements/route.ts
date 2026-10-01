@@ -1,3 +1,4 @@
+import {cleanPreferredProjects, extractRequirementPreferences, bedroomRange} from "@/lib/requirement-preferences";
 import { and, desc, eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { requirementPhotos, requirements } from "@/db/schema";
@@ -16,6 +17,7 @@ function toRequirement(
 ) {
   const isOwner = row.ownerId === viewerProfileId;
   const source = `${row.unitRequirement} ${row.need} ${row.rawText}`;
+  const range = bedroomRange({...row, rawText:source});
   return {
     id: row.id,
     client: row.client,
@@ -27,9 +29,9 @@ function toRequirement(
     unitRequirement: row.unitRequirement,
     size: row.sizeRequirement,
     furnishing: row.furnishing,
-    bedrooms:
-      row.bedrooms ??
-      inferredNumber(source, /\b([0-9]+)\s*(?:bedrooms?|beds?|br\b)/i),
+    bedrooms: range.min,
+    bedroomsMax: range.max,
+    preferredProjects: row.preferredProjects ?? extractRequirementPreferences(row.rawText || "").preferredProjects,
     bathrooms:
       row.bathrooms ??
       inferredNumber(
@@ -134,6 +136,7 @@ export async function POST(request: Request) {
           : null;
     const optionalBoolean = (key: string) =>
       typeof payload[key] === "boolean" ? Boolean(payload[key]) : null;
+    if (optionalNumber("bedrooms") != null && optionalNumber("bedroomsMax") != null && optionalNumber("bedroomsMax")! < optionalNumber("bedrooms")!) return Response.json({error:"Maximum bedrooms must be at least the minimum"},{status:400});
     const [row] = await getDb()
       .insert(requirements)
       .values({
@@ -149,6 +152,8 @@ export async function POST(request: Request) {
         sizeRequirement: String(payload.size || "Not provided"),
         furnishing: String(payload.furnishing || "Not provided"),
         bedrooms: optionalNumber("bedrooms"),
+        bedroomsMax: optionalNumber("bedroomsMax"),
+        preferredProjects: cleanPreferredProjects(payload.preferredProjects),
         bathrooms: optionalNumber("bathrooms"),
         parkingSpaces: optionalNumber("parkingSpaces"),
         intendedUse: String(payload.intendedUse || ""),
@@ -236,7 +241,7 @@ export async function PATCH(request: Request) {
       return Response.json({ error: "Invalid requirement" }, { status: 400 });
     const db = getDb();
     const [owned] = await db
-      .select({ id: requirements.id })
+      .select({ id: requirements.id, preferredProjects: requirements.preferredProjects })
       .from(requirements)
       .where(and(eq(requirements.id, id), eq(requirements.ownerId, profile.id)))
       .limit(1);
@@ -262,6 +267,7 @@ export async function PATCH(request: Request) {
         const value = Number(changes[key]);
         return Number.isFinite(value) ? value : null;
       };
+      if (optionalNumber("bedrooms") != null && optionalNumber("bedroomsMax") != null && optionalNumber("bedroomsMax")! < optionalNumber("bedrooms")!) return Response.json({error:"Maximum bedrooms must be at least the minimum"},{status:400});
       const transaction = text("transaction", "For Lease");
       const category = text("category", "Commercial");
       if (!["For Lease", "For Sale"].includes(transaction))
@@ -294,6 +300,8 @@ export async function PATCH(request: Request) {
           sizeRequirement: text("size", "Not provided"),
           furnishing: text("furnishing", "Not provided"),
           bedrooms: optionalNumber("bedrooms"),
+          bedroomsMax: optionalNumber("bedroomsMax"),
+          preferredProjects: changes.preferredProjects === undefined ? owned.preferredProjects : cleanPreferredProjects(changes.preferredProjects),
           bathrooms: optionalNumber("bathrooms"),
           parkingSpaces: optionalNumber("parkingSpaces"),
           intendedUse: text("intendedUse"),
@@ -383,7 +391,7 @@ export async function DELETE(request: Request) {
       return Response.json({ error: "Invalid requirement" }, { status: 400 });
     const db = getDb();
     const [owned] = await db
-      .select({ id: requirements.id })
+      .select({ id: requirements.id, preferredProjects: requirements.preferredProjects })
       .from(requirements)
       .where(and(eq(requirements.id, id), eq(requirements.ownerId, profile.id)))
       .limit(1);

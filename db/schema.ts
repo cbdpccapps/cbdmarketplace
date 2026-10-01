@@ -170,6 +170,8 @@ export const requirements = sqliteTable(
     sizeRequirement: text("size_requirement").notNull().default("Not provided"),
     furnishing: text("furnishing").notNull().default("Not provided"),
     bedrooms: integer("bedrooms"),
+    bedroomsMax: integer("bedrooms_max"),
+    preferredProjects: text("preferred_projects", { mode: "json" }).$type<string[]>(),
     bathrooms: real("bathrooms"),
     parkingSpaces: integer("parking_spaces"),
     intendedUse: text("intended_use").notNull().default(""),

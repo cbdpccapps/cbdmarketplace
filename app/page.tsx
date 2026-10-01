@@ -1,4 +1,5 @@
 "use client";
+import { bedroomRange, bedroomRangeLabel, matchesBedroomRange, extractRequirementPreferences, cleanPreferredProjects, samePreferredProject } from "../lib/requirement-preferences";
 
 import {
   Activity,
@@ -58,7 +59,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { listingLink, listingLinkTarget } from "../lib/listing-links";
 import { detectProjectName, matchesListingScope } from "../lib/property-project";
 import { furnishingChoices, residentialFilters, moneyValue, frequentManagers } from "../lib/listing-fields";
-import { MarketPriorities } from "./market-priorities";
+import { MarketPriorities, ProjectInventoryDashboard } from "./market-priorities";
 import {formatPropertyPrice, propertyPrice} from "../lib/property-price";
 import {useMarketPeriod} from "./use-market-period";
 import {marketDashboard, reportSelection} from "../lib/market-demand";
@@ -154,6 +155,8 @@ type Requirement = {
   size?: string;
   furnishing?: string;
   bedrooms?: number | null;
+  bedroomsMax?: number | null;
+  preferredProjects?: string[];
   bathrooms?: number | null;
   parkingSpaces?: number | null;
   intendedUse?: string;
@@ -2226,7 +2229,7 @@ function WorkspaceHome({
   }
   return (
     <div className="page home-page">
-      <MarketPriorities properties={properties.map(property => ({ ...property, category: canonicalPropertyCategory(property.category, property.type, property.rawText), projectName: detectProjectName(property) }))} onOpen={selection => { const property = properties.find(item => item.id === selection.id); if (property) onOpenProperty(property); }} />
+      <MarketPriorities onViewGaps={()=>onNavigate("dashboard")} properties={properties.map(property => ({ ...property, category: canonicalPropertyCategory(property.category, property.type, property.rawText), projectName: detectProjectName(property) }))} onOpen={selection => { const property = properties.find(item => item.id === selection.id); if (property) onOpenProperty(property); }} />
       <section className="home-market-section">
         <div className="home-section-heading">
           <div>
@@ -2644,6 +2647,7 @@ function Dashboard({
         }
       />
 
+      <ProjectInventoryDashboard properties={properties.map(p=>({...p,category:canonicalPropertyCategory(p.category,p.type,p.rawText),projectName:detectProjectName(p)}))}/>
       <section className="stats-grid">
         <StatCard
           label={`${firstName}’s listings`}
@@ -4960,6 +4964,8 @@ type RequirementDraft = {
   minArea: number | null;
   maxArea: number | null;
   bedrooms: number | null;
+  bedroomsMax: number | null;
+  preferredProjects: string[];
   bathrooms: number | null;
   parkingSpaces: number | null;
   intendedUse: string;
@@ -5011,6 +5017,8 @@ function nullableRequirementBoolean(value: string) {
 }
 
 function organizeRequirement(raw: string): RequirementDraft {
+  raw = raw.normalize("NFKC");
+  const preferences = extractRequirementPreferences(raw);
   const { values } = extractLabeledValues(raw);
   const pick = (...keys: string[]) => pickExtracted(values, ...keys);
   const inquiry = pick(
@@ -5428,7 +5436,7 @@ function organizeRequirement(raw: string): RequirementDraft {
     category,
     type,
     location,
-    unitRequirement,
+    unitRequirement: preferences.bedrooms != null ? bedroomRangeLabel(preferences) : unitRequirement,
     size,
     furnishing,
     budget,
@@ -5438,7 +5446,9 @@ function organizeRequirement(raw: string): RequirementDraft {
     maxBudget: money.max,
     minArea: area.min,
     maxArea: area.max,
-    bedrooms: firstExtractedNumber(bedroomSource),
+    bedrooms: preferences.bedrooms ?? firstExtractedNumber(bedroomSource),
+    bedroomsMax: preferences.bedroomsMax ?? firstExtractedNumber(bedroomSource),
+    preferredProjects: preferences.preferredProjects,
     bathrooms: firstExtractedNumber(bathroomSource),
     parkingSpaces: firstExtractedNumber(parkingSource),
     intendedUse: intendedUse === "Not provided" ? "" : intendedUse,
@@ -5562,10 +5572,31 @@ function RequirementTypeSelect({
   );
 }
 
+function projectSuggestions(properties: Property[]) {
+  const counts = new Map<string, number>();
+  properties.filter(p => !p.sample && !p.source).forEach(p => { const name = detectProjectName(p); if (name && name !== "Not provided") counts.set(name, (counts.get(name) || 0) + 1); });
+  return [...counts].sort((a,b) => b[1]-a[1] || a[0].localeCompare(b[0])).map(([name]) => name);
+}
+function PreferredProjectsPicker({value,options,onChange}:{value:string[];options:string[];onChange:(value:string[])=>void}) {
+  const [name,setName] = useState("");
+  const add = (text:string) => { if(text.trim()) onChange(cleanPreferredProjects([...value,text])); setName(""); };
+  return <div className="preferred-project-picker"><strong>Preferred projects / buildings (any of these)</strong><p>Leave empty for any project. Matches must be in one of the selected projects.</p><div className="preferred-project-controls"><select aria-label="Choose saved project" value="" onChange={e=>add(e.target.value)}><option value="">Choose a saved project · most used first</option>{options.filter(p=>!value.some(v=>samePreferredProject(p,v))).map(p=><option key={p}>{p}</option>)}</select><input aria-label="Type preferred project" placeholder="Type another project name" value={name} onChange={e=>setName(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();add(name);}}}/><button type="button" className="btn secondary" disabled={!name.trim()} onClick={()=>add(name)}>Add project</button></div><div className="preferred-project-tags">{value.map(p=><button type="button" key={p} onClick={()=>onChange(value.filter(v=>v!==p))} aria-label={`Remove ${p}`}>{p} ×</button>)}</div></div>;
+}
+function changedBedroomRange(current:RequirementDraft,key:string,value:unknown) {
+  const min = key === "bedrooms" ? value == null ? null : Number(value) : current.bedrooms;
+  const max = min == null ? null : key === "bedroomsMax" ? Math.max(min, value == null ? min : Number(value)) : Math.max(min,current.bedroomsMax ?? min);
+  return {bedrooms:min,bedroomsMax:max,unitRequirement:bedroomRangeLabel({bedrooms:min,bedroomsMax:max})};
+}
+function CopyTextButton({text,label}:{text:string;label:string}) {
+  const [state,setState] = useState("");
+  return <button type="button" disabled={!text} onClick={async()=>{try { await navigator.clipboard.writeText(text); setState("Copied"); } catch {setState("Copy failed — try again");} }}><Copy size={14}/>{state || label}</button>;
+}
 function RequirementNeedFields({
+  projectOptions = [],
   values,
   onChange,
 }: {
+  projectOptions?: string[];
   values: RequirementDraft;
   onChange: <K extends keyof RequirementDraft>(
     key: K,
@@ -5614,6 +5645,7 @@ function RequirementNeedFields({
           </small>
         </div>
       </div>
+      <PreferredProjectsPicker value={values.preferredProjects} options={projectOptions} onChange={v=>onChange("preferredProjects",v)}/>
       <div className="requirement-review-grid">
         <label>
           <span>
@@ -5650,7 +5682,7 @@ function RequirementNeedFields({
         {kind === "residential" && (
           <>
             <label>
-              <span>Required bedrooms</span>
+              <span>Minimum bedrooms</span>
               <select
                 value={numberValue(values.bedrooms)}
                 onChange={(event) => setNumber("bedrooms", event.target.value)}
@@ -5664,6 +5696,7 @@ function RequirementNeedFields({
                 ))}
               </select>
             </label>
+            <label><span>Maximum bedrooms</span><select aria-label="Maximum bedrooms" value={numberValue(values.bedroomsMax)} disabled={values.bedrooms == null} onChange={e=>setNumber("bedroomsMax",e.target.value)}><option value="">Same as minimum</option>{[0,1,2,3,4,5,6,7,8,9,10].filter(n=>n >= (values.bedrooms ?? 0)).map(n=><option key={n} value={n}>{n===0 ? "Studio" : `${n} bedrooms`}</option>)}</select></label>
             <label>
               <span>Minimum toilet & baths</span>
               <input
@@ -6004,11 +6037,12 @@ function requirementSpecificItems(requirement: Partial<Requirement>) {
     )
       items.push({ label, value: `${value}${suffix}` });
   };
+  add("Preferred projects", (requirement.preferredProjects ?? extractRequirementPreferences(requirement.rawText || "").preferredProjects).join(", "));
   add("Intended use", requirement.intendedUse);
   if (kind === "residential") {
     add(
       "Bedrooms",
-      requirement.bedrooms === 0 ? "Studio" : requirement.bedrooms,
+      bedroomRangeLabel(requirement),
     );
     add("Toilet & baths", requirement.bathrooms);
     add("Furnishing", requirement.furnishing);
@@ -6264,15 +6298,17 @@ function propertyRequirementMatch(
       true,
     );
   }
+  const preferred = requirement.preferredProjects ?? extractRequirementPreferences(requirement.rawText || "").preferredProjects;
+  if (preferred.length) { const fits = preferred.some(p=>samePreferredProject(detectProjectName(property),p)); add(fits ? `Preferred project: ${detectProjectName(property)}` : "Outside preferred projects",fits ? 25 : 0,25,fits ? "match" : "miss",true); }
   if (kind === "residential") {
-    const requiredBedrooms = requirementBedroomCount(requirement);
+    const requiredBedrooms = bedroomRange(requirement).min;
     const listingBedrooms = propertyBedroomCount(property);
     if (requiredBedrooms != null) {
-      const exact = listingBedrooms === requiredBedrooms;
+      const exact = matchesBedroomRange(listingBedrooms,requirement);
       add(
         exact
-          ? `${requiredBedrooms === 0 ? "Studio" : `${requiredBedrooms} bedroom${requiredBedrooms === 1 ? "" : "s"}`} exact match`
-          : `Requires ${requiredBedrooms === 0 ? "studio" : `${requiredBedrooms} BR`}; listing has ${listingBedrooms ?? "unconfirmed"}`,
+          ? `${bedroomRangeLabel(requirement)} match`
+          : `Requires ${bedroomRangeLabel(requirement)}; listing has ${listingBedrooms ?? "unconfirmed"}`,
         exact ? 30 : 0,
         30,
         exact ? "match" : "miss",
@@ -6696,6 +6732,8 @@ function isEligibleRequirementProperty(
   property: Property,
   requirement: Requirement,
 ) {
+  const preferred = requirement.preferredProjects ?? extractRequirementPreferences(requirement.rawText || "").preferredProjects;
+  if (preferred.length && !preferred.some(p=>samePreferredProject(detectProjectName(property),p))) return false;
   if (
     hasRecordValue(requirement.transaction) &&
     property.transaction !== requirement.transaction
@@ -6735,10 +6773,10 @@ function isEligibleRequirementProperty(
   if (
     requirementKind(requirement.category, requirement.type) === "residential"
   ) {
-    const requiredBedrooms = requirementBedroomCount(requirement);
+    const requiredBedrooms = bedroomRange(requirement).min;
     if (
       requiredBedrooms != null &&
-      propertyBedroomCount(property) !== requiredBedrooms
+      !matchesBedroomRange(propertyBedroomCount(property),requirement)
     )
       return false;
   }
@@ -6867,6 +6905,7 @@ function ClientRequirements({
                 category,
                 type,
                 bedrooms: residential ? current.bedrooms : null,
+                bedroomsMax: residential ? current.bedroomsMax : null,
                 bathrooms: residential ? current.bathrooms : null,
                 unitRequirement: residential
                   ? current.unitRequirement
@@ -6881,6 +6920,7 @@ function ClientRequirements({
                 ...current,
                 type: String(value),
                 bedrooms: residential ? current.bedrooms : null,
+                bedroomsMax: residential ? current.bedroomsMax : null,
                 bathrooms: residential ? current.bathrooms : null,
                 unitRequirement: residential
                   ? current.unitRequirement
@@ -6890,16 +6930,7 @@ function ClientRequirements({
             return {
               ...current,
               [key]: value,
-              ...(key === "bedrooms"
-                ? {
-                    unitRequirement:
-                      value == null
-                        ? "Not provided"
-                        : Number(value) === 0
-                          ? "Studio"
-                          : `${value} Bedroom${Number(value) === 1 ? "" : "s"}`,
-                  }
-                : {}),
+              ...(key === "bedrooms" || key === "bedroomsMax" ? changedBedroomRange(current,key,value) : {}),
             };
           })()
         : current,
@@ -6912,11 +6943,7 @@ function ClientRequirements({
       [
         draft.transaction,
         draft.type,
-        draft.bedrooms != null
-          ? draft.bedrooms === 0
-            ? "Studio"
-            : `${draft.bedrooms} Bedroom${draft.bedrooms === 1 ? "" : "s"}`
-          : "",
+        draft.bedrooms != null ? bedroomRangeLabel(draft) : "",
         draft.size,
         draft.location,
         draft.intendedUse,
@@ -7121,7 +7148,7 @@ function ClientRequirements({
                   />
                 </label>
               </div>
-              <RequirementNeedFields values={draft} onChange={updateDraft} />
+              <RequirementNeedFields values={draft} onChange={updateDraft} projectOptions={projectSuggestions(properties)} />
               <div
                 className={`management-control requirement-management ${management ? "active" : ""}`}
               >
@@ -7592,11 +7619,7 @@ function MatchedListings({
             <span>
               <small>Bedrooms</small>
               <strong>
-                {requirement.bedrooms == null
-                  ? "Not provided"
-                  : requirement.bedrooms === 0
-                    ? "Studio"
-                    : `${requirement.bedrooms} BR`}
+                {bedroomRangeLabel(requirement)}
               </strong>
             </span>
           )}
@@ -10467,11 +10490,13 @@ type RequirementEditState = RequirementDraft & {
 };
 
 function EditRequirementModal({
+  projectOptions,
   requirement,
   onClose,
   onSaved,
   onCoverChange,
 }: {
+  projectOptions: string[];
   requirement: Requirement;
   onClose: () => void;
   onSaved: (requirement: Requirement) => void;
@@ -10498,7 +10523,9 @@ function EditRequirementModal({
     minArea: requirement.minArea ?? null,
     maxArea: requirement.maxArea ?? null,
     maxBudget: requirement.maxBudget ?? null,
-    bedrooms: requirement.bedrooms ?? null,
+    bedrooms: bedroomRange(requirement).min,
+    bedroomsMax: bedroomRange(requirement).max,
+    preferredProjects: requirement.preferredProjects ?? extractRequirementPreferences(requirement.rawText || "").preferredProjects,
     bathrooms: requirement.bathrooms ?? null,
     parkingSpaces: requirement.parkingSpaces ?? null,
     intendedUse: requirement.intendedUse || "",
@@ -10538,6 +10565,7 @@ function EditRequirementModal({
           category,
           type,
           bedrooms: residential ? current.bedrooms : null,
+                bedroomsMax: residential ? current.bedroomsMax : null,
           bathrooms: residential ? current.bathrooms : null,
           unitRequirement: residential
             ? current.unitRequirement
@@ -10551,6 +10579,7 @@ function EditRequirementModal({
           ...current,
           type: String(value),
           bedrooms: residential ? current.bedrooms : null,
+                bedroomsMax: residential ? current.bedroomsMax : null,
           bathrooms: residential ? current.bathrooms : null,
           unitRequirement: residential
             ? current.unitRequirement
@@ -10560,16 +10589,7 @@ function EditRequirementModal({
       return {
         ...current,
         [key]: value,
-        ...(key === "bedrooms"
-          ? {
-              unitRequirement:
-                value == null
-                  ? "Not provided"
-                  : Number(value) === 0
-                    ? "Studio"
-                    : `${value} Bedroom${Number(value) === 1 ? "" : "s"}`,
-            }
-          : {}),
+        ...(key === "bedrooms" || key === "bedroomsMax" ? changedBedroomRange(current,key,value) : {}),
       };
     });
   async function save() {
@@ -10825,7 +10845,7 @@ function EditRequirementModal({
                   </button>
                 </label>
               </div>
-              <RequirementNeedFields values={values} onChange={update} />
+              <RequirementNeedFields values={values} onChange={update as <K extends keyof RequirementDraft>(key:K,value:RequirementDraft[K])=>void} projectOptions={projectOptions} />
             </>
           )}
           {tab === "private" && (
@@ -11241,23 +11261,14 @@ function RequirementDetailModal({
             <section className="formatted-record-section">
               <div className="record-section-head">
                 <h3>Automatically formatted requirement</h3>
-                <button
-                  onClick={() =>
-                    navigator.clipboard?.writeText(
-                      formatClientRequirement(requirement),
-                    )
-                  }
-                >
-                  <Copy size={14} />
-                  Copy
-                </button>
+                <CopyTextButton text={formatClientRequirement(requirement)} label="Copy formatted details"/>
               </div>
               <pre className="formatted-record">
                 {formatClientRequirement(requirement)}
               </pre>
             </section>
             <section className="raw-details-section">
-              <h3>Original raw details from uploader</h3>
+              <div className="record-section-head"><h3>Original raw details from uploader</h3><CopyTextButton text={requirement.rawText || ""} label="Copy raw details"/></div>
               <p>The original message is shown exactly as it was submitted.</p>
               <pre>
                 {requirement.rawText?.trim() ||
@@ -11473,23 +11484,14 @@ function DetailModal({
             <section className="formatted-record-section">
               <div className="record-section-head">
                 <h3>Automatically formatted property details</h3>
-                <button
-                  onClick={() =>
-                    navigator.clipboard?.writeText(
-                      formatPropertyDetails(property),
-                    )
-                  }
-                >
-                  <Copy size={14} />
-                  Copy
-                </button>
+                <CopyTextButton text={formatPropertyDetails(property)} label="Copy formatted details"/>
               </div>
               <pre className="formatted-record">
                 {formatPropertyDetails(property)}
               </pre>
             </section>
             <section className="raw-details-section">
-              <h3>Original raw details from uploader</h3>
+              <div className="record-section-head"><h3>Original raw details from uploader</h3><CopyTextButton text={property.rawText || ""} label="Copy raw details"/></div>
               <p>
                 The original listing message is shown exactly as it was
                 submitted.
@@ -11914,7 +11916,6 @@ export default function Home() {
       (property) => property.id === linkedListingId && (!property.locked || property.owner === profile.name),
     );
     const openAlbum = window.setTimeout(() => {
-      setView("marketplace");
       setDetail(sharedListing ?? null);
     }, 0);
     return () => window.clearTimeout(openAlbum);
@@ -12641,6 +12642,7 @@ export default function Home() {
       )}
       {editingRequirement && (
         <EditRequirementModal
+          projectOptions={projectSuggestions(realProperties.filter(p=>!p.locked || p.owner===currentOwner))}
           requirement={editingRequirement}
           onClose={() => setEditingRequirement(null)}
           onSaved={requirementEdited}
