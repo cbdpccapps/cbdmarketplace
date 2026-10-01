@@ -1468,3 +1468,12 @@ html, body, .app-shell, .content { background: #fff; }
 .market-evidence-counts b { display:block; font-size:20px; color:#252d65; }
 .market-source-records { display:grid; gap:10px; margin:10px 0; }
 .market-source-records article { display:grid; gap:5px; padding:10px; border:1px solid #dfe4ee; border-radius:8px; overflow-wrap:anywhere; }
+
+/* Project sourcing gaps and report-ranked marketplace cards */
+.project-gap-dashboard {margin:16px 0 32px;padding:20px;border:1px solid #dce1ed;border-radius:16px;background:#fff;box-shadow:0 8px 25px #28315b0d;}
+.gap-summary {display:flex;align-items:center;flex-wrap:wrap;gap:24px;margin-bottom:18px;color:#263064;}.gap-summary strong {font-size:30px;display:grid;}.gap-summary span {font-size:12px;font-weight:400;color:#626e86;}
+.gap-table-wrap {overflow:auto;max-height:570px;margin-bottom:12px;}.gap-table-wrap table {width:100%;border-collapse:collapse;font-size:12px;text-align:left;}.gap-table-wrap th {padding:12px;background:#f1f4fa;position:sticky;top:0;}.gap-table-wrap td {padding:14px 12px;border-bottom:1px solid #e8ecf3;}.gap-table-wrap small {display:block;color:#68738b;margin-top:5px;}.gap-table-wrap meter {width:110px;}.gap-needed {color:#8b4f0c;background:#fff2d7;padding:6px 9px;border-radius:6px;display:inline-block;}.gap-covered {color:#17684e;}.gap-table-wrap td:first-child {min-width:180px;}
+.property-card.market-top-card {background:linear-gradient(145deg,#fff6dc,#fffdf6)!important;border:2px solid #d8ae4d!important;box-shadow:0 8px 28px #b78b3026!important;}.market-top-label {display:flex;gap:6px;align-items:center;background:#f5e4b4;color:#664700;border-radius:7px;padding:8px 10px;margin-bottom:12px;font-size:11px;font-weight:700;}.market-highlight-legend {display:flex;align-items:center;gap:8px;font-size:12px;color:#71541f;background:#fff8e7;padding:12px;border-radius:8px;}.property-price {overflow-wrap:anywhere;}
+@media(max-width:600px){.project-gap-dashboard {padding:12px;}.gap-summary {gap:16px;}.gap-table-wrap table {min-width:620px;}}
+
+.gap-section-heading > div {display:block!important;}.gap-section-heading .eyebrow {display:block;margin-bottom:8px;}.gap-section-heading h2 {margin:0 0 8px;}.gap-section-heading p {margin:0;}

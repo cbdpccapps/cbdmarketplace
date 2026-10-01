@@ -59,6 +59,9 @@ import { listingLink, listingLinkTarget } from "../lib/listing-links";
 import { detectProjectName, matchesListingScope } from "../lib/property-project";
 import { furnishingChoices, residentialFilters, moneyValue, frequentManagers } from "../lib/listing-fields";
 import { MarketPriorities } from "./market-priorities";
+import {formatPropertyPrice, propertyPrice} from "../lib/property-price";
+import {useMarketPeriod} from "./use-market-period";
+import {marketDashboard, reportSelection} from "../lib/market-demand";
 
 type View =
   | "home"
@@ -2284,7 +2287,7 @@ function WorkspaceHome({
                     {property.location}
                   </p>
                   <ProjectName property={property} />
-                  <strong>{property.priceLabel}</strong>
+                  <strong>{formatPropertyPrice(property)}</strong>
                   <div className="home-listing-specs">
                     <span>
                       {property.area
@@ -2372,7 +2375,7 @@ function WorkspaceHome({
                     {property.location}
                   </p>
                   <ProjectName property={property} />
-                  <strong>{property.priceLabel}</strong>
+                  <strong>{formatPropertyPrice(property)}</strong>
                   <div className="home-listing-specs">
                     <span>
                       {property.area
@@ -2829,7 +2832,7 @@ function Dashboard({
                   </span>
                   <span className="recent-type">{property.type}</span>
                   <span className="recent-price">
-                    {property.priceLabel}
+                    {formatPropertyPrice(property)}
                     <small>{property.area.toLocaleString()} sqm</small>
                   </span>
                   <span className="recent-owner">
@@ -4059,7 +4062,7 @@ function ReviewScreen({
             </ul>
             <h3>Price and Terms</h3>
             <p>
-              <strong>{draft.priceLabel}</strong>
+              <strong>{formatPropertyPrice({...draft,area:Number(draft.area)})}</strong>
               <br />
               {draft.terms}
             </p>
@@ -4343,6 +4346,7 @@ function CopyListingLink({ property, className = "" }: { property: Property; cla
 function PropertyCard({
   onProjectNameSave,
   property,
+  marketHighlight,
   currentOwner,
   list,
   onLock,
@@ -4357,6 +4361,7 @@ function PropertyCard({
 }: {
   onProjectNameSave?: (id: number, name: string) => Promise<void>;
   property: Property;
+  marketHighlight?: string;
   currentOwner: string;
   list: boolean;
   onLock: (id: number) => void;
@@ -4372,7 +4377,7 @@ function PropertyCard({
   const canLock = property.owner === currentOwner && !property.source;
   return (
     <article
-      className={`property-card ${list ? "list" : ""} ${property.source ? "external" : ""}`}
+      className={`property-card ${list ? "list" : ""} ${property.source ? "external" : ""} ${marketHighlight ? "market-top-card" : ""}`}
     >
       <div className="property-photo" onClick={() => onOpen(property)}>
         <img src={property.image} alt={property.title} />
@@ -4425,6 +4430,7 @@ function PropertyCard({
         )}
       </div>
       <div className="property-content">
+        {marketHighlight && <div className="market-top-label"><Star size={14} fill="currentColor" />{marketHighlight}</div>}
         <div className="property-head">
           <span>{property.type}</span>
           {property.relationship && (
@@ -4437,7 +4443,7 @@ function PropertyCard({
           {property.location}
         </p>
         {canLock && !property.sample && onProjectNameSave ? <ProjectNameEditor property={property} onSave={onProjectNameSave} /> : <ProjectName property={property} />}
-        <strong className="property-price">{property.priceLabel}</strong>
+        <strong className="property-price">{formatPropertyPrice(property)}</strong>
         <div className="property-specs">
           <span>
             <Building2 size={14} />
@@ -4600,6 +4606,16 @@ function Marketplace({
   onAdd: () => void;
   showSamples: boolean;
 }) {
+  const [rankingPeriod]=useMarketPeriod();
+  const rankingRange=reportSelection(rankingPeriod).range;
+  const highlighted=useMemo(()=>{
+    const input=properties.map(p=>({...p,category:canonicalPropertyCategory(p.category,p.type,p.rawText),projectName:detectProjectName(p)}));
+    const ranking=marketDashboard(input,rankingPeriod);
+    const labels=new Map<number,string>();
+    ranking.overall.forEach((r,i)=>labels.set(r.property.id,`Top ${i+1} overall · Report-based priority`));
+    if(ranking.topSale)labels.set(ranking.topSale.property.id,'Top 1 for sale · Report-based priority');
+    return labels;
+  },[properties,rankingPeriod]);
   const [tab, setTab] = useState<"inventory" | "mine" | "private" | "external">(
     initialTab,
   );
@@ -4638,16 +4654,16 @@ function Marketplace({
         (location === "All locations" ||
           property.location.includes(location)) &&
         (!conditionOptions.length || furnishing === "Any furnishing" || property.furnishing.toLowerCase().replace(/[- ]/g, "") === furnishing.toLowerCase().replace(/[- ]/g, "")) &&
-        (!maxPrice || property.price <= Number(maxPrice)) &&
+        (!maxPrice || (propertyPrice(property).total ?? Infinity) <= Number(maxPrice)) &&
         (areaRange === "Any size" || (property.area > 0 && (areaRange === "Below 100 sqm" ? property.area < 100 : areaRange === "100–500 sqm" ? property.area >= 100 && property.area < 500 : areaRange === "500–1,500 sqm" ? property.area >= 500 && property.area < 1500 : property.area >= 1500)))
       );
     });
     if (sort === "Newest first")
       result = sortPropertiesBySearchRelevance(result, query);
     if (sort === "Price: low to high")
-      result = result.sort((a, b) => a.price - b.price);
+      result = result.sort((a, b) => (propertyPrice(a).total ?? Infinity) - (propertyPrice(b).total ?? Infinity));
     if (sort === "Price: high to low")
-      result = result.sort((a, b) => b.price - a.price);
+      result = result.sort((a, b) => (propertyPrice(b).total ?? -Infinity) - (propertyPrice(a).total ?? -Infinity));
     if (sort === "Largest area")
       result = result.sort((a, b) => b.area - a.area);
     return result;
@@ -4680,6 +4696,7 @@ function Marketplace({
           </button>
         }
       />
+      <p className="market-highlight-legend"><Star size={15} /> Gold cards identify the overall top 5 and Top 1 sale for {rankingRange.start} to {rankingRange.end}. Change the calendar on Home to update these highlights.</p>
       <div className="market-tabs">
         <button
           className={tab === "inventory" ? "active" : ""}
@@ -4862,6 +4879,7 @@ function Marketplace({
             <PropertyCard
               key={property.id}
               property={property}
+              marketHighlight={highlighted.get(property.id)}
               currentOwner={currentOwner}
               list={list}
               onLock={onLock}
@@ -4905,6 +4923,7 @@ function Marketplace({
             <PropertyCard
               key={property.id}
               property={property}
+              marketHighlight={highlighted.get(property.id)}
               currentOwner={currentOwner}
               list={list}
               onLock={onLock}
@@ -6204,8 +6223,8 @@ function propertyRequirementMatch(
     const earned = ratio <= 1 ? 20 : ratio <= 1.1 ? 9 : 0;
     add(
       ratio <= 1
-        ? `Within budget · ${property.priceLabel}`
-        : `${property.priceLabel} exceeds ₱${maximumBudget.toLocaleString()} budget`,
+        ? `Within budget · ${formatPropertyPrice(property)}`
+        : `${formatPropertyPrice(property)} exceeds ₱${maximumBudget.toLocaleString()} budget`,
       earned,
       20,
       ratio <= 1 ? "match" : ratio <= 1.1 ? "partial" : "miss",
@@ -7496,7 +7515,7 @@ function MatchedListings({
     const chosen = selected.length
       ? matches.filter((match) => selected.includes(match.property.id))
       : matches;
-    const html = `<table><tr><th>Match</th><th>Record type</th><th>Listing</th><th>Location</th><th>Price</th><th>Area</th></tr>${chosen.map((m) => `<tr><td>${m.score}%</td><td>${m.property.sample || requirement.sample ? "SAMPLE ONLY" : "Real"}</td><td>${m.property.title}</td><td>${m.property.location}</td><td>${m.property.priceLabel}</td><td>${m.property.area} sqm</td></tr>`).join("")}</table>`;
+    const html = `<table><tr><th>Match</th><th>Record type</th><th>Listing</th><th>Location</th><th>Price</th><th>Area</th></tr>${chosen.map((m) => `<tr><td>${m.score}%</td><td>${m.property.sample || requirement.sample ? "SAMPLE ONLY" : "Real"}</td><td>${m.property.title}</td><td>${m.property.location}</td><td>${formatPropertyPrice(m.property)}</td><td>${m.property.area} sqm</td></tr>`).join("")}</table>`;
     const link = document.createElement("a");
     link.href = URL.createObjectURL(
       new Blob([html], { type: "application/vnd.ms-excel" }),
@@ -7661,7 +7680,7 @@ function MatchedListings({
                 {property.location}
               </p>
               <div>
-                <strong>{property.priceLabel}</strong>
+                <strong>{formatPropertyPrice(property)}</strong>
                 <span>{property.area.toLocaleString()} sqm</span>
                 <span>{property.furnishing}</span>
                 <span>{property.parking} parking</span>
@@ -8010,7 +8029,7 @@ function UsersProfiles({
                       <MapPin size={13} />
                       {property.location}
                     </p>
-                    <strong>{property.priceLabel}</strong>
+                    <strong>{formatPropertyPrice(property)}</strong>
                     <small>
                       {property.area.toLocaleString()} sqm · {property.type}
                     </small>
@@ -9446,7 +9465,7 @@ function formatPropertyDetails(property: Property) {
   lines.push(
     "",
     `🔹 ${unicodeBold(property.transaction === "For Sale" ? "Selling Price" : "Rental Rate")}:`,
-    `◽️ ${property.priceLabel || "Not provided"}`,
+    `◽️ ${formatPropertyPrice(property)}`,
   );
   if (hasRecordValue(dues)) lines.push(`◽️ ${dues}`);
   if (hasRecordValue(terms))
@@ -11407,7 +11426,7 @@ function DetailModal({
               {property.location}
             </p>
             <ProjectName property={property} />
-            <strong className="detail-price">{property.priceLabel}</strong>
+            <strong className="detail-price">{formatPropertyPrice(property)}</strong>
             <div className="detail-specs">
               <span>
                 <Building2 size={17} />
@@ -11683,7 +11702,7 @@ function ProposalModal({
                   <small>{property.location}</small>
                 </span>
                 <b>
-                  {property.priceLabel}
+                  {formatPropertyPrice(property)}
                   <small>
                     {property.area.toLocaleString()} sqm · {property.furnishing}
                   </small>
@@ -12096,7 +12115,7 @@ export default function Home() {
       .filter(Boolean)
       .join("\n\n");
     const postUrl = property.sourceUrl || listingLink(window.location.origin, property.id);
-    const copy = `${property.management ? "MANAGEMENT LISTING\n" : ""}${property.relationship ? `${property.relationship}\n` : ""}${property.title}\n${property.location}\n\n${property.description}\n\nProperty Details\n• ${property.area.toLocaleString()} sqm\n• ${property.furnishing}\n• ${property.parking || "Not provided"} parking\n\nPrice and Terms\n${property.priceLabel}${sharedDetails ? `\n\nShared Details\n${sharedDetails}` : ""}\n\nView full post: ${postUrl}`;
+    const copy = `${property.management ? "MANAGEMENT LISTING\n" : ""}${property.relationship ? `${property.relationship}\n` : ""}${property.title}\n${property.location}\n\n${property.description}\n\nProperty Details\n• ${property.area.toLocaleString()} sqm\n• ${property.furnishing}\n• ${property.parking || "Not provided"} parking\n\nPrice and Terms\n${formatPropertyPrice(property)}${sharedDetails ? `\n\nShared Details\n${sharedDetails}` : ""}\n\nView full post: ${postUrl}`;
     try {
       await navigator.clipboard.writeText(copy);
       notify("Details and post link copied");

@@ -4,7 +4,7 @@ import {selectDemandEvidence,scoreDemandEvidence,evidenceRecords} from '../lib/d
 import {reportEvidence,reports,rankMarketListings} from '../lib/market-demand.ts';
 const windows=[{label:'Early',end:'2026-08-01'},{label:'Late',end:'2026-09-29'}];
 const record=(changes={})=>({key:'one',report:'Early',ref:'row 1',segment:'Condo',transaction:'For Sale',places:['Makati'],projects:['Park Terraces'],dedupBasis:'standalone',budgetMax:25000000,budgetBasis:'sale-total',beds:[1],areaMin:40,areaMax:80,furnishing:'Fully furnished',...changes});
-const property={category:'Residential Condominium',transaction:'For Sale',projectName:'Park Terraces',location:'Makati',price:22000000,priceLabel:'₱22M',area:60,beds:1,furnishing:'Fully furnished'};
+const property={category:'Residential Condominium',transaction:'For Sale',projectName:'Park Terraces',location:'Makati',price:22000000,priceLabel:'â‚±22M',area:60,beds:1,furnishing:'Fully furnished'};
 const score=(p=property,rows=[record()])=>scoreDemandEvidence(p,'Condo',selectDemandEvidence(windows,windows,rows),'2026-09-29');
 
 test('a repost adds provenance but neither demand, match points nor fresh demand age',()=>{
@@ -23,7 +23,7 @@ test('different requirements are not collapsed merely because specifications mat
 });
 test('specification criteria reward client compatibility, not presence or expensive asking prices',()=>{
  const matching=score();assert.equal(matching.compatible,1);assert.equal(matching.parts.length,8);
- for(const change of [{price:26000000},{area:90},{beds:3},{furnishing:'Unfurnished'}]){
+ for(const change of [{price:26000000,priceLabel:"₱26M"},{area:90},{beds:3},{furnishing:'Unfurnished'}]){
   const mismatch=score({...property,...change});assert.equal(mismatch.compatible,0);assert.equal(mismatch.conflicts,1);
   assert.ok(matching.score>mismatch.score);assert.ok(mismatch.parts.slice(1).every(p=>p.points===0));
  }
@@ -42,8 +42,8 @@ test('numeric matching never combines the budget from one request with the area 
 });
 test('sale and lease and incomparable price periods do not mix',()=>{
  assert.equal(score(property,[record({transaction:'For Lease'})]).supported,false);
- assert.equal(score({...property,priceLabel:'₱22M per year'}).parts[3].state,'Unconfirmed');
- const perSqm=score({...property,price:300000,priceLabel:'₱300,000/sqm'});
+ assert.equal(score({...property,priceLabel:'â‚±22M per year'}).parts[3].state,'Unconfirmed');
+ const perSqm=score({...property,price:300000,priceLabel:'â‚±300,000/sqm'});
  assert.equal(perSqm.parts[3].points,15);
 });
 test('every source record is anonymous and includes traceable source references',()=>{

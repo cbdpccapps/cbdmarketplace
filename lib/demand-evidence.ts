@@ -1,4 +1,5 @@
 import imported from './demand-evidence.json' with { type: 'json' };
+import {propertyPrice} from './property-price.ts';
 
 export type EvidenceRecord={key:string;report:string;ref:string;segment:string;transaction:string;places:string[];projects:string[];dedupBasis:string;budgetMax?:number;budgetBasis?:string;areaMin?:number;areaMax?:number;beds?:number[];furnishing?:string};
 type ReportWindow={label:string;end?:string};
@@ -26,8 +27,7 @@ export type EvidenceSelection=ReturnType<typeof selectDemandEvidence>;
 
 function askingPrice(p:Candidate){
  if(!(p.price>0)||/per\s*(?:day|night|week|year)|\/(?:day|night|year)|annual/i.test(p.priceLabel))return undefined;
- if(/(?:per|\/)\s*(?:sq\.?\s*m|sqm|m2)/i.test(p.priceLabel))return p.area>0?p.price*p.area:undefined;
- return p.price;
+ return propertyPrice(p).total;
 }
 function furnish(value:string){return norm(value).replace(/semi furnished/,'semi furnished');}
 export function scoreDemandEvidence(p:Candidate,segment:string,selection:EvidenceSelection,end:string){
@@ -35,13 +35,13 @@ export function scoreDemandEvidence(p:Candidate,segment:string,selection:Evidenc
  const type=transaction.filter(g=>g.record.segment===segment);
  const counts=new Map<string,number>();for(const g of transaction)counts.set(g.record.segment,(counts.get(g.record.segment)||0)+1);
  const benchmark=Math.max(1,...counts.values());
+ const price=askingPrice(p);
  const checks=type.map(group=>{
   const r=group.record;
   const project=!!p.projectName&&r.projects.some(n=>phrase(p.projectName!,n));
   const location=r.places.some(n=>phrase(p.location.replace(/metro\s+manila/ig,''),n));
   // Specific project requests cannot match a different project just because the city agrees.
   const geographic=project||(!r.projects.length&&location);
-  const price=askingPrice(p);
   const budget=r.budgetMax===undefined||price===undefined?null:price<=r.budgetMax;
   // Generic listing area does not distinguish land area from floor area for houses.
   const area=r.areaMin===undefined||!(p.area>0)||segment==='House & Lot'?null:p.area>=r.areaMin&&p.area<=(r.areaMax??Infinity);

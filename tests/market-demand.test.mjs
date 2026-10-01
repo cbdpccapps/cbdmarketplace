@@ -12,7 +12,7 @@ test('field completeness never earns points; numeric values require demand compa
  const score=p=>rankMarketListings([p])[0].score;
  assert.equal(score(base),score({...base,image:'photo.jpg'}));
  assert.equal(rankMarketListings([base])[0].parts[0].points,rankMarketListings([{...base,price:0,area:0}])[0].parts[0].points);
- assert.ok(score(base)>score({...base,price:999999999,area:99999}));
+ assert.ok(score(base)>score({...base,price:999999999,priceLabel:"₱999,999,999",area:99999}));
  const unmatched={...base,projectName:'',location:'Unknown'};
  assert.equal(score(unmatched),score({...unmatched,location:'Unmatched City'}));
  assert.ok(rankMarketListings([base])[0].parts.every(p=>!/information|completeness/i.test(p.label)));

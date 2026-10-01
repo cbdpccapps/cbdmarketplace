@@ -116,6 +116,27 @@ export function rankMarketListings<T extends MarketListing>(listings:T[],transac
 export function reportEvidence(period:Period='weekly'){
  return selectDemandEvidence(reportSelection(period).reports,reports);
 }
+export function projectInventoryGaps<T extends MarketListing>(listings:T[],period:Period='weekly',transaction='All'){
+ const evidence=reportEvidence(period),available=eligibleListings(listings,transaction),end=reportSelection(period).range.end;
+ const groups=new Map<string,{project:string;segment:string;transaction:string;requirements:typeof evidence.unique}>();
+ for(const request of evidence.unique){
+  if(transaction!=='All'&&request.record.transaction!==transaction)continue;
+  for(const project of new Set(request.record.projects)){
+   const id=[key(project),request.record.segment,request.record.transaction].join('|');
+   if(!groups.has(id))groups.set(id,{project,segment:request.record.segment,transaction:request.record.transaction,requirements:[]});
+   groups.get(id)!.requirements.push(request);
+  }
+ }
+ return [...groups.values()].map(group=>{
+  const inventory=available.filter(p=>marketSegment(p)===group.segment&&p.transaction===group.transaction&&includes(p.projectName||'',group.project));
+  let covered=0;
+  for(const request of group.requirements){
+   const scope={...evidence,unique:[{...request,record:{...request.record,projects:[group.project]}}]};
+   if(inventory.some(p=>scoreDemandEvidence(p,group.segment,scope,end).compatible>0))covered++;
+  }
+  return {project:group.project,segment:group.segment,transaction:group.transaction,demand:group.requirements.length,available:inventory.length,covered,uncovered:group.requirements.length-covered};
+ }).sort((a,b)=>b.uncovered-a.uncovered||b.demand-a.demand||a.project.localeCompare(b.project));
+}
 export function marketDashboard<T extends MarketListing>(listings:T[],period:Period='weekly',transaction='All'){
  const eligible=eligibleListings(listings,transaction);
  const groups=segments.map(segment=>({segment,available:eligible.filter(p=>marketSegment(p)===segment).length,ranked:rankMarketListings(listings,transaction,period,segment)}));
