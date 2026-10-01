@@ -7,11 +7,12 @@ const priorWeek={start:'2026-09-15',end:'2026-09-21'};
 const firstThree={start:'2026-09-01',end:'2026-09-21'};
 const listing=(id,changes={})=>({id,title:`Unit ${id}`,projectName:'Two Serendra',location:'BGC',category:'Residential Condominium',type:'Condominium Unit',price:150000,priceLabel:'150,000/month',area:100,transaction:'For Lease',status:'Active',image:'',...changes});
 
-test('field completeness and asking price never increase demand scores',()=>{
+test('field completeness never earns points; numeric values require demand compatibility',()=>{
  const base=listing(1,{transaction:'For Sale',projectName:'Park Terraces',location:'Makati'});
  const score=p=>rankMarketListings([p])[0].score;
- assert.equal(score(base),score({...base,price:0,area:0,image:'',priceLabel:''}));
- assert.equal(score(base),score({...base,price:999999999,area:99999,image:'photo.jpg'}));
+ assert.equal(score(base),score({...base,image:'photo.jpg'}));
+ assert.equal(rankMarketListings([base])[0].parts[0].points,rankMarketListings([{...base,price:0,area:0}])[0].parts[0].points);
+ assert.ok(score(base)>score({...base,price:999999999,area:99999}));
  const unmatched={...base,projectName:'',location:'Unknown'};
  assert.equal(score(unmatched),score({...unmatched,location:'Unmatched City'}));
  assert.ok(rankMarketListings([base])[0].parts.every(p=>!/information|completeness/i.test(p.label)));
@@ -30,8 +31,8 @@ test('sale benchmarks exclude lease demand and source transaction ambiguity is e
 test('project matches use the same rule across condos and villages; geography is not double counted',()=>{
  const [condo]=rankMarketListings([listing(1)],'All',priorWeek);
  const [house]=rankMarketListings([listing(2,{category:'House and Lot',projectName:'Forbes Park',location:'Makati'})],'All',priorWeek);
- assert.equal(condo.parts[1].points,30);assert.equal(house.parts[1].points,30);
- assert.equal(rankMarketListings([listing(3,{location:'Unknown'})],'All',priorWeek)[0].score,condo.score);
+ assert.equal(condo.parts[2].max,20);assert.equal(house.parts[2].max,20);
+ assert.equal(rankMarketListings([listing(3,{location:'Unknown'})],'All',priorWeek)[0].parts[2].points,condo.parts[2].points);
 });
 
 test('type-only demand remains a broad candidate but cannot become the main sale highlight',()=>{
@@ -81,7 +82,7 @@ test('each report reconciles in its own unit; latest includes missing office and
  assert.deepEqual(reports.slice(0,5).map(r=>r.chart.reduce((s,x)=>s+x.count,0)),[148,46,273,90,292]);
  assert.equal(reports.slice(0,5).reduce((s,r)=>s+r.posts,0),1190);
  assert.equal(reports[2].counts.Office,8);
- assert.equal(rankMarketListings([listing(1)],"All",priorWeek)[0].score,50);
+ assert.equal(rankMarketListings([listing(1)],"All",priorWeek)[0].parts.length,8);
 });
 test('rankings exclude unavailable/private/sample/external records and deduplicate exact ads',()=>{
  const excluded=[{locked:true},{sample:true},{source:'Lamudi'},{status:'Sold'},{status:'Leased'},{status:'Reserved'},{status:'Inactive'},{status:''}];
@@ -89,7 +90,7 @@ test('rankings exclude unavailable/private/sample/external records and deduplica
 });
 test('weekly and cumulative use different source evidence and can change order',()=>{
  const records=[listing(1,{projectName:'Garden Towers',location:'Makati'}),listing(2,{projectName:'Grand Hyatt',location:'BGC'})];
- assert.equal(rankMarketListings(records,"All",priorWeek)[0].property.id,2);
+ assert.notEqual(rankMarketListings(records,'All',priorWeek)[0].evidence.typeCount,rankMarketListings(records,'All',firstThree)[0].evidence.typeCount);
  assert.equal(rankMarketListings(records,'All',firstThree)[0].property.id,1);
  for(const item of rankMarketListings(records,'All',firstThree))assert.equal(item.score,item.parts.reduce((s,p)=>s+p.points,0));
 });

@@ -1,4 +1,5 @@
 import historicalDemand from './demand-history.json' with { type: 'json' };
+import { selectDemandEvidence, scoreDemandEvidence } from './demand-evidence.ts';
 import september29Data from './demand-sept29.json' with { type: 'json' };
 const {report:september29,priorityProjects:september29PriorityProjects}=september29Data;
 export const latestSummaryCharts=september29Data.summaryCharts;
@@ -8,7 +9,7 @@ export const segments=['Condo','Warehouse','House & Lot','House / Apartment','Lo
 export type Segment=typeof segments[number];
 export type DateRange={start:string;end:string};
 export type Period='weekly'|'overall'|DateRange;
-export type MarketListing={id:number;title:string;location:string;category:string;type:string;projectName?:string;price:number;priceLabel:string;area:number;transaction:string;status?:string;locked?:boolean;sample?:boolean;source?:string;image:string};
+export type MarketListing={id:number;title:string;location:string;category:string;type:string;projectName?:string;price:number;priceLabel:string;area:number;beds?:number;furnishing?:string;transaction:string;status?:string;locked?:boolean;sample?:boolean;source?:string;image:string};
 type Signals=Partial<Record<Segment,string[]>>;
 type DemandRecord={key?:string;segment:string;transaction:string;places:string[];projects:string[]};
 type Report={source?:string;datasetKey?:string;dateBasis?:string;supersededBy?:string;records?:DemandRecord[];label:string;coverage:string;posts:number;opportunities:number;unit:string;counts:Partial<Record<Segment,number>>;chart:{label:string;count:number}[];places:Signals;projects:Signals;start?:string;end?:string;transactionCounts?:Record<string,Partial<Record<Segment,number>>>;transactionPlaces?:Record<string,Signals>;transactionProjects?:Record<string,Signals>};
@@ -74,6 +75,7 @@ export function eligibleListings<T extends MarketListing>(listings:T[],transacti
 export function rankMarketListings<T extends MarketListing>(listings:T[],transaction='All',period:Period='weekly',segment?:Segment,limit=5){
  const windows=reportSelection(period).indices;
  if(!windows.length)return [];
+ const evidenceSelection=reportEvidence(period);
  return eligibleListings(listings,transaction).filter(p=>!segment||marketSegment(p)===segment).map(p=>{
   const type=marketSegment(p),location=p.location.replace(/metro\s+manila/ig,'');
   const validLocation=Boolean(location.trim()&&!/not provided|not stated|unknown/i.test(location));
@@ -102,11 +104,17 @@ export function rankMarketListings<T extends MarketListing>(listings:T[],transac
   });
   const selected=history;
   const average=(field:'demand'|'focus')=>Math.round(selected.reduce((s,x)=>s+x[field],0)/selected.length);
-  const parts=[{label:'Property-type demand',points:average('demand'),max:40},{label:'Project / location demand match',points:average('focus'),max:60}];
-  const supported=selected.some(x=>x.supported),score=supported?parts.reduce((sum,x)=>sum+x.points,0):0;
+  const summaryParts=[{label:'Property-type demand (summary only)',points:average('demand'),max:40,evidence:'Combined report totals; identities unavailable',state:'Indirect evidence'},{label:'Project / location demand match (summary only)',points:average('focus'),max:60,evidence:'Qualitative report signal; not a verified requirement match',state:'Indirect evidence'}];
+  // When detailed evidence exists, summary counts never add a second layer of buyers.
+  const evidence=evidenceSelection.unique.length?scoreDemandEvidence(p,type,evidenceSelection,reportSelection(period).range.end):null;
+  const parts=evidence?.parts||summaryParts;
+  const supported=evidence?evidence.supported:selected.some(x=>x.supported),score=supported?parts.reduce((sum,x)=>sum+x.points,0):0;
   const gaps=[!(p.price>0)&&'Price missing',!(p.area>0)&&'Area missing',!validLocation&&'Location missing'].filter(Boolean) as string[];
-  return {property:p,segment:type,history:selected,parts,score,supported,gaps,signalWeeks:selected.filter(x=>x.project||x.place).length,windowCount:selected.length};
+  return {property:p,segment:type,history:selected,parts,score,supported,gaps,evidence,signalWeeks:evidence?evidence.matchingSources.length:selected.filter(x=>x.project||x.place).length,windowCount:selected.length};
  }).filter(x=>x.supported).sort((a,b)=>b.score-a.score||a.property.id-b.property.id).slice(0,limit);
+}
+export function reportEvidence(period:Period='weekly'){
+ return selectDemandEvidence(reportSelection(period).reports,reports);
 }
 export function marketDashboard<T extends MarketListing>(listings:T[],period:Period='weekly',transaction='All'){
  const eligible=eligibleListings(listings,transaction);
