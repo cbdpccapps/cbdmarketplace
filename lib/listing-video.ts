@@ -13,3 +13,9 @@ export async function validVideoHeader(file:File){
  const bytes=new Uint8Array(await file.slice(0,12).arrayBuffer());
  return file.type==='video/mp4' ? bytes.length>=12 && String.fromCharCode(...bytes.slice(4,8))==='ftyp' : file.type==='video/webm' && bytes[0]===0x1a&&bytes[1]===0x45&&bytes[2]===0xdf&&bytes[3]===0xa3;
 }
+
+export function pastedVideoFile(file:File):File {
+ if(file.type && file.type!=='application/octet-stream')return file;
+ const type=/\.mp4$/i.test(file.name)?'video/mp4':/\.webm$/i.test(file.name)?'video/webm':'';
+ return type?new File([file],file.name,{type,lastModified:file.lastModified}):file;
+}

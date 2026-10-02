@@ -1,4 +1,5 @@
 "use client";
+import {MAX_VIDEO_BYTES,VIDEO_TYPES,pastedVideoFile} from "../lib/listing-video";
 import {ListingVideos} from "./listing-videos";
 import { bedroomRange, bedroomRangeLabel, matchesBedroomRange, extractRequirementPreferences, cleanPreferredProjects, samePreferredProject } from "../lib/requirement-preferences";
 
@@ -3001,14 +3002,14 @@ type ManagedPhoto = {
   isCover: boolean;
 };
 
-async function readCopiedImageFiles() {
+async function readCopiedImageFiles(includeVideos = false) {
   if (!navigator.clipboard?.read)
     throw new Error("Clipboard image reading is not available.");
   const clipboardItems = await navigator.clipboard.read();
   const pastedFiles: File[] = [];
   for (const item of clipboardItems) {
     for (const type of item.types.filter((itemType) =>
-      itemType.startsWith("image/"),
+      itemType.startsWith("image/") || (includeVideos && VIDEO_TYPES.includes(itemType)),
     )) {
       const blob = await item.getType(type);
       const extension = type.split("/")[1]?.replace("jpeg", "jpg") || "png";
@@ -3084,13 +3085,12 @@ function AddProperty({
 
   function addFiles(files: FileList | File[] | null, pasted = false) {
     if (!files) return;
-    const imageFiles = Array.from(files).filter((file) =>
-      file.type.startsWith("image/"),
-    );
+    const candidates = Array.from(files).map(pastedVideoFile);
+    const rejected = candidates.filter(file => file.type.startsWith('video/') && (!VIDEO_TYPES.includes(file.type) || file.size > MAX_VIDEO_BYTES));
+    const imageFiles = candidates.filter(file => file.type.startsWith('image/') || VIDEO_TYPES.includes(file.type) && file.size > 0 && file.size <= MAX_VIDEO_BYTES);
     if (!imageFiles.length) {
-      if (pasted)
-        setPasteStatus(
-          "No copied image was found. Copy an image first, then try again.",
+      setPasteStatus(
+          rejected.length ? "Video not added: choose MP4 or WebM up to 25 MB each." : "No image or video file was available to paste. Your browser may not expose copied videos; use Add files or drag the file here.",
         );
       return;
     }
@@ -3098,24 +3098,20 @@ function AddProperty({
       id: Date.now() * 100 + index,
       url: URL.createObjectURL(file),
       name: file.name || `Pasted photo ${index + 1}`,
-      category: index === 0 ? "Living / workspace" : "AI suggestion",
+      category: file.type.startsWith("video/") ? "Video" : index === 0 ? "Living / workspace" : "AI suggestion",
       file,
     }));
     setPhotos((current) => [...current, ...next]);
-    setCoverId((current) => current ?? next[0]?.id ?? null);
+    setCoverId((current) => current ?? next.find(p=>!p.file.type.startsWith("video/"))?.id ?? null);
     setPasteStatus(
-      pasted
-        ? `${next.length} pasted image${next.length === 1 ? "" : "s"} added.`
-        : "",
+      `${next.filter(p=>p.file.type.startsWith('image/')).length} images and ${next.filter(p=>p.file.type.startsWith('video/')).length} videos added.${rejected.length?' Some videos were skipped: MP4/WebM only, up to 25 MB each.':''}`,
     );
   }
 
   function handlePhotoPaste(event: React.ClipboardEvent<HTMLDivElement>) {
     if (step !== 1) return;
-    const pastedFiles = Array.from(event.clipboardData.items)
-      .filter((item) => item.kind === "file" && item.type.startsWith("image/"))
-      .map((item) => item.getAsFile())
-      .filter((file): file is File => Boolean(file));
+    const pastedFiles = Array.from(event.clipboardData.files);
+    if(!pastedFiles.length) pastedFiles.push(...Array.from(event.clipboardData.items).filter(item=>item.kind==='file').map(item=>item.getAsFile()).filter((file):file is File=>Boolean(file)));
     if (!pastedFiles.length) return;
     event.preventDefault();
     addFiles(pastedFiles, true);
@@ -3124,11 +3120,11 @@ function AddProperty({
   async function pasteCopiedImages() {
     setPasteStatus("");
     try {
-      const pastedFiles = await readCopiedImageFiles();
+      const pastedFiles = await readCopiedImageFiles(true);
       addFiles(pastedFiles, true);
     } catch {
       setPasteStatus(
-        "Clipboard access was blocked. Copy the image again, then press Ctrl+V (Windows) or Cmd+V (Mac) on this page.",
+        "Clipboard access is unavailable. Try Ctrl+V / Cmd+V, or use Add files / drag and drop. Some browsers do not expose copied video files.",
       );
     }
   }
@@ -3371,10 +3367,9 @@ function AddProperty({
             <div className="section-title">
               <div className="number-icon">2</div>
               <div>
-                <h2>Add property photos</h2>
+                <h2>Add property photos & videos</h2>
                 <p>
-                  Optional · Photos are optimized and uploaded after the listing
-                  saves.
+                  Optional · Photos are optimized; videos upload as selected after the listing saves. MP4 / WebM videos up to 25 MB each.
                 </p>
               </div>
             </div>
@@ -3392,16 +3387,16 @@ function AddProperty({
                   <span>
                     <Upload size={23} />
                   </span>
-                  <strong>Drop photos here, or click to browse</strong>
+                  <strong>Drop photos or videos here, or click to browse</strong>
                   <small>
-                    JPG, PNG or WEBP · Images keep their original proportions
+                    JPG, PNG, WEBP · MP4, WebM · Videos up to 25 MB
                   </small>
                 </button>
                 <div className="photo-paste-row">
                   <button type="button" onClick={pasteCopiedImages}>
-                    <Clipboard size={15} /> Paste copied images
+                    <Clipboard size={15} /> Paste copied images / videos
                   </button>
-                  <small>or press Ctrl+V / Cmd+V anywhere on this page</small>
+                  <small>or press Ctrl+V / Cmd+V. If your browser cannot paste a video file, drag it here or browse.</small>
                 </div>
               </>
             ) : (
@@ -3409,14 +3404,14 @@ function AddProperty({
                 <div className="photo-tools">
                   <span>
                     <ImageIcon size={15} />
-                    {photos.length} photo{photos.length > 1 ? "s" : ""}
+                    {photos.length} file{photos.length > 1 ? "s" : ""}
                   </span>
                   <div>
                     <button type="button" onClick={pasteCopiedImages}>
-                      <Clipboard size={14} /> Paste images
+                      <Clipboard size={14} /> Paste images / videos
                     </button>
                     <button onClick={() => fileRef.current?.click()}>
-                      <Plus size={14} /> Add more
+                      <Plus size={14} /> Add files
                     </button>
                   </div>
                 </div>
@@ -3430,7 +3425,7 @@ function AddProperty({
                       onDragOver={(event) => event.preventDefault()}
                       onDrop={() => reorder(photo.id)}
                     >
-                      <img src={photo.url} alt={photo.name} />
+                      {photo.file?.type.startsWith("video/") ? <video src={photo.url} controls playsInline preload="metadata" aria-label={photo.name}/> : <img src={photo.url} alt={photo.name} />}
                       {coverId === photo.id && (
                         <span className="cover-badge">
                           <Star size={11} fill="currentColor" /> Cover
@@ -3439,7 +3434,8 @@ function AddProperty({
                       <div className="thumb-actions">
                         <button
                           onClick={() => setCoverId(photo.id)}
-                          title="Set as cover"
+                          disabled={photo.file?.type.startsWith("video/")}
+                          title="Set as cover (photos only)"
                         >
                           <Star size={13} />
                         </button>
@@ -3466,6 +3462,7 @@ function AddProperty({
                           )
                         }
                       >
+                        {photo.file?.type.startsWith("video/") && <option>Video</option>}
                         <option>AI suggestion</option>
                         <option>Exterior</option>
                         <option>Living / workspace</option>
@@ -3499,10 +3496,10 @@ function AddProperty({
             <input
               ref={fileRef}
               type="file"
-              accept="image/*"
+              accept="image/*,video/mp4,video/webm,.mp4,.webm"
               multiple
               hidden
-              onChange={(event) => addFiles(event.target.files)}
+              onChange={(event) => {addFiles(event.target.files);event.target.value="";}}
             />
           </section>
 
@@ -12218,7 +12215,7 @@ export default function Home() {
         );
 
       const coverPhoto =
-        photos.find((photo) => photo.id === coverId) || photos[0];
+        photos.find((photo) => photo.id === coverId && !photo.file?.type.startsWith("video/")) || photos.find(photo=>!photo.file?.type.startsWith("video/"));
       const savedListing = {
         ...data.listing,
         image: coverPhoto?.url || data.listing.image,
@@ -12242,7 +12239,7 @@ export default function Home() {
       }
 
       notify(
-        `Listing saved. Uploading ${photos.length} optimized photo${photos.length === 1 ? "" : "s"} in the background…`,
+        `Listing saved. Uploading ${photos.length} media file${photos.length === 1 ? "" : "s"}. Keep this page open until uploads finish…`,
       );
       void uploadListingPhotos(data.listing.id, photos, coverPhoto?.id ?? null);
     } catch (error) {
@@ -12289,6 +12286,11 @@ export default function Home() {
     photos: UploadPhoto[],
     coverId: number | null,
   ) {
+    const videos = photos.filter(p=>p.file?.type.startsWith("video/"));
+    const media = photos;
+    photos = photos.filter(p=>!p.file?.type.startsWith("video/"));
+    let videosUploaded = 0;
+    const videoFailures: string[] = [];
     const chosenCover =
       photos.find((photo) => photo.id === coverId) || photos[0];
     const remaining = photos.filter((photo) => photo.id !== chosenCover?.id);
@@ -12351,17 +12353,20 @@ export default function Home() {
       failed += results.filter((result) => result.status === "rejected").length;
     }
 
-    photos.forEach((photo) => {
+    for(const video of videos){
+      notify(`Uploading video ${videosUploaded + videoFailures.length + 1} of ${videos.length}: ${video.name}. Keep this page open…`);
+      try{
+        const form=new FormData();form.append("listingId",String(listingId));form.append("video",video.file!);
+        const response=await fetch("/api/videos",{method:"POST",body:form,signal:AbortSignal.timeout(180_000)});
+        if(!response.ok){const data=await response.json().catch(()=>({}));throw Error(data.error||"Upload failed");}
+        videosUploaded++;
+      }catch{videoFailures.push(video.name);}
+    }
+    media.forEach((photo) => {
       if (photo.file) URL.revokeObjectURL(photo.url);
     });
-    if (failed)
-      notify(
-        `Listing is live. ${uploaded} photo${uploaded === 1 ? "" : "s"} uploaded; ${failed} could not be added.`,
-      );
-    else
-      notify(
-        `Listing is live with ${uploaded} optimized photo${uploaded === 1 ? "" : "s"}.`,
-      );
+    if(failed || videoFailures.length) notify(`Listing saved. ${uploaded} photos and ${videosUploaded} videos uploaded. ${failed + videoFailures.length} files failed${videoFailures.length?`: ${videoFailures.join(', ')}`:''}. Retry from Edit listing → Pictures & videos.`);
+    else notify(`Listing saved with ${uploaded} photos and ${videosUploaded} videos.`);
   }
 
   async function saveRequirement(

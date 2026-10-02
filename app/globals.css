@@ -1506,3 +1506,5 @@ html, body, .app-shell, .content { background: #fff; }
 .listing-video-grid article>div {display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 0;font-size:14px;}
 .listing-video-grid span {overflow-wrap:anywhere;min-width:0;}
 .listing-video-grid button {flex-shrink:0;border:1px solid #e2c9c9;background:white;border-radius:6px;padding:6px;color:#a32525;}
+
+.upload-thumb video {width:100%;height:160px;object-fit:contain;background:#13172c;display:block;border-radius:8px;}
