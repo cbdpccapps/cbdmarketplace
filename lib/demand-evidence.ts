@@ -68,7 +68,7 @@ export function scoreDemandEvidence(p:Candidate,segment:string,selection:Evidenc
  const coveredFields=parts.filter(r=>r.points>0).length;
  const confidence=compatible.length>=5&&coveredFields>=5?'Broader evidence':compatible.length>=2?'Moderate evidence':'Limited evidence';
  const matchingSources=new Set(compatible.flatMap(r=>r.sources.map(s=>s.report)));
- return {parts,score:parts.reduce((n,r)=>n+r.points,0),supported,compatible:compatible.length,typeCount:type.length,geographicCount:geographic.length,conflicts:geographic.filter(r=>r.conflicts.length).length,confidence,matchingSources:[...matchingSources],recent,matchedProjects,
+ return {checks,parts,score:parts.reduce((n,r)=>n+r.points,0),supported,compatible:compatible.length,typeCount:type.length,geographicCount:geographic.length,conflicts:geographic.filter(r=>r.conflicts.length).length,confidence,matchingSources:[...matchingSources],recent,matchedProjects,
   examples:[...compatible].sort((a,b)=>Number(b.project)-Number(a.project)||b.firstSeen.localeCompare(a.firstSeen)||a.key.localeCompare(b.key)).slice(0,8).map(r=>({key:r.key,sources:r.sources,firstSeen:r.firstSeen,project:r.project,record:r.record,budget:r.budget,area:r.area,beds:r.beds,furnishing:r.furnishing})),
  };
 }

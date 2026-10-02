@@ -130,11 +130,16 @@ export function projectInventoryGaps<T extends MarketListing>(listings:T[],perio
  return [...groups.values()].map(group=>{
   const inventory=available.filter(p=>marketSegment(p)===group.segment&&p.transaction===group.transaction&&includes(p.projectName||'',group.project));
   let covered=0;
+  const unmet=[];
   for(const request of group.requirements){
    const scope={...evidence,unique:[{...request,record:{...request.record,projects:[group.project]}}]};
-   if(inventory.some(p=>scoreDemandEvidence(p,group.segment,scope,end).compatible>0))covered++;
+   const checks=inventory.map(p=>scoreDemandEvidence(p,group.segment,scope,end).checks[0]);
+   if(checks.some(c=>c?.compatible))covered++;
+   else unmet.push({key:request.key,record:request.record,sources:request.sources,
+    reasons:inventory.length ? ['Budget','Area','Bedrooms','Furnishing'].flatMap(label=>{const count=checks.filter(c=>c?.conflicts.includes(label)).length;return count ? [{label,count}] : [];}) : [],
+   });
   }
-  return {project:group.project,segment:group.segment,transaction:group.transaction,demand:group.requirements.length,available:inventory.length,covered,uncovered:group.requirements.length-covered};
+  return {project:group.project,segment:group.segment,transaction:group.transaction,demand:group.requirements.length,available:inventory.length,covered,uncovered:group.requirements.length-covered,unmet};
  }).sort((a,b)=>b.uncovered-a.uncovered||b.demand-a.demand||a.project.localeCompare(b.project));
 }
 export function marketDashboard<T extends MarketListing>(listings:T[],period:Period='weekly',transaction='All'){
