@@ -1,0 +1,15 @@
+export const MAX_VIDEO_BYTES = 25 * 1024 * 1024;
+export const VIDEO_TYPES = ["video/mp4", "video/webm"];
+export function videoRange(header:string|null,size:number): {offset:number;length:number}|null|false {
+ if(!header)return null;
+ const match=/^bytes=(\d*)-(\d*)$/.exec(header);
+ if(!match || (!match[1]&&!match[2]))return false;
+ let start=match[1]?Number(match[1]):Math.max(0,size-Number(match[2]));
+ const end=match[1]?(match[2]?Math.min(Number(match[2]),size-1):size-1):size-1;
+ if(!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start<0||start>=size||end<start)return false;
+ return {offset:start,length:end-start+1};
+}
+export async function validVideoHeader(file:File){
+ const bytes=new Uint8Array(await file.slice(0,12).arrayBuffer());
+ return file.type==='video/mp4' ? bytes.length>=12 && String.fromCharCode(...bytes.slice(4,8))==='ftyp' : file.type==='video/webm' && bytes[0]===0x1a&&bytes[1]===0x45&&bytes[2]===0xdf&&bytes[3]===0xa3;
+}

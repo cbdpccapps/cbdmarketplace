@@ -1,4 +1,5 @@
 "use client";
+import {ListingVideos} from "./listing-videos";
 import { bedroomRange, bedroomRangeLabel, matchesBedroomRange, extractRequirementPreferences, cleanPreferredProjects, samePreferredProject } from "../lib/requirement-preferences";
 
 import {
@@ -8659,7 +8660,7 @@ function BackupRestorePanel({
         const original = new File([byteCopy.buffer], filename, {
           type: String(job.photo.mimeType || "image/jpeg"),
         });
-        const optimized = await optimizePhoto(original);
+        const optimized = original.type.startsWith("video/") ? original : await optimizePhoto(original);
         const form = new FormData();
         form.append("kind", job.kind);
         form.append("password", password);
@@ -8676,7 +8677,7 @@ function BackupRestorePanel({
         }>((resolve, reject) => {
           const xhr = new XMLHttpRequest();
           xhr.open("POST", "/api/backup/restore");
-          xhr.timeout = 45_000;
+          xhr.timeout = original.type.startsWith("video/") ? 180_000 : 45_000;
           xhr.upload.onprogress = (event) => {
             const currentFileProgress =
               event.lengthComputable && event.total > 0
@@ -9966,7 +9967,7 @@ function EditListingModal({
             className={tab === "photos" ? "active" : ""}
             onClick={() => setTab("photos")}
           >
-            <ImageIcon size={15} /> Pictures
+            <ImageIcon size={15} /> Pictures & videos
           </button>
         </div>
         <div className="edit-record-body">
@@ -10427,7 +10428,7 @@ function EditListingModal({
             </div>
           )}
           {tab === "photos" && (
-            <PhotoManager
+            <><PhotoManager
               endpoint="/api/photos"
               recordKey="listingId"
               recordId={property.id}
@@ -10443,7 +10444,7 @@ function EditListingModal({
               ]}
               defaultCategory="AI suggestion"
               onCoverChange={onCoverChange}
-            />
+            /><ListingVideos listingId={property.id} editable/></>
           )}
           {error && (
             <p className="edit-record-error">
@@ -11481,6 +11482,7 @@ function DetailModal({
                 <small>availability</small>
               </span>
             </div>
+            {!property.sample && !property.source && <ListingVideos listingId={property.id}/>}
             <section className="formatted-record-section">
               <div className="record-section-head">
                 <h3>Automatically formatted property details</h3>

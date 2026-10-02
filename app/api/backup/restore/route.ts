@@ -1,3 +1,4 @@
+import {MAX_VIDEO_BYTES,VIDEO_TYPES,validVideoHeader} from "@/lib/listing-video";
 import { and, eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import {
@@ -183,12 +184,14 @@ async function restoreImage(request: Request) {
   const targetId = Number(formString(form, "targetId"));
   const fileValue = form.get("photo");
   const file = fileValue instanceof File && fileValue.size ? fileValue : null;
-  if (!file || !file.type.startsWith("image/"))
+  const video = file && kind === "listing" && VIDEO_TYPES.includes(file.type);
+  if (!file || (!file.type.startsWith("image/") && !video))
     return Response.json(
       { error: "A valid image is required." },
       { status: 400 },
     );
-  if (file.size > MAX_IMAGE_BYTES)
+  if(video && !await validVideoHeader(file)) return Response.json({error:"Invalid video."},{status:415});
+  if (file.size > (video ? MAX_VIDEO_BYTES : MAX_IMAGE_BYTES))
     return Response.json(
       { error: "Restore image is too large after optimization." },
       { status: 413 },
@@ -211,7 +214,7 @@ async function restoreImage(request: Request) {
     0,
     Number(formString(form, "sortOrder", "0")) || 0,
   );
-  const isCover = formString(form, "isCover") === "true";
+  const isCover = !video && formString(form, "isCover") === "true";
 
   if (kind === "listing") {
     const [target] = await db

@@ -1,4 +1,4 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, notLike } from "drizzle-orm";
 import { getDb } from "@/db";
 import { listingPhotos, listings } from "@/db/schema";
 import { getSessionProfile, requireProfile } from "@/lib/auth";
@@ -34,7 +34,7 @@ export async function GET(request: Request) {
       const photos = await db
         .select()
         .from(listingPhotos)
-        .where(eq(listingPhotos.listingId, viewListingId))
+        .where(and(eq(listingPhotos.listingId, viewListingId),notLike(listingPhotos.mimeType,"video/%")))
         .orderBy(asc(listingPhotos.sortOrder), asc(listingPhotos.id));
       return Response.json({
         photos: photos.map((photo) => ({
@@ -61,7 +61,7 @@ export async function GET(request: Request) {
       const db = getDb();
       const [owned] = await db.select({ id: listings.id }).from(listings).where(and(eq(listings.id, listingId), eq(listings.ownerId, profile.id))).limit(1);
       if (!owned) return Response.json({ error: "Only the listing uploader can manage photos." }, { status: 403 });
-      const photos = await db.select().from(listingPhotos).where(eq(listingPhotos.listingId, listingId)).orderBy(asc(listingPhotos.sortOrder), asc(listingPhotos.id));
+      const photos = await db.select().from(listingPhotos).where(and(eq(listingPhotos.listingId, listingId),notLike(listingPhotos.mimeType,"video/%"))).orderBy(asc(listingPhotos.sortOrder), asc(listingPhotos.id));
       return Response.json({ photos: photos.map((photo) => ({ id: photo.id, url: `/api/photos?id=${photo.id}`, filename: photo.filename, category: photo.category, sortOrder: photo.sortOrder, isCover: photo.isCover })) });
     } catch (error) {
       if (error instanceof Response) return error;
@@ -158,8 +158,9 @@ export async function PATCH(request: Request) {
     const id = Number(payload.id);
     if (!Number.isInteger(id) || id <= 0) return Response.json({ error: "Invalid photo" }, { status: 400 });
     const db = getDb();
-    const [owned] = await db.select({ listingId: listingPhotos.listingId }).from(listingPhotos).innerJoin(listings, eq(listingPhotos.listingId, listings.id)).where(and(eq(listingPhotos.id, id), eq(listings.ownerId, profile.id))).limit(1);
+    const [owned] = await db.select({ listingId: listingPhotos.listingId, mimeType:listingPhotos.mimeType }).from(listingPhotos).innerJoin(listings, eq(listingPhotos.listingId, listings.id)).where(and(eq(listingPhotos.id, id), eq(listings.ownerId, profile.id))).limit(1);
     if (!owned) return Response.json({ error: "Only the listing uploader can edit photos." }, { status: 403 });
+    if (payload.isCover && owned.mimeType.startsWith("video/")) return Response.json({error:"Choose a photo as the cover."},{status:400});
     if (payload.isCover) await db.update(listingPhotos).set({ isCover: false }).where(eq(listingPhotos.listingId, owned.listingId));
     await db.update(listingPhotos).set({
       ...(typeof payload.category === "string" ? { category: payload.category.trim() || "AI suggestion" } : {}),
@@ -185,7 +186,7 @@ export async function DELETE(request: Request) {
     await getRuntimeEnv().BUCKET.delete(owned.photo.objectKey);
     await db.delete(listingPhotos).where(eq(listingPhotos.id, id));
     if (owned.photo.isCover) {
-      const [next] = await db.select({ id: listingPhotos.id }).from(listingPhotos).where(eq(listingPhotos.listingId, owned.photo.listingId)).orderBy(asc(listingPhotos.sortOrder), asc(listingPhotos.id)).limit(1);
+      const [next] = await db.select({ id: listingPhotos.id }).from(listingPhotos).where(and(eq(listingPhotos.listingId, owned.photo.listingId),notLike(listingPhotos.mimeType,"video/%"))).orderBy(asc(listingPhotos.sortOrder), asc(listingPhotos.id)).limit(1);
       if (next) await db.update(listingPhotos).set({ isCover: true }).where(eq(listingPhotos.id, next.id));
     }
     return Response.json({ deleted: true });
