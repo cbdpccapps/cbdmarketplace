@@ -1,6 +1,7 @@
 "use client";
 import {PreferredLocations} from "./preferred-locations";
 import {PropertyCover} from "./property-cover";
+import {compressVideo} from "../lib/compress-video";
 import {MAX_VIDEO_BYTES,VIDEO_TYPES,normalizePastedMedia} from "../lib/listing-video";
 import {ListingVideos} from "./listing-videos";
 import { matchesPreferredLocation, bedroomRange, bedroomRangeLabel, matchesBedroomRange, extractRequirementPreferences, cleanPreferredProjects, samePreferredProject } from "../lib/requirement-preferences";
@@ -3065,6 +3066,9 @@ function AddProperty({
   const [importing, setImporting] = useState(false);
   const [importError, setImportError] = useState("");
   const [pasteStatus, setPasteStatus] = useState("");
+  const [mediaBusy,setMediaBusy]=useState(false);
+  const mediaCompression=useRef<AbortController|null>(null);
+  useEffect(()=>()=>mediaCompression.current?.abort(),[]);
   const [management, setManagement] = useState(false);
   const [relationship, setRelationship] = useState("Direct to Owner");
   const [listingManager, setListingManager] = useState(currentOwner);
@@ -3088,16 +3092,19 @@ function AddProperty({
   }
 
   async function addFiles(files: FileList | File[] | null, pasted = false) {
-    if (!files) return;
+    if (!files || mediaCompression.current) return;
+    mediaCompression.current=new AbortController();setMediaBusy(true);
+    try {
     const candidates = await Promise.all(Array.from(files).map(normalizePastedMedia));
-    const rejected = candidates.filter(file => file.type.startsWith('video/') && (!VIDEO_TYPES.includes(file.type) || file.size > MAX_VIDEO_BYTES));
-    const imageFiles = candidates.filter(file => file.type.startsWith('image/') || VIDEO_TYPES.includes(file.type) && file.size > 0 && file.size <= MAX_VIDEO_BYTES);
+    const rejected = candidates.filter(file => file.type.startsWith('video/') && !VIDEO_TYPES.includes(file.type));
+    const imageFiles = candidates.filter(file => file.type.startsWith('image/') || VIDEO_TYPES.includes(file.type) && file.size > 0);
     if (!imageFiles.length) {
       setPasteStatus(
-          rejected.length ? "Video not added: choose MP4 or WebM up to 25 MB each." : "No image or video file was available to paste. Your browser may not expose copied videos; use Add files or drag the file here.",
+          rejected.length ? "Video not added: choose MP4 or WebM." : "No image or video file was available to paste. Your browser may not expose copied videos; use Add files or drag the file here.",
         );
       return;
     }
+    for(let i=0;i<imageFiles.length;i++){if(VIDEO_TYPES.includes(imageFiles[i].type))imageFiles[i]=await compressVideo(imageFiles[i],setPasteStatus,mediaCompression.current.signal);}
     const next = imageFiles.map((file, index) => ({
       id: Date.now() * 100 + index,
       url: URL.createObjectURL(file),
@@ -3108,8 +3115,9 @@ function AddProperty({
     setPhotos((current) => [...current, ...next]);
     setCoverId((current) => current ?? next.find(p=>!p.file.type.startsWith("video/"))?.id ?? null);
     setPasteStatus(
-      `${next.filter(p=>p.file.type.startsWith('image/')).length} images and ${next.filter(p=>p.file.type.startsWith('video/')).length} videos added.${rejected.length?' Some videos were skipped: MP4/WebM only, up to 25 MB each.':''}`,
+      `${next.filter(p=>p.file.type.startsWith('image/')).length} images and ${next.filter(p=>p.file.type.startsWith('video/')).length} videos added.${rejected.length?' Some videos were skipped: MP4/WebM only.':''}`,
     );
+   }catch(error){setPasteStatus(error instanceof Error?error.message:"Unable to prepare video.");}finally{mediaCompression.current=null;setMediaBusy(false);}
   }
 
   function handlePhotoPaste(event: React.ClipboardEvent<HTMLDivElement>) {
@@ -3377,7 +3385,7 @@ function AddProperty({
               <div>
                 <h2>Add property photos & videos</h2>
                 <p>
-                  Optional · Photos are optimized; videos upload as selected after the listing saves. MP4 / WebM videos up to 25 MB each.
+                  Optional · Photos are optimized; videos over 25 MB are compressed automatically, then uploaded after the listing saves. Keep this tab open during compression.
                 </p>
               </div>
             </div>
@@ -3397,7 +3405,7 @@ function AddProperty({
                   </span>
                   <strong>Drop photos or videos here, or click to browse</strong>
                   <small>
-                    JPG, PNG, WEBP · MP4, WebM · Videos up to 25 MB
+                    JPG, PNG, WEBP · MP4, WebM · Larger videos compress automatically
                   </small>
                 </button>
                 <div className="photo-paste-row">
@@ -3494,6 +3502,7 @@ function AddProperty({
               <p>Paste or drop image/video files. From WeChat: save the video to your device first if pasting only copies a message, link or thumbnail.</p>
               <button type="button" className="btn secondary" onClick={()=>fileRef.current?.click()}>Choose saved video or image</button>
             </div>
+            {mediaBusy && <button type="button" className="btn secondary" onClick={()=>mediaCompression.current?.abort()}>Cancel compression</button>}
             {pasteStatus && (
               <p
                 className={`photo-paste-status ${pasteStatus.includes("added") ? "success" : ""}`}
@@ -3549,7 +3558,7 @@ function AddProperty({
             <button
               className="btn primary large"
               onClick={analyze}
-              disabled={!raw.trim() || processing}
+              disabled={!raw.trim() || processing || mediaBusy}
             >
               {processing ? (
                 <>
