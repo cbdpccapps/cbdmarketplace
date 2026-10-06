@@ -1,6 +1,6 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
-import {MAX_VIDEO_BYTES,VIDEO_TYPES,normalizePastedMedia} from "../lib/listing-video";
+import {MAX_VIDEO_BYTES,VIDEO_TYPES,normalizePastedMedia,videoUploadError} from "../lib/listing-video";
 type Video={id:number;url:string;filename:string;mimeType:string};
 export function ListingVideos({listingId,editable=false,onCoverChange}:{listingId:number;editable?:boolean;onCoverChange?:(url:string)=>void}){
  const [videos,setVideos]=useState<Video[]>([]),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[message,setMessage]=useState("");
@@ -15,7 +15,7 @@ export function ListingVideos({listingId,editable=false,onCoverChange}:{listingI
    if(!VIDEO_TYPES.includes(file.type))throw Error("Choose MP4 or WebM videos.");
    if(file.size>MAX_VIDEO_BYTES)throw Error(`${file.name}: maximum video size is 25 MB.`);
    const form=new FormData();form.append("listingId",String(listingId));form.append("video",file);
-   const video=await new Promise<Video>((resolve,reject)=>{const xhr=new XMLHttpRequest();upload.current=xhr;xhr.open("POST","/api/videos");xhr.timeout=180000;xhr.upload.onprogress=e=>setMessage(`Uploading ${file.name} · ${e.lengthComputable?Math.round(e.loaded/e.total*100)+'%':'in progress'}`);xhr.onload=()=>{let data;try{data=JSON.parse(xhr.responseText);}catch{reject(Error("Upload failed. Please retry."));return;}xhr.status>=200&&xhr.status<300?resolve(data.video):reject(Error(data.error||"Upload failed."));};xhr.onerror=()=>reject(Error("Connection interrupted. Please retry."));xhr.ontimeout=()=>reject(Error("Upload timed out. Try a smaller video or faster connection."));xhr.onabort=()=>reject(Error("Upload cancelled."));xhr.send(form);});
+   const video=await new Promise<Video>((resolve,reject)=>{const xhr=new XMLHttpRequest();upload.current=xhr;xhr.open("POST","/api/videos");xhr.timeout=180000;xhr.upload.onprogress=e=>setMessage(`Uploading ${file.name} · ${e.lengthComputable?Math.round(e.loaded/e.total*100)+'%':'in progress'}`);xhr.onload=()=>{if(xhr.status<200||xhr.status>=300){reject(Error(videoUploadError(xhr.status,xhr.responseText)));return;}try{const data=JSON.parse(xhr.responseText);if(!data.video?.url)throw Error();resolve(data.video);}catch{reject(Error("The server did not confirm the upload. Refresh the listing before retrying."));}};xhr.onerror=()=>reject(Error("Connection interrupted. Please retry."));xhr.ontimeout=()=>reject(Error("Upload timed out. Try a smaller video or faster connection."));xhr.onabort=()=>reject(Error("Upload cancelled."));xhr.send(form);});
    setVideos(current=>[...current,video]);onCoverChange?.(video.url);
   }setMessage("Video upload complete.");}catch(e){setMessage(e instanceof Error?e.message:"Upload failed.");}finally{setBusy(false);upload.current=null;}
  }

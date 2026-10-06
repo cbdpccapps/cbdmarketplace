@@ -12,3 +12,10 @@ test('unnamed binary clipboard video is recognized without inventing a video fro
  const result=await normalizePastedMedia(new File([bytes],'clipboard',{type:'application/octet-stream'}));assert.equal(result.type,'video/mp4');assert.equal(result.name,'clipboard.mp4');assert.equal(result.size,bytes.length);
  const link=new File(['wechat://video/reference'],'clipboard',{type:'text/plain'});assert.equal(await normalizePastedMedia(link),link);
 });
+import {videoUploadError} from '../lib/listing-video.ts';
+test('upload errors retain useful HTTP failures even when the framework returns plain text',()=>{
+ assert.match(videoUploadError(413,'Payload Too Large'),/size/);
+ assert.match(videoUploadError(401,'Unauthorized'),/Sign in/);
+ assert.equal(videoUploadError(415,'{"error":"Choose an MP4 or WebM video."}'),'Choose an MP4 or WebM video.');
+ assert.match(videoUploadError(502,'<html>Gateway error</html>'),/HTTP 502/);
+});

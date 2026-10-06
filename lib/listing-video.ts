@@ -1,5 +1,12 @@
 export const MAX_VIDEO_BYTES = 25 * 1024 * 1024;
 export const VIDEO_TYPES = ["video/mp4", "video/webm"];
+export function videoUploadError(status:number, text:string):string {
+ try { const data=JSON.parse(text); if(typeof data.error==='string')return data.error; } catch {}
+ if(status===413)return "The server rejected this video's size. Videos must be 25 MB or smaller. Refresh the page and try again.";
+ if(status===401)return "Your session has expired. Sign in again, then retry the video upload.";
+ if(status===403)return "You do not have permission to upload to this listing. Sign in as its uploader.";
+ return `Video upload failed (HTTP ${status}). Please retry. If it continues, report this code.`;
+}
 export function videoRange(header:string|null,size:number): {offset:number;length:number}|null|false {
  if(!header)return null;
  const match=/^bytes=(\d*)-(\d*)$/.exec(header);
