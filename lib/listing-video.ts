@@ -19,3 +19,12 @@ export function pastedVideoFile(file:File):File {
  const type=/\.mp4$/i.test(file.name)?'video/mp4':/\.webm$/i.test(file.name)?'video/webm':'';
  return type?new File([file],file.name,{type,lastModified:file.lastModified}):file;
 }
+
+// Some desktop apps expose video bytes without a filename or useful MIME type.
+export async function normalizePastedMedia(file:File):Promise<File>{
+ const named=pastedVideoFile(file);
+ if(named.type.startsWith('image/')||VIDEO_TYPES.includes(named.type))return named;
+ const bytes=new Uint8Array(await file.slice(0,12).arrayBuffer());
+ const type=bytes.length>=12&&String.fromCharCode(...bytes.slice(4,8))==='ftyp'?'video/mp4':bytes[0]===0x1a&&bytes[1]===0x45&&bytes[2]===0xdf&&bytes[3]===0xa3?'video/webm':'';
+ return type?new File([file],/\.(mp4|webm)$/i.test(file.name)?file.name:`${file.name||'pasted-video'}.${type.split('/')[1]}`,{type,lastModified:file.lastModified}):named;
+}

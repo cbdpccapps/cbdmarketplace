@@ -1,7 +1,9 @@
 "use client";
-import {MAX_VIDEO_BYTES,VIDEO_TYPES,pastedVideoFile} from "../lib/listing-video";
+import {PreferredLocations} from "./preferred-locations";
+import {PropertyCover} from "./property-cover";
+import {MAX_VIDEO_BYTES,VIDEO_TYPES,normalizePastedMedia} from "../lib/listing-video";
 import {ListingVideos} from "./listing-videos";
-import { bedroomRange, bedroomRangeLabel, matchesBedroomRange, extractRequirementPreferences, cleanPreferredProjects, samePreferredProject } from "../lib/requirement-preferences";
+import { matchesPreferredLocation, bedroomRange, bedroomRangeLabel, matchesBedroomRange, extractRequirementPreferences, cleanPreferredProjects, samePreferredProject } from "../lib/requirement-preferences";
 
 import {
   Activity,
@@ -131,6 +133,7 @@ type Property = {
   status?: string;
   sample?: boolean;
   image: string;
+  videoUrl?: string;
   missing?: number;
   featured?: boolean;
   source?: "Lamudi" | "DotProperty" | "Facebook Marketplace";
@@ -2269,7 +2272,7 @@ function WorkspaceHome({
                   onClick={() => onOpenProperty(property)}
                   aria-label={`View ${property.title}`}
                 >
-                  <img src={property.image} alt={property.title} />
+                  <PropertyCover property={property} />
                   <span
                     className={`transaction ${property.transaction === "For Sale" ? "sale" : "lease"}`}
                   >
@@ -2357,7 +2360,7 @@ function WorkspaceHome({
                   onClick={() => onOpenProperty(property)}
                   aria-label={`View ${property.title}`}
                 >
-                  <img src={property.image} alt={property.title} />
+                  <PropertyCover property={property} />
                   <span
                     className={`transaction ${property.transaction === "For Sale" ? "sale" : "lease"}`}
                   >
@@ -2828,7 +2831,7 @@ function Dashboard({
                   key={property.id}
                   onClick={() => onNavigate("marketplace")}
                 >
-                  <img src={property.image} alt="" />
+                  <PropertyCover property={property} />
                   <span className="recent-main">
                     <strong>{property.title}</strong>
                     <small>
@@ -3009,7 +3012,7 @@ async function readCopiedImageFiles(includeVideos = false) {
   const pastedFiles: File[] = [];
   for (const item of clipboardItems) {
     for (const type of item.types.filter((itemType) =>
-      itemType.startsWith("image/") || (includeVideos && VIDEO_TYPES.includes(itemType)),
+      itemType.startsWith("image/") || (includeVideos && (itemType.startsWith("video/") || itemType === "application/octet-stream")),
     )) {
       const blob = await item.getType(type);
       const extension = type.split("/")[1]?.replace("jpeg", "jpg") || "png";
@@ -3075,6 +3078,7 @@ function AddProperty({
     internalNotesPrivate: true,
   });
   const fileRef = useRef<HTMLInputElement>(null);
+  const pasteRef = useRef<HTMLDivElement>(null);
 
   function analyze() {
     setProcessing(true);
@@ -3083,9 +3087,9 @@ function AddProperty({
     setStep(2);
   }
 
-  function addFiles(files: FileList | File[] | null, pasted = false) {
+  async function addFiles(files: FileList | File[] | null, pasted = false) {
     if (!files) return;
-    const candidates = Array.from(files).map(pastedVideoFile);
+    const candidates = await Promise.all(Array.from(files).map(normalizePastedMedia));
     const rejected = candidates.filter(file => file.type.startsWith('video/') && (!VIDEO_TYPES.includes(file.type) || file.size > MAX_VIDEO_BYTES));
     const imageFiles = candidates.filter(file => file.type.startsWith('image/') || VIDEO_TYPES.includes(file.type) && file.size > 0 && file.size <= MAX_VIDEO_BYTES);
     if (!imageFiles.length) {
@@ -3112,12 +3116,16 @@ function AddProperty({
     if (step !== 1) return;
     const pastedFiles = Array.from(event.clipboardData.files);
     if(!pastedFiles.length) pastedFiles.push(...Array.from(event.clipboardData.items).filter(item=>item.kind==='file').map(item=>item.getAsFile()).filter((file):file is File=>Boolean(file)));
-    if (!pastedFiles.length) return;
+    if (!pastedFiles.length) {
+      if((event.target as HTMLElement).closest('.media-paste-target')){event.preventDefault();setPasteStatus("No video file reached the browser. For WeChat, save/download the video to your device, then use Choose saved video or drag the saved file here. Copying a message, thumbnail or link does not attach its video.");}
+      return;
+    }
     event.preventDefault();
     addFiles(pastedFiles, true);
   }
 
   async function pasteCopiedImages() {
+    pasteRef.current?.focus();
     setPasteStatus("");
     try {
       const pastedFiles = await readCopiedImageFiles(true);
@@ -3481,6 +3489,11 @@ function AddProperty({
                 </p>
               </>
             )}
+            <div ref={pasteRef} className="media-paste-target" tabIndex={0} role="group" aria-label="Paste image or video files" onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();void addFiles(e.dataTransfer.files);}}>
+              <strong>Click here, then press Ctrl+V / Cmd+V</strong>
+              <p>Paste or drop image/video files. From WeChat: save the video to your device first if pasting only copies a message, link or thumbnail.</p>
+              <button type="button" className="btn secondary" onClick={()=>fileRef.current?.click()}>Choose saved video or image</button>
+            </div>
             {pasteStatus && (
               <p
                 className={`photo-paste-status ${pasteStatus.includes("added") ? "success" : ""}`}
@@ -4382,7 +4395,7 @@ function PropertyCard({
       className={`property-card ${list ? "list" : ""} ${property.source ? "external" : ""} ${marketHighlight ? "market-top-card" : ""}`}
     >
       <div className="property-photo" onClick={() => onOpen(property)}>
-        <img src={property.image} alt={property.title} />
+        <PropertyCover property={property} />
         <span
           className={`transaction ${property.transaction === "For Sale" ? "sale" : "lease"}`}
         >
@@ -6230,15 +6243,7 @@ function propertyRequirementMatch(
   const propertyLocation = hasRecordValue(property.location)
     ? property.location
     : rawRecordValue(property.rawText, "location", "address", "area");
-  const requestedLocation = comparableText(requirementLocation || "");
-  const listingLocation = comparableText(propertyLocation || "");
-  const locationTokens = requestedLocation
-    .split(" ")
-    .filter((token) => token.length >= 3);
-  const locationMatch =
-    !requestedLocation ||
-    requestedLocation === "not provided" ||
-    locationTokens.some((token) => listingLocation.includes(token));
+  const locationMatch = matchesPreferredLocation(propertyLocation || "",requirementLocation || "");
   add(
     locationMatch
       ? property.location
@@ -6730,6 +6735,7 @@ function isEligibleRequirementProperty(
   property: Property,
   requirement: Requirement,
 ) {
+  if(requirement.location?.includes(" | ") && !matchesPreferredLocation(property.location,requirement.location))return false;
   const preferred = requirement.preferredProjects ?? extractRequirementPreferences(requirement.rawText || "").preferredProjects;
   if (preferred.length && !preferred.some(p=>samePreferredProject(detectProjectName(property),p))) return false;
   if (
@@ -7081,15 +7087,7 @@ function ClientRequirements({
                     onChange={(value) => updateDraft("type", value)}
                   />
                 </label>
-                <label>
-                  <span>Preferred location</span>
-                  <input
-                    value={draft.location}
-                    onChange={(event) =>
-                      updateDraft("location", event.target.value)
-                    }
-                  />
-                </label>
+                <PreferredLocations value={draft.location} onChange={v=>updateDraft("location",v)} options={properties.map(p=>p.location)}/>
                 <label>
                   <span>Size requirement</span>
                   <input
@@ -7686,7 +7684,7 @@ function MatchedListings({
               </div>
               <strong>{label}</strong>
             </div>
-            <img src={property.image} alt="" onClick={() => onOpen(property)} />
+            <PropertyCover property={property} onClick={() => onOpen(property)} />
             <div className="matched-info">
               <span>{property.type}</span>
               {property.sample && (
@@ -8042,7 +8040,7 @@ function UsersProfiles({
                   key={property.id}
                   onClick={() => onOpen(property)}
                 >
-                  <img src={property.image} alt="" />
+                  <PropertyCover property={property} />
                   <div>
                     <span>{property.transaction}</span>
                     <h3>{property.title}</h3>
@@ -10441,7 +10439,7 @@ function EditListingModal({
               ]}
               defaultCategory="AI suggestion"
               onCoverChange={onCoverChange}
-            /><ListingVideos listingId={property.id} editable/></>
+            /><ListingVideos listingId={property.id} editable onCoverChange={onCoverChange}/></>
           )}
           {error && (
             <p className="edit-record-error">
@@ -10488,12 +10486,14 @@ type RequirementEditState = RequirementDraft & {
 };
 
 function EditRequirementModal({
+  locationOptions,
   projectOptions,
   requirement,
   onClose,
   onSaved,
   onCoverChange,
 }: {
+  locationOptions: string[];
   projectOptions: string[];
   requirement: Requirement;
   onClose: () => void;
@@ -10698,13 +10698,7 @@ function EditRequirementModal({
                     onChange={(value) => update("type", value)}
                   />
                 </label>
-                <label>
-                  <span>Preferred location</span>
-                  <input
-                    value={values.location}
-                    onChange={(event) => update("location", event.target.value)}
-                  />
-                </label>
+                <PreferredLocations value={values.location} onChange={v=>update("location",v)} options={locationOptions}/>
                 <label>
                   <span>Size requirement</span>
                   <input
@@ -11392,7 +11386,7 @@ function DetailModal({
             <X size={19} />
           </button>
           <div className="detail-photo">
-            <img src={property.image} alt={property.title} />
+            <PropertyCover property={property} />
             <span
               className={`transaction ${property.transaction === "For Sale" ? "sale" : "lease"}`}
             >
@@ -11690,7 +11684,7 @@ function ProposalModal({
           {properties.length ? (
             properties.map((property, index) => (
               <div key={property.id}>
-                <img src={property.image} alt="" />
+                <PropertyCover property={property} />
                 <span>
                   <em>
                     {property.sample
@@ -12008,9 +12002,9 @@ export default function Home() {
   }
   function listingEdited(updated: Property) {
     setProperties((items) =>
-      items.map((item) => (item.id === updated.id ? updated : item)),
+      items.map((item) => (item.id === updated.id ? {...updated,videoUrl:updated.videoUrl || item.videoUrl} : item)),
     );
-    setDetail((item) => (item?.id === updated.id ? updated : item));
+    setDetail((item) => (item?.id === updated.id ? {...updated,videoUrl:updated.videoUrl || item.videoUrl} : item));
     setEditingProperty(null);
     notify("Listing changes saved");
   }
@@ -12024,9 +12018,9 @@ export default function Home() {
   }
   function listingCoverChanged(id: number, image: string) {
     setProperties((items) =>
-      items.map((item) => (item.id === id ? { ...item, image } : item)),
+      items.map((item) => (item.id === id ? { ...item, image, ...(!image ? {videoUrl:""} : {}) } : item)),
     );
-    setDetail((item) => (item?.id === id ? { ...item, image } : item));
+    setDetail((item) => (item?.id === id ? { ...item, image, ...(!image ? {videoUrl:""} : {}) } : item));
   }
   function requirementCoverChanged(id: number, image: string) {
     setRequirementsData((items) =>
@@ -12359,6 +12353,8 @@ export default function Home() {
         const form=new FormData();form.append("listingId",String(listingId));form.append("video",video.file!);
         const response=await fetch("/api/videos",{method:"POST",body:form,signal:AbortSignal.timeout(180_000)});
         if(!response.ok){const data=await response.json().catch(()=>({}));throw Error(data.error||"Upload failed");}
+        const data=await response.json();
+        setProperties(items=>items.map(p=>p.id===listingId?{...p,videoUrl:p.videoUrl||data.video.url}:p));
         videosUploaded++;
       }catch{videoFailures.push(video.name);}
     }
@@ -12649,6 +12645,7 @@ export default function Home() {
       )}
       {editingRequirement && (
         <EditRequirementModal
+          locationOptions={realProperties.filter(p=>!p.locked || p.owner===currentOwner).map(p=>p.location)}
           projectOptions={projectSuggestions(realProperties.filter(p=>!p.locked || p.owner===currentOwner))}
           requirement={editingRequirement}
           onClose={() => setEditingRequirement(null)}

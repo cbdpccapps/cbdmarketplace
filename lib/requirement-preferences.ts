@@ -31,3 +31,7 @@ export function bedroomRange(r:{bedrooms?:number|null;bedroomsMax?:number|null;u
 }
 export function bedroomRangeLabel(r:Parameters<typeof bedroomRange>[0]){const {min,max}=bedroomRange(r);return min===null?'Any bedrooms':min===max?(min===0?'Studio':`${min} BR`):`${min===0?'Studio':min}–${max} BR`;}
 export function matchesBedroomRange(count:number|null|undefined,r:Parameters<typeof bedroomRange>[0]){const {min,max}=bedroomRange(r);return min===null||count!=null&&count>=min&&count<=(max??min);}
+
+export const locationKey=(value:string)=>value.normalize('NFKC').toLowerCase().replace(/bonifacio global city/g,'bgc').replace(/\bqc\b/g,'quezon').replace(/\bcity\b/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+export function preferredLocations(value:string){return value.split(/\s*\|\s*|;|\s+or\s+/i).map(v=>v.trim()).filter(v=>v&&!/^(not provided|any location)$/i.test(v));}
+export function matchesPreferredLocation(listing:string,preferred:string){const choices=preferredLocations(preferred);const place=` ${locationKey(listing)} `;return !choices.length||choices.some(v=>{const key=locationKey(v);return key&&place.includes(` ${key} `);});}

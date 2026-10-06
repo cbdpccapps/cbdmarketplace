@@ -1,4 +1,4 @@
-import { and, desc, eq, or } from "drizzle-orm";
+import { and, desc, eq, or, sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import { listingPhotos, listings } from "@/db/schema";
 import { requireProfile } from "@/lib/auth";
@@ -22,7 +22,7 @@ function booleanValue(form: FormData, key: string, fallback = false) {
 }
 
 function toProperty(
-  row: typeof listings.$inferSelect & { photoId: number | null },
+  row: typeof listings.$inferSelect & { photoId: number | null; photoMime?: string | null; videoId?: number | null },
   viewerProfileId: number,
 ) {
   const isOwner = row.ownerId === viewerProfileId;
@@ -70,7 +70,8 @@ function toProperty(
     manager: row.listingManager || row.ownerName,
     status: row.listingStatus,
     sample: row.isSample,
-    image: row.photoId ? `/api/photos?id=${row.photoId}` : row.coverUrl,
+    image: row.photoId ? `${row.photoMime?.startsWith("video/")?"/api/videos":"/api/photos"}?id=${row.photoId}` : row.coverUrl,
+    videoUrl: row.videoId ? `/api/videos?id=${row.videoId}` : "",
     missing: row.missingCount || undefined,
     description: row.description,
     rawText: row.rawText,
@@ -97,7 +98,7 @@ export async function GET(request: Request) {
   try {
     const profile = await requireProfile(request);
     const rows = await getDb()
-      .select({ listing: listings, photoId: listingPhotos.id })
+      .select({ listing: listings, photoId: listingPhotos.id, photoMime:listingPhotos.mimeType, videoId:sql<number | null>`(select id from listing_photos v where v.listing_id = ${listings.id} and v.mime_type like 'video/%' order by v.is_cover desc, v.id asc limit 1)` })
       .from(listings)
       .leftJoin(
         listingPhotos,
@@ -110,7 +111,7 @@ export async function GET(request: Request) {
       .orderBy(desc(listings.createdAt), desc(listings.id));
     return Response.json({
       listings: rows.map((row) =>
-        toProperty({ ...row.listing, photoId: row.photoId }, profile.id),
+        toProperty({ ...row.listing, photoId: row.photoId, photoMime:row.photoMime, videoId:row.videoId }, profile.id),
       ),
     });
   } catch (error) {
@@ -393,7 +394,7 @@ export async function PATCH(request: Request) {
         .where(and(eq(listings.id, id), eq(listings.ownerId, profile.id)))
         .returning();
       const [photo] = await db
-        .select({ id: listingPhotos.id })
+        .select({ id: listingPhotos.id, mimeType:listingPhotos.mimeType })
         .from(listingPhotos)
         .where(
           and(eq(listingPhotos.listingId, id), eq(listingPhotos.isCover, true)),
@@ -401,7 +402,7 @@ export async function PATCH(request: Request) {
         .limit(1);
       return Response.json({
         listing: toProperty(
-          { ...listing, photoId: photo?.id ?? null },
+          { ...listing, photoId: photo?.id ?? null,photoMime:photo?.mimeType },
           profile.id,
         ),
       });

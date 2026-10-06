@@ -12,6 +12,10 @@ test('video API persists uploads, streams ranges, enforces privacy and ownership
  const list=await (await call('/api/videos?listingId=900001')).json();assert.equal(list.videos.length,1);const photos=await(await call('/api/photos?listingId=900001')).json();assert.equal(photos.photos.length,0);
  const ranged=await call(video.url,'','GET',null,{range:'bytes=4-7'});assert.equal(ranged.status,206);assert.equal(ranged.headers.get('content-range'),'bytes 4-7/12');assert.equal(await ranged.text(),'ftyp');assert.equal((await call(video.url,'','GET',null,{range:'bytes=20-'})).status,416);
  const cover=await call('/api/photos','owner','PATCH',JSON.stringify({id:video.id,isCover:true}),{'content-type':'application/json'});assert.equal(cover.status,400);
+ let listing=(await (await call('/api/listings')).json()).listings.find(p=>p.id===900001);assert.equal(listing.videoUrl,video.url);
+ assert.equal((await call('/api/videos','other','PATCH',JSON.stringify({id:video.id}),{'content-type':'application/json'})).status,403);
+ assert.equal((await call('/api/videos','owner','PATCH',JSON.stringify({id:video.id}),{'content-type':'application/json'})).status,200);
+ listing=(await (await call('/api/listings')).json()).listings.find(p=>p.id===900001);assert.equal(listing.image,video.url);
  db.exec('update listings set is_locked=1 where id=900001');assert.equal((await call(video.url,'')).status,403);assert.equal((await call('/api/videos?listingId=900001','other')).status,404);assert.equal((await call(video.url)).status,200);
  const del=()=>JSON.stringify({id:video.id});assert.equal((await call('/api/videos','other','DELETE',del(),{'content-type':'application/json'})).status,403);assert.equal((await call('/api/videos','owner','DELETE',del(),{'content-type':'application/json'})).status,200);assert.equal(objects.size,0);assert.equal((await call(video.url)).status,404);db.close();
 });
