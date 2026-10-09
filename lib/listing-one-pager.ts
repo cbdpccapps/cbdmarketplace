@@ -1,3 +1,4 @@
+import {listingTransactionLabel} from './listing-transactions';
 import {formatPropertyPrice} from './property-price';
 import {detectProjectName} from './property-project';
 import {listingLink} from './listing-links';
@@ -25,7 +26,7 @@ export function onePagerProject(p:OnePagerProperty){
 
 // Only allow property facts into the shareable PDF, never export entire raw/private records.
 export function onePagerFacts(p:OnePagerProperty){
- const raw=[p.rawText,p.description].filter(Boolean).join('\n').normalize('NFKC');
+ const raw=[p.rawText,p.description].filter(Boolean).join('\n').normalize('NFKC').replace(/\*\*|__/g,'');
  const labelled=(names:string)=>raw.match(new RegExp(`(?:^|[\\n\\r])[^\\p{L}\\p{N}]{0,5}(?:${names})\\s*[:=]\\s*([^\\n\\r]+)`,'iu'))?.[1]?.trim()||'';
  const numeric=(names:string)=>labelled(names).match(/\d[\d,]*(?:\.\d+)?/)?.[0]||'';
  const text=(value:unknown,names:string)=>{
@@ -34,7 +35,21 @@ export function onePagerFacts(p:OnePagerProperty){
  };
  const facts:[string,string][]=[];
  const add=(label:string,v:unknown)=>{if(present(v))facts.push([label,clean(v)]);};
- const land=numeric('lot area|land area|LA'),floor=numeric('floor area|FA');
+ const section=(names:string)=>{
+  const lines=raw.split(/[\n\r]/);const collected:string[]=[];let active=false;
+  for(const original of lines){
+   const line=original.replace(/^[^\p{L}\p{N}]+/u,'').trim();
+   if(new RegExp(`^(?:${names})\\s*:?$`,'i').test(line)){active=true;continue;}
+   if(!active)continue;
+   if(!line){if(collected.length)break;continue;}
+   if(/^[^:]{2,45}:|^(?:for sale|for lease|price|selling price|rental rate|contact|owner|commission|private|internal|location|payment terms|amenities|features|property details|original raw)/i.test(line))break;
+   if(privateDetail.test(line))break;
+   if(line.length<160)collected.push(clean(line));
+   if(collected.length===4)break;
+  }
+  return [...new Set(collected)].join('; ');
+ };
+ const land=numeric('lot area|lot size|land area|LA'),floor=numeric('floor area|unit size|unit area|FA');
  add('Property type',p.type||p.category);
  add('Project',text(onePagerProject(p),'project name|building name|development'));
  add('Location',text(p.location,'location|address|city'));
@@ -43,7 +58,7 @@ export function onePagerFacts(p:OnePagerProperty){
  const kind=`${p.category} ${p.type}`;
  const residential=/condo|residential|penthouse|townhouse|house and lot|apartment/i.test(kind)&&! /warehouse|lot only|vacant lot/i.test(kind);
  if(residential){
-  const beds=p.beds&&p.beds>0?String(p.beds):numeric('bedrooms?|beds?|BR');
+  const beds=p.beds&&p.beds>0?String(p.beds):numeric('bedrooms?|beds?|BR')||raw.match(/(?:^|\n)[^\p{L}\p{N}]*([0-9]+)\s*(?:bedrooms?|BR)\b/iu)?.[1];
   add('Bedrooms',beds||(/\bstudio\b/i.test(p.title)?'Studio':''));
   add('Bathrooms',p.baths&&p.baths>0?p.baths:numeric('bathrooms?|toilet(?: and| &)? bath|T&B'));
  }
@@ -63,9 +78,14 @@ export function onePagerFacts(p:OnePagerProperty){
  add('Facing / view',text('', 'facing|orientation|view|views'));
  add('Balcony',text('', 'balcony|balconies'));
  add('Maid / utility',text('', 'maid.?s? room|utility room|service area'));
- add('Features',text('', 'features|unit features|property features|inclusions'));
- add('Amenities',text('', 'amenities|building amenities'));
+ add('Features',text('', 'features|unit features|property features')||section('features|unit features|property features|features and amenities'));
+ add('Inclusions',text('', 'inclusions|included|appliances')||section('inclusions|appliances'));
+ add('Amenities',text('', 'amenities|building amenities')||section('amenities|building amenities'));
  add('Lease term',text('', 'lease term|minimum lease|minimum lease term'));
+ add('Payment terms',text('', 'payment terms|rental terms|lease terms')||section('payment terms|rental terms|lease terms'));
+ add('Advance / deposit',text('', 'advance and deposit|advance|deposit|security deposit'));
+ add('Association dues',text('', 'association dues|monthly dues|dues'));
+ add('Occupancy',text('', 'occupancy|occupancy status|tenancy status'));
  add('Pet policy',text('', 'pets|pet policy'));
  add('Title / tenure',text('', 'title status|title type|ownership type|tenure'));
  add('Availability',text(p.availability,'availability|available from|turnover'));
@@ -133,7 +153,7 @@ export async function createListingOnePager(p:OnePagerProperty){
   const iw=image.naturalWidth*scale,ih=image.naturalHeight*scale;ctx.drawImage(image,x+(w-iw)/2,y+(h-ih)/2,iw,ih);
  }
  imageIn(logo,32,24,190,62,'white');
- fit(p.transaction,540,55,200,17,1,navy,true);fit(p.status||'Active',540,80,200,13,1,'#626b78');
+ fit(listingTransactionLabel(p),460,55,280,17,1,navy,true);fit(p.status||'Active',540,80,200,13,1,'#626b78');
  const project=onePagerProject(p);fit(project||p.title,32,125,706,29,project?1:2,navy,true);
  const location=onePagerFacts(p).find(([label])=>label==='Location')?.[1]||'Location: please ask the property manager';
  fit(location,32,202,706,18,2,'#596272');
@@ -148,7 +168,8 @@ export async function createListingOnePager(p:OnePagerProperty){
  fit(present(p.availability)?`Availability: ${p.availability}`:'Availability: please confirm with property manager',48,785,680,14,1,'#596272');
  fit('PROPERTY DETAILS',804,49,430,25,1,'white',true);
  rect(804,67,428,2,gray);
- const facts=onePagerFacts(p);const visible=facts.slice(0,12);let y=91;
+ // Project and location already appear in the heading; use the row budget for other facts.
+ const facts=onePagerFacts(p).filter(([label])=>label!=='Project'&&label!=='Location');const visible=facts.slice(0,12);let y=91;
  // Center larger text in responsive rows, while keeping every PDF on one page.
  const rowHeight=Math.min(76,Math.floor(648/Math.max(visible.length,1))-5);
  for(const [label,value] of visible){rect(804,y,428,rowHeight,'#ffffff');fit(label,817,y+rowHeight/2+5,143,15,2,'#596272',true,true);fit(value,975,y+rowHeight/2+7,244,20,2,ink,true,true);y+=rowHeight+5;}

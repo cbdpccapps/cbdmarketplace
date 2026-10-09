@@ -1,6 +1,7 @@
 "use client";
 import {PreferredLocations} from "./preferred-locations";
 import {PropertyCover} from "./property-cover";
+import {listingTransactionLabel, matchesListingTransaction} from "../lib/listing-transactions";
 import {OnePagerButton} from "./one-pager-button";
 import {isLeasedListing} from "../lib/listing-availability";
 import {compressVideo} from "../lib/compress-video";
@@ -2197,7 +2198,7 @@ function WorkspaceHome({
     properties.filter((property) => {
       return (
         matchesListingScope(property, listingScope, currentOwner) &&
-        (transaction === "All" || property.transaction === transaction) &&
+        matchesListingTransaction(property, transaction) &&
         (category === "All categories" || property.category === category) &&
         (location === "All locations" ||
           marketLocation(property.location) === location) &&
@@ -2279,7 +2280,7 @@ function WorkspaceHome({
                   <span
                     className={`transaction ${property.transaction === "For Sale" ? "sale" : "lease"}`}
                   >
-                    {property.transaction}
+                    {listingTransactionLabel(property)}
                   </span>
                   {isRecentUpload(property) && <em>Recent upload</em>}
                 </button>
@@ -2367,7 +2368,7 @@ function WorkspaceHome({
                   <span
                     className={`transaction ${property.transaction === "For Sale" ? "sale" : "lease"}`}
                   >
-                    {property.transaction}
+                    {listingTransactionLabel(property)}
                   </span>
                   {isRecentUpload(property) && <em>Recent upload</em>}
                 </button>
@@ -4410,7 +4411,7 @@ function PropertyCard({
         <span
           className={`transaction ${property.transaction === "For Sale" ? "sale" : "lease"}`}
         >
-          {property.transaction}
+          {listingTransactionLabel(property)}
         </span>
         {property.featured && (
           <span className="featured">
@@ -4676,7 +4677,7 @@ function Marketplace({
       if (property.locked && property.owner !== currentOwner) return false;
       return (
         matchesListingScope(property, listingScope, currentOwner) &&
-        (transaction === "All" || property.transaction === transaction) &&
+        matchesListingTransaction(property, transaction) &&
         (category === "All categories" || property.category === category) &&
         (location === "All locations" ||
           property.location.includes(location)) &&
@@ -6208,7 +6209,7 @@ function propertyRequirementMatch(
   add(
     transactionMatch
       ? property.transaction
-      : `Needs ${requirement.transaction}; listing is ${property.transaction}`,
+      : `Needs ${requirement.transaction}; listing is ${listingTransactionLabel(property)}`,
     transactionMatch ? 8 : 0,
     8,
     transactionMatch ? "match" : "miss",
@@ -8056,7 +8057,7 @@ function UsersProfiles({
                 >
                   <PropertyCover property={property} />
                   <div>
-                    <span>{property.transaction}</span>
+                    <span>{listingTransactionLabel(property)}</span>
                     <h3>{property.title}</h3>
                     <p>
                       <MapPin size={13} />
@@ -9482,7 +9483,7 @@ function formatPropertyDetails(property: Property) {
   ].filter(Boolean);
   const allFeatures = Array.from(new Set([...standardFeatures, ...features]));
   const transactionTitle =
-    property.transaction === "For Sale" ? "FOR SALE" : "FOR LEASE";
+    listingTransactionLabel(property).toUpperCase();
   const lines = [
     unicodeBold(`${transactionTitle} | ${strippedTitle}`.toUpperCase()),
     `🔹 ${unicodeBold("Building")}: ${building || "Not provided"}`,
@@ -11404,7 +11405,7 @@ function DetailModal({
             <span
               className={`transaction ${property.transaction === "For Sale" ? "sale" : "lease"}`}
             >
-              {property.transaction}
+              {listingTransactionLabel(property)}
             </span>
             {property.sample && (
               <span className="sample-badge">
