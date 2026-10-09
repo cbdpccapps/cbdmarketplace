@@ -1,4 +1,5 @@
 "use client";
+import {propertyPostTemplate, templateExtractionText} from "../lib/property-post-template";
 import {PreferredLocations} from "./preferred-locations";
 import {PropertyCover} from "./property-cover";
 import {listingTransactionLabel, matchesListingTransaction} from "../lib/listing-transactions";
@@ -1009,6 +1010,7 @@ const navItems: {
 ];
 
 type PropertyDraft = {
+  approvedTemplate?: string;
   projectName: string;
   title: string;
   transaction: "For Lease" | "For Sale";
@@ -3059,6 +3061,14 @@ function AddProperty({
   currentOwner: string;
 }) {
   const [raw, setRaw] = useState("");
+  const [templateEdit, setTemplateEdit] = useState<{source:string;text:string}|null>(null);
+  const generatedTemplate = useMemo(()=>raw.trim()?propertyPostTemplate(organizeProperty(raw),listingTransactionLabel({rawText:raw})):"",[raw]);
+  const templateText = templateEdit?.source===raw ? templateEdit.text : generatedTemplate;
+  function useTemplate(){
+    const extracted=organizeProperty(templateExtractionText(templateText));
+    setDraft({...extracted,approvedTemplate:templateText,description:templateText});
+    setStep(2);
+  }
   const [step, setStep] = useState<1 | 2>(1);
   const [processing, setProcessing] = useState(false);
   const [photos, setPhotos] = useState<UploadPhoto[]>([]);
@@ -3528,6 +3538,12 @@ function AddProperty({
             />
           </section>
 
+          {raw.trim() && <section className="panel template-preview" style={{gridColumn:"1 / -1"}}>
+            <div className="panel-head"><div><h2>Default template preview</h2><p>Review or edit your post, then use it to populate extracted information. Your original raw details and attached media are preserved.</p></div></div>
+            <label><span>Generated property post</span><textarea aria-label="Generated property post" value={templateText} onChange={event=>setTemplateEdit({source:raw,text:event.target.value})} style={{width:"100%",minHeight:420,lineHeight:1.7,padding:18,whiteSpace:"pre-wrap"}} /></label>
+            <div className="preview-actions"><button type="button" className="btn secondary" onClick={()=>setTemplateEdit(null)}>Reset from raw details</button><button type="button" className="btn primary" disabled={!templateText.trim()||mediaBusy} onClick={useTemplate}>Use in extracted information <ArrowRight size={16}/></button></div>
+          </section>}
+
           <aside className="ai-explainer">
             <div className="spark-orb">
               <Sparkles size={20} />
@@ -3895,6 +3911,7 @@ function ReviewScreen({
             <Sparkles size={13} /> Organized
           </span>
         </div>
+        {draft.approvedTemplate && <label style={{display:"block",padding:"0 20px 20px"}}><strong>Approved property post</strong><textarea aria-label="Approved property post" value={draft.approvedTemplate} onChange={event=>setDraft({...draft,approvedTemplate:event.target.value,description:event.target.value})} style={{width:"100%",minHeight:260,lineHeight:1.6,marginTop:10,padding:14}}/><small>This post will be saved as the listing description. If you change extracted fields below, update this post to match.</small></label>}
         <div className="fields-grid">
           {reviewFields.map((field) => {
             const value = draft[field.key];
@@ -4037,7 +4054,7 @@ function ReviewScreen({
               <MapPin size={14} /> {draft.location}
             </p>
             <h3>Introduction</h3>
-            <p>{draft.description}</p>
+            <p style={{whiteSpace:"pre-wrap"}}>{draft.approvedTemplate || draft.description}</p>
             <h3>Property Details</h3>
             <ul>
               <li>Transaction: {draft.transaction}</li>
@@ -12190,7 +12207,7 @@ export default function Home() {
       foodUseAllowed:
         draft.foodUseAllowed === "Not provided" ? "" : draft.foodUseAllowed,
       availability: draft.availability,
-      description: buildProfessionalPropertyDescription(draft),
+      description: draft.approvedTemplate || buildProfessionalPropertyDescription(draft),
       rawText: raw,
       privateNotes: sensitive.internalNotes,
       ownerContact: sensitive.ownerContact,
