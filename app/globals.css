@@ -1521,3 +1521,10 @@ html, body, .app-shell, .content { background: #fff; }
 .one-pager-action{display:inline-flex;position:relative;align-items:center;max-width:100%}
 .one-pager-compact{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
 .one-pager-error{position:absolute;bottom:calc(100% + 8px);right:0;width:260px;padding:10px 12px;background:#fff;border:1px solid #e6b4b4;border-radius:8px;box-shadow:0 5px 18px #101c3426;color:#8d2626;font-size:13px;line-height:1.4;z-index:12}
+
+.pdf-drop-zone { border:2px dashed #b7bed5; border-radius:14px; padding:24px; display:flex; flex-direction:column; align-items:center; gap:10px; background:#f8f9fd; transition:background .15s,border-color .15s; }
+.pdf-drop-zone.dragging { background:#e9edff; border-color:#292e72; }
+.pdf-drop-zone[aria-busy="true"] { opacity:.65; }
+.pdf-extra-details { display:flex; flex-direction:column; gap:8px; margin-top:16px; }
+.pdf-extra-details span { color:#68738a; font-size:12px; }
+.pdf-extra-details textarea { width:100%; min-height:110px; padding:12px; border:1px solid #cdd3e4; border-radius:10px; resize:vertical; }

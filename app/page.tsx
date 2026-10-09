@@ -3063,10 +3063,15 @@ function AddProperty({
 }) {
   const [raw, setRaw] = useState("");
   const [pdfBusy,setPdfBusy]=useState(false);
+  const [pdfDragging,setPdfDragging]=useState(false);
+  const [extraDetails,setExtraDetails]=useState("");
+  const combinedRaw=[raw.trim(),extraDetails.trim()].filter(Boolean).join("\n\n");
   const [pdfStatus,setPdfStatus]=useState("");
   const pdfRef=useRef<HTMLInputElement>(null);
   async function importPdf(file:File|undefined){
-    if(!file)return;setPdfBusy(true);setPdfStatus("Opening PDF…");
+    if(!file||pdfBusy||mediaBusy)return;
+    if(file.type!=="application/pdf"&&!/\.pdf$/i.test(file.name)){setPdfStatus("Please choose a PDF file.");return;}
+    setPdfBusy(true);setPdfStatus("Opening PDF…");
     try{const {importPropertyPdf}=await import("../lib/import-property-pdf");const result=await importPropertyPdf(file,setPdfStatus);
       if(result.raw)setRaw(current=>current.trim()?current+"\n\n"+result.raw:result.raw);
       if(result.files.length)await addFiles(result.files);
@@ -3075,8 +3080,8 @@ function AddProperty({
   }
 
   const [templateEdit, setTemplateEdit] = useState<{source:string;text:string}|null>(null);
-  const generatedTemplate = useMemo(()=>raw.trim()?propertyPostTemplate(organizeProperty(raw),listingTransactionLabel({rawText:raw}),raw):"",[raw]);
-  const templateText = templateEdit?.source===raw ? templateEdit.text : generatedTemplate;
+  const generatedTemplate = useMemo(()=>combinedRaw?propertyPostTemplate(organizeProperty(combinedRaw),listingTransactionLabel({rawText:combinedRaw}),combinedRaw):"",[combinedRaw]);
+  const templateText = templateEdit?.source===combinedRaw ? templateEdit.text : generatedTemplate;
   function useTemplate(){
     const extracted=organizeProperty(templateExtractionText(templateText));
     setDraft({...extracted,approvedTemplate:templateText,description:templateText});
@@ -3112,7 +3117,7 @@ function AddProperty({
 
   function analyze() {
     setProcessing(true);
-    setDraft(organizeProperty(raw));
+    setDraft(organizeProperty(combinedRaw));
     setProcessing(false);
     setStep(2);
   }
@@ -3272,10 +3277,17 @@ function AddProperty({
             <span>Both methods continue to the same editable review.</span>
           </div>
           <div className="pdf-import" style={{padding:"12px 0"}}>
+            <div className={`pdf-drop-zone ${pdfDragging?"dragging":""}`} role="region" aria-label="Drop property PDF" aria-busy={pdfBusy}
+              onDragOver={event=>{event.preventDefault();event.stopPropagation();if(!pdfBusy&&!mediaBusy){event.dataTransfer.dropEffect="copy";setPdfDragging(true);}}}
+              onDragLeave={event=>{if(!event.currentTarget.contains(event.relatedTarget as Node))setPdfDragging(false);}}
+              onDrop={event=>{event.preventDefault();event.stopPropagation();setPdfDragging(false);if(pdfBusy||mediaBusy)return;const files=Array.from(event.dataTransfer.files);if(files.length!==1){setPdfStatus("Drop one PDF at a time. You can import another after it finishes.");return;}importPdf(files[0]);}}>
+            <strong>{pdfBusy?"Importing your PDF…":"Drag and drop a property PDF here"}</strong><span>or choose a file below</span>
             <button type="button" className="btn secondary" disabled={pdfBusy||mediaBusy} onClick={()=>pdfRef.current?.click()}>{pdfBusy?"Importing PDF…":"Import property PDF"}</button>
             <input ref={pdfRef} type="file" accept="application/pdf,.pdf" hidden onChange={event=>{importPdf(event.target.files?.[0]);event.target.value="";}}/>
+            </div>
             <p style={{marginTop:8}}>Extract text into the template preview and attach embedded photos. Up to 50 MB / 50 pages. Scanned PDFs may require pasted text.</p>
             {pdfStatus&&<p role="status" aria-live="polite">{pdfStatus}</p>}
+            <label className="pdf-extra-details"><strong>Additional details (optional)</strong><span>Paste missing rates, CUSA, terms, availability, or corrections. These are combined with the PDF text in the template preview. Review conflicting values before approving.</span><textarea aria-label="Additional details" value={extraDetails} onChange={event=>setExtraDetails(event.target.value)} placeholder="Rental Rate: ₱1,300/sqm/month + VAT\nCUSA: ₱189/sqm/month + VAT" rows={4}/></label>
           </div>
           <div className="source-tabs">
             <button
@@ -3557,9 +3569,9 @@ function AddProperty({
             />
           </section>
 
-          {raw.trim() && <section className="panel template-preview" style={{gridColumn:"1 / -1"}}>
+          {combinedRaw && <section className="panel template-preview" style={{gridColumn:"1 / -1"}}>
             <div className="panel-head"><div><h2>Default template preview</h2><p>Review or edit your post, then use it to populate extracted information. Your original raw details and attached media are preserved.</p></div></div>
-            <label><span>Generated property post</span><textarea aria-label="Generated property post" value={templateText} onChange={event=>setTemplateEdit({source:raw,text:event.target.value})} style={{width:"100%",minHeight:420,lineHeight:1.7,padding:18,whiteSpace:"pre-wrap"}} /></label>
+            <label><span>Generated property post</span><textarea aria-label="Generated property post" value={templateText} onChange={event=>setTemplateEdit({source:combinedRaw,text:event.target.value})} style={{width:"100%",minHeight:420,lineHeight:1.7,padding:18,whiteSpace:"pre-wrap"}} /></label>
             <div className="preview-actions"><button type="button" className="btn secondary" onClick={()=>setTemplateEdit(null)}>Reset from raw details</button><button type="button" className="btn primary" disabled={!templateText.trim()||mediaBusy||pdfBusy} onClick={useTemplate}>Use in extracted information <ArrowRight size={16}/></button></div>
           </section>}
 
@@ -3596,7 +3608,7 @@ function AddProperty({
             <button
               className="btn primary large"
               onClick={analyze}
-              disabled={!raw.trim() || processing || mediaBusy || pdfBusy}
+              disabled={!combinedRaw || processing || mediaBusy || pdfBusy}
             >
               {processing ? (
                 <>
@@ -3626,7 +3638,7 @@ function AddProperty({
             setSensitive={setSensitive}
             onSave={() =>
               onSave(
-                raw,
+                combinedRaw,
                 photos,
                 coverId,
                 management,
