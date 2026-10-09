@@ -15,20 +15,29 @@ export type OnePagerProperty = {
 };
 const clean=(v:unknown)=>String(v??'').normalize('NFKC').replace(/[\u0000-\u001f]/g,' ').replace(/\s+/g,' ').trim();
 const present=(v:unknown)=>!!clean(v)&&! /^(?:not provided|n\/a|none|unknown|—|-)$/i.test(clean(v));
+const privateDetail=/commission|owner|contact|viber|whatsapp|https?:|@|\+?63\s*9\d|\b09[\d\s-]{9,}\b/i;
+export function onePagerProject(p:OnePagerProperty){
+ const name=detectProjectName(p);
+ if(!/^(?:suite|suites|unit|residence|tower)$/i.test(name))return name;
+ // A unit descriptor such as "2BR Suite" is not a building name.
+ return p.title.normalize('NFKC').split(/[|–—,]/).map(clean).find(part=>/\b(?:tower|residences|baysuites|village)\b/i.test(part)&&! /for sale|for lease|\b\d+\s*br\b/i.test(part))||'';
+}
 
 // Only allow property facts into the shareable PDF, never export entire raw/private records.
 export function onePagerFacts(p:OnePagerProperty){
- const raw=(p.rawText||'').normalize('NFKC');
+ const raw=[p.rawText,p.description].filter(Boolean).join('\n').normalize('NFKC');
  const labelled=(names:string)=>raw.match(new RegExp(`(?:^|[\\n\\r])[^\\p{L}\\p{N}]{0,5}(?:${names})\\s*[:=]\\s*([^\\n\\r]+)`,'iu'))?.[1]?.trim()||'';
  const numeric=(names:string)=>labelled(names).match(/\d[\d,]*(?:\.\d+)?/)?.[0]||'';
  const text=(value:unknown,names:string)=>{
   const v=present(value)?clean(value):clean(labelled(names));
-  return /commission|owner|contact|viber|whatsapp|https?:|@|\+?63\s*9\d|\b09\d{9}\b/i.test(v)?'':v;
+  return privateDetail.test(v)?'':v;
  };
  const facts:[string,string][]=[];
  const add=(label:string,v:unknown)=>{if(present(v))facts.push([label,clean(v)]);};
  const land=numeric('lot area|land area|LA'),floor=numeric('floor area|FA');
  add('Property type',p.type||p.category);
+ add('Project',text(onePagerProject(p),'project name|building name|development'));
+ add('Location',text(p.location,'location|address|city'));
  if(land)add('Land area',`${land} sqm`);if(floor)add('Floor area',`${floor} sqm`);
  if(!land&&!floor&&p.area>0)add('Listed area',`${p.area.toLocaleString('en-US')} sqm`);
  const kind=`${p.category} ${p.type}`;
@@ -40,7 +49,7 @@ export function onePagerFacts(p:OnePagerProperty){
  }
  if(p.parking>0)add('Parking',`${p.parking} slot${p.parking===1?'':'s'}`);
  else {const parking=numeric('parking(?: slots?| spaces?)?');if(parking)add('Parking',`${parking} slot(s)`);}
- if(!/lot only|vacant lot|agricultural|island/i.test(kind))add('Condition',text(p.furnishing,'furnishing|condition'));
+ if(!/lot only|vacant lot|agricultural|island/i.test(kind))add('Condition',text(p.furnishing,'furnishing|furnished|condition|unit condition'));
  add('Floor level',text(p.floorLevel,'floor level|floor'));
  if(/warehouse/i.test(kind)){
   add('Clear height',p.ceilingHeight?`${p.ceilingHeight} m`:numeric('ceiling height|clear height')?`${numeric('ceiling height|clear height')} m`:'');
@@ -51,6 +60,15 @@ export function onePagerFacts(p:OnePagerProperty){
  add('Backup power',text(p.backupPower,'backup power'));add('Operating hours',text(p.operatingHours,'operating hours'));
  if(p.floodFree!=null)add('Flood-free',p.floodFree?'Yes':'No');
  if(p.foodUseAllowed!=null)add('Food use allowed',p.foodUseAllowed?'Yes':'No');
+ add('Facing / view',text('', 'facing|orientation|view|views'));
+ add('Balcony',text('', 'balcony|balconies'));
+ add('Maid / utility',text('', 'maid.?s? room|utility room|service area'));
+ add('Features',text('', 'features|unit features|property features|inclusions'));
+ add('Amenities',text('', 'amenities|building amenities'));
+ add('Lease term',text('', 'lease term|minimum lease|minimum lease term'));
+ add('Pet policy',text('', 'pets|pet policy'));
+ add('Title / tenure',text('', 'title status|title type|ownership type|tenure'));
+ add('Availability',text(p.availability,'availability|available from|turnover'));
  return facts;
 }
 
@@ -102,12 +120,13 @@ export async function createListingOnePager(p:OnePagerProperty){
  const navy='#20245d',gray='#c7cbd2',paper='#f0f2f5',ink='#20283c';
  ctx.fillStyle='white';ctx.fillRect(0,0,W,H);ctx.fillStyle=navy;ctx.fillRect(775,0,W-775,H);
  const rect=(x:number,y:number,w:number,h:number,fill:string)=>{ctx.fillStyle=fill;ctx.fillRect(x,y,w,h);};
- function fit(text:string,x:number,y:number,width:number,size:number,maxLines=1,color=ink,bold=false){
+ function fit(text:string,x:number,y:number,width:number,size:number,maxLines=1,color=ink,bold=false,centered=false){
   text=clean(text);ctx.fillStyle=color;ctx.font=`${bold?'700':'400'} ${size}px Arial`;
   const words=text.split(' '),lines:string[]=[];let current='';
   for(const word of words){const trial=current?`${current} ${word}`:word;if(ctx.measureText(trial).width>width&&current){lines.push(current);current=word;}else current=trial;}if(current)lines.push(current);
   const shown=lines.slice(0,maxLines);if(lines.length>maxLines){let last=shown[maxLines-1]||'';while(last&&ctx.measureText(last+'…').width>width)last=last.slice(0,-1);shown[maxLines-1]=last+'…';}
-  shown.forEach((line,i)=>{if(ctx.measureText(line).width>width){while(line&&ctx.measureText(line+'…').width>width)line=line.slice(0,-1);line+='…';}ctx.fillText(line,x,y+i*size*1.3);});return shown.length*size*1.3;
+  const baseline=centered?y-(shown.length-1)*size*0.65:y;
+  shown.forEach((line,i)=>{if(ctx.measureText(line).width>width){while(line&&ctx.measureText(line+'…').width>width)line=line.slice(0,-1);line+='…';}ctx.fillText(line,x,baseline+i*size*1.3);});return shown.length*size*1.3;
  }
  function imageIn(image:HTMLImageElement,x:number,y:number,w:number,h:number,background='#edf0f4'){
   rect(x,y,w,h,background);const scale=Math.min(w/image.naturalWidth,h/image.naturalHeight);
@@ -115,8 +134,9 @@ export async function createListingOnePager(p:OnePagerProperty){
  }
  imageIn(logo,32,24,190,62,'white');
  fit(p.transaction,540,55,200,17,1,navy,true);fit(p.status||'Active',540,80,200,13,1,'#626b78');
- const project=detectProjectName(p);fit(project||p.title,32,125,706,29,project?1:2,navy,true);
- fit(p.location,32,202,706,18,2,'#596272');
+ const project=onePagerProject(p);fit(project||p.title,32,125,706,29,project?1:2,navy,true);
+ const location=onePagerFacts(p).find(([label])=>label==='Location')?.[1]||'Location: please ask the property manager';
+ fit(location,32,202,706,18,2,'#596272');
  if(project)fit(p.title,32,172,706,15,1,'#596272');
  const count=loaded.length,cols=count===1?1:2,rows=count>2?2:1;
  const grid={x:32,y:248,w:711,h:368},gap=12,tileW=(grid.w-gap*(cols-1))/cols,tileH=(grid.h-gap*(rows-1))/rows;
@@ -129,8 +149,9 @@ export async function createListingOnePager(p:OnePagerProperty){
  fit('PROPERTY DETAILS',804,49,430,25,1,'white',true);
  rect(804,67,428,2,gray);
  const facts=onePagerFacts(p);const visible=facts.slice(0,12);let y=91;
- // Facts use a fixed row budget so dense records never spill onto another page.
- for(const [label,value] of visible){rect(804,y,428,49,'#ffffff');fit(label,817,y+18,158,11,1,'#687386',true);fit(value,979,y+19,239,14,2,ink,true);y+=54;}
+ // Center larger text in responsive rows, while keeping every PDF on one page.
+ const rowHeight=Math.min(76,Math.floor(648/Math.max(visible.length,1))-5);
+ for(const [label,value] of visible){rect(804,y,428,rowHeight,'#ffffff');fit(label,817,y+rowHeight/2+5,143,15,2,'#596272',true,true);fit(value,975,y+rowHeight/2+7,244,20,2,ink,true,true);y+=rowHeight+5;}
  if(!visible.length){rect(804,y,428,88,'white');fit('Please ask the property manager for specifications.',820,y+29,393,17,2);}
  const manager=present(p.manager)?p.manager:p.owner;
  fit(manager?`Listing manager: ${manager}`:'Contact CBD Property Consultancy',804,773,425,15,2,'white',true);
