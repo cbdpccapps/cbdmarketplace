@@ -1517,3 +1517,7 @@ html, body, .app-shell, .content { background: #fff; }
 .media-paste-target {margin:14px 0;padding:16px;border:2px dashed #bdc5de;border-radius:10px;background:#f6f8fd;outline-offset:3px;cursor:text;}
 .media-paste-target:focus {outline:3px solid #6764bb;border-color:#6764bb;}
 .media-paste-target p {font-size:14px;line-height:1.5;color:#59647c;margin:8px 0 12px;}
+/* Per-listing one-page brochure download. */
+.one-pager-action{display:inline-flex;position:relative;align-items:center;max-width:100%}
+.one-pager-compact{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.one-pager-error{position:absolute;bottom:calc(100% + 8px);right:0;width:260px;padding:10px 12px;background:#fff;border:1px solid #e6b4b4;border-radius:8px;box-shadow:0 5px 18px #101c3426;color:#8d2626;font-size:13px;line-height:1.4;z-index:12}

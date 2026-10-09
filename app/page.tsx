@@ -1,6 +1,8 @@
 "use client";
 import {PreferredLocations} from "./preferred-locations";
 import {PropertyCover} from "./property-cover";
+import {OnePagerButton} from "./one-pager-button";
+import {isLeasedListing} from "../lib/listing-availability";
 import {compressVideo} from "../lib/compress-video";
 import {MAX_VIDEO_BYTES,VIDEO_TYPES,normalizePastedMedia} from "../lib/listing-video";
 import {ListingVideos} from "./listing-videos";
@@ -4585,6 +4587,7 @@ function PropertyCard({
               <Copy size={15} />
             </button>
             <CopyListingLink property={property} />
+            <OnePagerButton property={property} compact />
             {canLock && !property.sample && onDelete && (
               <button
                 className="delete-record"
@@ -6744,6 +6747,7 @@ function isEligibleRequirementProperty(
   property: Property,
   requirement: Requirement,
 ) {
+  if (isLeasedListing(property)) return false;
   if(requirement.location?.includes(" | ") && !matchesPreferredLocation(property.location,requirement.location))return false;
   const preferred = requirement.preferredProjects ?? extractRequirementPreferences(requirement.rawText || "").preferredProjects;
   if (preferred.length && !preferred.some(p=>samePreferredProject(detectProjectName(property),p))) return false;
@@ -7535,7 +7539,7 @@ function MatchedListings({
       ? `${requirement.minArea ?? "—"}–${requirement.maxArea ?? "—"} sqm`
       : "Not provided";
   const proposalProperties = selected.length
-    ? properties.filter((property) => selected.includes(property.id))
+    ? properties.filter((property) => selected.includes(property.id) && !isLeasedListing(property))
     : matches.slice(0, 3).map((match) => match.property);
 
   function toggle(id: number) {
@@ -7745,7 +7749,8 @@ function MatchedListings({
                 <Copy size={15} />
                 Copy
               </button>
-              <CopyListingLink property={property} />
+            <CopyListingLink property={property} />
+            <OnePagerButton property={property} compact />
               <button onClick={() => onOpen(property)}>
                 <Eye size={15} />
                 View
@@ -11624,6 +11629,7 @@ function DetailModal({
               </button>
             )}
             <CopyListingLink property={property} className="btn primary" />
+            <OnePagerButton property={property} />
           </footer>
         </article>
       </div>
