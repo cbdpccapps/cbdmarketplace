@@ -174,8 +174,6 @@ export async function createListingOnePager(p:OnePagerProperty){
  const rowHeight=Math.min(76,Math.floor(648/Math.max(visible.length,1))-5);
  for(const [label,value] of visible){rect(804,y,428,rowHeight,'#ffffff');fit(label,817,y+rowHeight/2+5,143,15,2,'#596272',true,true);fit(value,975,y+rowHeight/2+7,244,20,2,ink,true,true);y+=rowHeight+5;}
  if(!visible.length){rect(804,y,428,88,'white');fit('Please ask the property manager for specifications.',820,y+29,393,17,2);}
- const manager=present(p.manager)?p.manager:p.owner;
- fit(manager?`Listing manager: ${manager}`:'Contact CBD Property Consultancy',804,773,425,15,2,'white',true);
  const link=listingLink(window.location.origin,p.id);
  rect(804,807,428,45,gray);fit('View complete listing & all photos',820,835,395,17,1,navy,true);
  fit(`CBD PROPERTY CONSULTANCY  •  Listing ${p.id}${p.sample?'  •  SAMPLE':''}`,32,843,711,12,1,navy,true);
