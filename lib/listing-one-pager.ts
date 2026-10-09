@@ -1,4 +1,5 @@
 import {listingTransactionLabel} from './listing-transactions';
+import {expandAreaLabels} from './property-area-labels';
 import {formatPropertyPrice} from './property-price';
 import {detectProjectName} from './property-project';
 import {listingLink} from './listing-links';
@@ -26,7 +27,7 @@ export function onePagerProject(p:OnePagerProperty){
 
 // Only allow property facts into the shareable PDF, never export entire raw/private records.
 export function onePagerFacts(p:OnePagerProperty){
- const raw=[p.rawText,p.description].filter(Boolean).join('\n').normalize('NFKC').replace(/\*\*|__/g,'');
+ const raw=expandAreaLabels([p.rawText,p.description].filter(Boolean).join('\n')).replace(/\*\*|__/g,'');
  const labelled=(names:string)=>raw.match(new RegExp(`(?:^|[\\n\\r])[^\\p{L}\\p{N}]{0,5}(?:${names})\\s*[:=]\\s*([^\\n\\r]+)`,'iu'))?.[1]?.trim()||'';
  const numeric=(names:string)=>labelled(names).match(/\d[\d,]*(?:\.\d+)?/)?.[0]||'';
  const text=(value:unknown,names:string)=>{

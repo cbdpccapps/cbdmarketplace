@@ -1,4 +1,5 @@
 "use client";
+import {expandAreaLabels} from "../lib/property-area-labels";
 import {propertyPostTemplate, templateExtractionText} from "../lib/property-post-template";
 import {PreferredLocations} from "./preferred-locations";
 import {PropertyCover} from "./property-cover";
@@ -1324,7 +1325,7 @@ function explicitMatch(raw: string, pattern: RegExp) {
 }
 
 function organizeProperty(raw: string): PropertyDraft {
-  raw = raw.normalize("NFKC");
+  raw = expandAreaLabels(raw);
   const { values, preamble } = extractLabeledValues(raw);
   const pick = (...keys: string[]) => pickExtracted(values, ...keys);
   const labeledType = pick(
@@ -3061,6 +3062,18 @@ function AddProperty({
   currentOwner: string;
 }) {
   const [raw, setRaw] = useState("");
+  const [pdfBusy,setPdfBusy]=useState(false);
+  const [pdfStatus,setPdfStatus]=useState("");
+  const pdfRef=useRef<HTMLInputElement>(null);
+  async function importPdf(file:File|undefined){
+    if(!file)return;setPdfBusy(true);setPdfStatus("Opening PDF…");
+    try{const {importPropertyPdf}=await import("../lib/import-property-pdf");const result=await importPropertyPdf(file,setPdfStatus);
+      if(result.raw)setRaw(current=>current.trim()?current+"\n\n"+result.raw:result.raw);
+      if(result.files.length)await addFiles(result.files);
+      setPdfStatus(result.message);
+    }catch(error){setPdfStatus(error instanceof Error?error.message:"Unable to import PDF. Please retry.");}finally{setPdfBusy(false);}
+  }
+
   const [templateEdit, setTemplateEdit] = useState<{source:string;text:string}|null>(null);
   const generatedTemplate = useMemo(()=>raw.trim()?propertyPostTemplate(organizeProperty(raw),listingTransactionLabel({rawText:raw}),raw):"",[raw]);
   const templateText = templateEdit?.source===raw ? templateEdit.text : generatedTemplate;
@@ -3257,6 +3270,12 @@ function AddProperty({
           <div>
             <strong>Choose how to add this property</strong>
             <span>Both methods continue to the same editable review.</span>
+          </div>
+          <div className="pdf-import" style={{padding:"12px 0"}}>
+            <button type="button" className="btn secondary" disabled={pdfBusy||mediaBusy} onClick={()=>pdfRef.current?.click()}>{pdfBusy?"Importing PDF…":"Import property PDF"}</button>
+            <input ref={pdfRef} type="file" accept="application/pdf,.pdf" hidden onChange={event=>{importPdf(event.target.files?.[0]);event.target.value="";}}/>
+            <p style={{marginTop:8}}>Extract text into the template preview and attach embedded photos. Up to 50 MB / 50 pages. Scanned PDFs may require pasted text.</p>
+            {pdfStatus&&<p role="status" aria-live="polite">{pdfStatus}</p>}
           </div>
           <div className="source-tabs">
             <button
@@ -3541,7 +3560,7 @@ function AddProperty({
           {raw.trim() && <section className="panel template-preview" style={{gridColumn:"1 / -1"}}>
             <div className="panel-head"><div><h2>Default template preview</h2><p>Review or edit your post, then use it to populate extracted information. Your original raw details and attached media are preserved.</p></div></div>
             <label><span>Generated property post</span><textarea aria-label="Generated property post" value={templateText} onChange={event=>setTemplateEdit({source:raw,text:event.target.value})} style={{width:"100%",minHeight:420,lineHeight:1.7,padding:18,whiteSpace:"pre-wrap"}} /></label>
-            <div className="preview-actions"><button type="button" className="btn secondary" onClick={()=>setTemplateEdit(null)}>Reset from raw details</button><button type="button" className="btn primary" disabled={!templateText.trim()||mediaBusy} onClick={useTemplate}>Use in extracted information <ArrowRight size={16}/></button></div>
+            <div className="preview-actions"><button type="button" className="btn secondary" onClick={()=>setTemplateEdit(null)}>Reset from raw details</button><button type="button" className="btn primary" disabled={!templateText.trim()||mediaBusy||pdfBusy} onClick={useTemplate}>Use in extracted information <ArrowRight size={16}/></button></div>
           </section>}
 
           <aside className="ai-explainer">
@@ -3577,7 +3596,7 @@ function AddProperty({
             <button
               className="btn primary large"
               onClick={analyze}
-              disabled={!raw.trim() || processing || mediaBusy}
+              disabled={!raw.trim() || processing || mediaBusy || pdfBusy}
             >
               {processing ? (
                 <>

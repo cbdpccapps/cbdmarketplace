@@ -1,0 +1,2 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {expandAreaLabels} from '../lib/property-area-labels.ts';
+test('FA and LA retain distinct values and support common separators',()=>{assert.equal(expandAreaLabels('FA: 200 sqm\nLA 300 sqm'),'Floor Area: 200 sqm\nLot Area: 300 sqm');assert.equal(expandAreaLabels('F.A. = 1,500.5 sqm / L.A.- 800 sqm'),'Floor Area: 1,500.5 sqm\nLot Area: 800 sqm');assert.equal(expandAreaLabels('LA Village'), 'LA Village');});

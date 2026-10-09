@@ -1,3 +1,4 @@
+import {expandAreaLabels} from './property-area-labels';
 type Draft={title:string;transaction:string;type:string;location:string;area:string;priceLabel:string;[key:string]:unknown};
 const known=(value:unknown)=>typeof value==='string'&&value.trim()&&!/^(?:not provided|not applicable|n\/a)$/i.test(value.trim());
 const safe=(value:unknown)=>known(value)&&! /commission|owner contact|internal note|https?:|@|\b09\d{9}\b/i.test(String(value));
@@ -18,7 +19,7 @@ export function propertyPostTemplate(d:Draft,transaction:string,raw=''){
 }
 // Preserve source facts verbatim, including fields the structured extractor does not know.
 function completeRawTemplate(d:Draft,transaction:string,raw:string){
- const lines=raw.normalize('NFKC').replace(/\*\*|__/g,'').split(/\r?\n/).map(v=>v.trim()).filter(Boolean);
+ const lines=expandAreaLabels(raw).replace(/\*\*|__/g,'').split(/\r?\n/).map(v=>v.trim()).filter(Boolean);
  const details:string[]=[],highlights:string[]=[],rates:string[]=[],intro:string[]=[],tags:string[]=[];
  const title=(known(d.title)?d.title:lines[0]||d.type).normalize('NFKC').replace(/^(?:for sale|for lease|for rent)(?:\s*\/\s*(?:for\s+)?(?:sale|lease|rent))?\s*[|:–—-]?\s*/i,'');
  let privateSection=false;
