@@ -3062,7 +3062,7 @@ function AddProperty({
 }) {
   const [raw, setRaw] = useState("");
   const [templateEdit, setTemplateEdit] = useState<{source:string;text:string}|null>(null);
-  const generatedTemplate = useMemo(()=>raw.trim()?propertyPostTemplate(organizeProperty(raw),listingTransactionLabel({rawText:raw})):"",[raw]);
+  const generatedTemplate = useMemo(()=>raw.trim()?propertyPostTemplate(organizeProperty(raw),listingTransactionLabel({rawText:raw}),raw):"",[raw]);
   const templateText = templateEdit?.source===raw ? templateEdit.text : generatedTemplate;
   function useTemplate(){
     const extracted=organizeProperty(templateExtractionText(templateText));
