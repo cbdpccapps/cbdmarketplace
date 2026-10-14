@@ -1,4 +1,5 @@
 "use client";
+import {ListingRates} from "./listing-rates";
 import {InventoryCounts} from "./inventory-counts";
 import {AssistWithAI} from "./assist-with-ai";
 import {expandAreaLabels} from "../lib/property-area-labels";
@@ -4520,7 +4521,7 @@ function PropertyCard({
           {property.location}
         </p>
         {canLock && !property.sample && onProjectNameSave ? <ProjectNameEditor property={property} onSave={onProjectNameSave} /> : <ProjectName property={property} />}
-        <strong className="property-price">{formatPropertyPrice(property)}</strong>
+        <ListingRates property={property}/>
         <div className="property-specs">
           <span>
             <Building2 size={14} />
@@ -11498,7 +11499,7 @@ function DetailModal({
               {property.location}
             </p>
             <ProjectName property={property} />
-            <strong className="detail-price">{formatPropertyPrice(property)}</strong>
+            <ListingRates property={property}/>
             <div className="detail-specs">
               <span>
                 <Building2 size={17} />

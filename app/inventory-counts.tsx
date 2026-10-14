@@ -1,6 +1,7 @@
 "use client";
 import {useEffect,useMemo,useState} from 'react';
-type Listing={owner:string;createdAt?:string;sample?:boolean;locked?:boolean};
+import {listingTransactions} from '../lib/listing-transactions';
+type Listing={owner:string;createdAt?:string;sample?:boolean;locked?:boolean;manager?:string;management?:boolean;transaction?:string;title?:string;rawText?:string};
 const dayFormat=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Manila',year:'numeric',month:'2-digit',day:'2-digit'});
 export function listingDay(value:string){
  const normalized=value.replace(' ','T');
@@ -10,20 +11,25 @@ export function listingDay(value:string){
  return ['year','month','day'].map(type=>parts.find(p=>p.type===type)?.value).join('-');
 }
 export function InventoryCounts({properties,currentOwner}:{properties:Listing[];currentOwner:string}){
- const [today,setToday]=useState(''),[chosen,setChosen]=useState('');
+ const [today,setToday]=useState(''),[chosen,setChosen]=useState(''),[manager,setManager]=useState('');
  useEffect(()=>{const update=()=>setToday(listingDay(new Date().toISOString()));update();const timer=setInterval(update,60000);return()=>clearInterval(timer);},[]);
  const date=chosen||today;
  const counts=useMemo(()=>{
   const rows=properties.filter(p=>!p.sample&&(!p.locked||p.owner===currentOwner));
   const added=rows.filter(p=>p.createdAt&&listingDay(p.createdAt)===date);
-  return {total:rows.length,new:added.length,mine:added.filter(p=>p.owner===currentOwner).length};
- },[properties,currentOwner,date]);
+  const key=(name:string)=>(name||'Unassigned').trim().replace(/\s+/g,' ').toLowerCase();
+  const managers=[...new Map(rows.map(p=>[key(p.manager||''),(p.manager||'Unassigned').trim()])).entries()].sort((a,b)=>a[1].localeCompare(b[1]));
+  const scoped=manager?added.filter(p=>key(p.manager||'')===manager):added;
+  const split=(items:Listing[])=>({sale:items.filter(p=>listingTransactions(p).includes('For Sale')).length,lease:items.filter(p=>listingTransactions(p).includes('For Lease')).length});
+  return {total:rows.length,new:added.length,managers,selected:split(scoped),management:split(scoped.filter(p=>p.management))};
+ },[properties,currentOwner,date,manager]);
  return <section className="inventory-counts" aria-label="Listing activity">
-  <div className="inventory-count-grid">
+  <div className="inventory-count-grid" style={{gridTemplateColumns:"repeat(2,minmax(0,1fr))"}}>
    <article><span>Total listings</span><strong>{counts.total.toLocaleString()}</strong><small>Inventory available to your profile</small></article>
    <article><span>{date===today?'New listings today':'New listings on selected date'}</span><strong>{date?counts.new.toLocaleString():'—'}</strong><small>All uploaders in your available inventory</small></article>
-   <article><span>{date===today?'Added by you today':'Added by you on selected date'}</span><strong>{date?counts.mine.toLocaleString():'—'}</strong><small>Uploaded by {currentOwner}</small></article>
+
   </div>
+  <div className="manager-daily-counts"><label>Listing manager <select aria-label="Activity listing manager" value={manager} onChange={e=>setManager(e.target.value)}><option value="">All managers</option>{counts.managers.map(([key,name])=><option key={key} value={key}>{name}</option>)}</select></label><span>Manager listings: <b>For Sale {counts.selected.sale}</b> · <b>For Lease {counts.selected.lease}</b></span><span>Management listings: <b>For Sale {counts.management.sale}</b> · <b>For Lease {counts.management.lease}</b></span><small>For the activity date below and selected manager. Dual-purpose listings count in both; management listings are a subset.</small></div>
   <div className="inventory-count-date"><label>Activity date <input type="date" aria-label="Listing activity date" value={date} max={today||undefined} onChange={e=>setChosen(e.target.value)}/></label>{chosen&&<button type="button" className="btn secondary" onClick={()=>setChosen('')}>Today</button>}<small>Philippine time · Based on original upload date, not edits. Excludes sample and deleted listings. Search filters do not change these totals.</small></div>
  </section>;
 }

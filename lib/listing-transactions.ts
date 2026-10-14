@@ -10,7 +10,7 @@ function offers(source:string):Transaction[]{
   const dual=/\b(?:for\s+)?(?:sale\s*(?:\/|&|and|or)\s*(?:for\s+)?(?:lease|rent)|(?:lease|rent)\s*(?:\/|&|and|or)\s*(?:for\s+)?sale)\b/.test(line);
   if(dual){sale=true;lease=true;}
   if(/\bfor\s+sale\b|\b(?:selling|sale)\s+price\s*[:=]|出售/.test(line))sale=true;
-  if(/\bfor\s+(?:lease|rent)\b|\b(?:rental|lease)\s+(?:rate|price)\s*[:=]|出租/.test(line))lease=true;
+  if(/\bfor\s+(?:lease|rent)\b|\b(?:rental|lease|leasing)\s+(?:rate|price)\s*[:=]|出租/.test(line))lease=true;
  }
  return [...(sale?['For Sale' as const]:[]),...(lease?['For Lease' as const]:[])];
 }
