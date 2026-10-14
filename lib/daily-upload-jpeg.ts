@@ -2,12 +2,12 @@ import {listingTransactions} from './listing-transactions';
 type Row={manager?:string;management?:boolean;transaction?:string;title?:string;rawText?:string};
 export async function dailyUploadJpeg(rows:Row[],date:string,scope:string):Promise<Blob>{
  const groups=new Map<string,{name:string;rows:Row[]}>();
- for(const row of rows){const name=(row.manager||'').trim().replace(/\s+/g,' ')||'Unassigned';const key=name.toLowerCase();const group=groups.get(key)||{name,rows:[]};group.rows.push(row);groups.set(key,group);}
- const totals=(items:Row[])=>{const management=items.filter(p=>p.management);const sale=(r:Row[])=>r.filter(p=>listingTransactions(p).includes('For Sale')).length;const lease=(r:Row[])=>r.filter(p=>listingTransactions(p).includes('For Lease')).length;return [items.length,sale(items),lease(items),management.length,sale(management),lease(management)];};
+ for(const row of rows){const name=row.management?'Management Listing':(row.manager||'').trim().replace(/\s+/g,' ')||'Unassigned';const key=name.toLowerCase();const group=groups.get(key)||{name,rows:[]};group.rows.push(row);groups.set(key,group);}
+ const totals=(items:Row[])=>{const sale=(r:Row[])=>r.filter(p=>listingTransactions(p).includes('For Sale')).length;const lease=(r:Row[])=>r.filter(p=>listingTransactions(p).includes('For Lease')).length;return [items.length,sale(items),lease(items)];};
  const canvas=document.createElement('canvas');canvas.width=1600;const ctx=canvas.getContext('2d');if(!ctx)throw Error('Image export is unavailable in this browser.');
  const wrap=(text:string,width:number)=>{const lines:string[]=[];let line='';for(const word of text.split(/\s+/)){if(line&&ctx.measureText(line+' '+word).width>width){lines.push(line);line=word;}else line+=(line?' ':'')+word;}if(line)lines.push(line);return lines;};
  ctx.font='26px Arial';
- const entries=[...groups.values()].sort((a,b)=>a.name.localeCompare(b.name)).map(g=>({name:wrap(g.name,440),values:totals(g.rows)}));
+ const entries=[...groups.values()].sort((a,b)=>a.name.localeCompare(b.name)).map(g=>({name:wrap(g.name,760),values:totals(g.rows)}));
  const scopeLines=wrap('Listing manager: '+scope,1440);
  const tableTop=240+scopeLines.length*32;
  canvas.height=tableTop+105+entries.reduce((sum,e)=>sum+Math.max(72,e.name.length*32+28),0)+300;
@@ -21,18 +21,18 @@ export async function dailyUploadJpeg(rows:Row[],date:string,scope:string):Promi
  const displayDate=new Intl.DateTimeFormat('en-PH',{month:'long',day:'numeric',year:'numeric',timeZone:'Asia/Manila'}).format(new Date(date+'T00:00:00+08:00'));
  text(displayDate+'  |  Philippine time',70,190,27,gray);
  scopeLines.forEach((line,i)=>text(line,70,232+i*32,25,gray));
- const centers=[650,810,970,1130,1290,1450];
+ const centers=[1050,1240,1430];
  ctx.fillStyle='#edf0f5';ctx.fillRect(70,tableTop,1460,104);
- text('Listing manager',90,tableTop+65,25,navy,true);
+ text('Listing manager / source',90,tableTop+65,25,navy,true);
  const centered=(value:string,x:number,y:number,size=25,bold=false,color=navy)=>{ctx.font=`${bold?'bold ':''}${size}px Arial`;ctx.fillStyle=color;ctx.textAlign='center';ctx.fillText(value,x,y);ctx.textAlign='left';};
- centered('All listings',810,tableTop+32,25,true);centered('Management listings',1290,tableTop+32,25,true);
- ['Total','Sale','Lease','Total','Sale','Lease'].forEach((v,i)=>centered(v,centers[i],tableTop+78,23,true));
+ centered('Listings uploaded',1240,tableTop+32,25,true);
+ ['Total','Sale','Lease'].forEach((v,i)=>centered(v,centers[i],tableTop+78,23,true));
  let y=tableTop+104;
  entries.forEach((entry,index)=>{const h=Math.max(72,entry.name.length*32+28);if(index%2===1){ctx.fillStyle='#f7f8fa';ctx.fillRect(70,y,1460,h);}entry.name.forEach((line,i)=>text(line,90,y+42+i*32,26));entry.values.forEach((v,i)=>centered(String(v),centers[i],y+h/2+9,27));ctx.strokeStyle='#e2e5eb';ctx.beginPath();ctx.moveTo(70,y+h);ctx.lineTo(1530,y+h);ctx.stroke();y+=h;});
  if(!entries.length){text('No listings uploaded for this date and selection.',90,y+44,26,gray);y+=72;}
  ctx.fillStyle=navy;ctx.fillRect(70,y,1460,76);text('TOTAL',90,y+48,27,'#ffffff',true);totals(rows).forEach((v,i)=>centered(String(v),centers[i],y+48,29,true,'#ffffff'));
  y+=120;text('Total counts unique listings. Sale-and-lease listings appear in both transaction columns.',70,y,22,gray);
- text('Management listings are included in All listings, not additional uploads.',70,y+36,22,gray);
+ text('Management listings are grouped separately and excluded from individual manager counts.',70,y+36,22,gray);
  text('Based on original upload date and records available to your profile. Sample and deleted listings excluded.',70,y+72,21,gray);
  return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error('Unable to create the JPEG report.')),'image/jpeg',0.95));
 }

@@ -19,15 +19,15 @@ export function InventoryCounts({properties,currentOwner}:{properties:Listing[];
   const rows=properties.filter(p=>!p.sample&&(!p.locked||p.owner===currentOwner));
   const added=rows.filter(p=>p.createdAt&&listingDay(p.createdAt)===date);
   const key=(name:string)=>(name||'Unassigned').trim().replace(/\s+/g,' ').toLowerCase();
-  const managers=[...new Map(rows.map(p=>[key(p.manager||''),(p.manager||'Unassigned').trim()])).entries()].sort((a,b)=>a[1].localeCompare(b[1]));
-  const scoped=manager?added.filter(p=>key(p.manager||'')===manager):added;
+  const managers=[...new Map(rows.filter(p=>!p.management).map(p=>[key(p.manager||''),(p.manager||'Unassigned').trim()])).entries()].sort((a,b)=>a[1].localeCompare(b[1]));
+  const scoped=manager?added.filter(p=>manager==='__management__'?p.management:!p.management&&key(p.manager||'')===manager):added;
   const split=(items:Listing[])=>({sale:items.filter(p=>listingTransactions(p).includes('For Sale')).length,lease:items.filter(p=>listingTransactions(p).includes('For Lease')).length});
-  return {scoped,total:rows.length,new:added.length,managers,selected:split(scoped),management:split(scoped.filter(p=>p.management))};
+  return {scoped,total:rows.length,new:added.length,managers,selected:split(scoped.filter(p=>!p.management)),management:split(scoped.filter(p=>p.management))};
  },[properties,currentOwner,date,manager]);
  async function downloadReport(){
   if(exporting)return;setExporting(true);setExportError('');
   try{
-   const scope=counts.managers.find(([key])=>key===manager)?.[1]||'All managers';
+   const scope=manager==='__management__'?'Management Listing':counts.managers.find(([key])=>key===manager)?.[1]||'All managers and management';
    const {dailyUploadJpeg}=await import('../lib/daily-upload-jpeg');
    const blob=await dailyUploadJpeg(counts.scoped,date,scope);
    const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;
@@ -41,7 +41,7 @@ export function InventoryCounts({properties,currentOwner}:{properties:Listing[];
    <article><span>{date===today?'New listings today':'New listings on selected date'}</span><strong>{date?counts.new.toLocaleString():'—'}</strong><small>All uploaders in your available inventory</small></article>
 
   </div>
-  <div className="manager-daily-counts"><label>Listing manager <select aria-label="Activity listing manager" value={manager} onChange={e=>setManager(e.target.value)}><option value="">All managers</option>{counts.managers.map(([key,name])=><option key={key} value={key}>{name}</option>)}</select></label><span>Manager listings: <b>For Sale {counts.selected.sale}</b> · <b>For Lease {counts.selected.lease}</b></span><span>Management listings: <b>For Sale {counts.management.sale}</b> · <b>For Lease {counts.management.lease}</b></span><small>For the activity date below and selected manager. Dual-purpose listings count in both; management listings are a subset.</small></div>
+  <div className="manager-daily-counts"><label>Listing manager <select aria-label="Activity listing manager" value={manager} onChange={e=>setManager(e.target.value)}><option value="">All managers and management</option><option value="__management__">Management Listing</option>{counts.managers.map(([key,name])=><option key={key} value={key}>{name}</option>)}</select></label><span>Manager listings: <b>For Sale {counts.selected.sale}</b> · <b>For Lease {counts.selected.lease}</b></span><span>Management listings: <b>For Sale {counts.management.sale}</b> · <b>For Lease {counts.management.lease}</b></span><small>For the activity date below and selected manager. Management listings are counted only under Management Listing, never under individual managers. Dual-purpose listings count in both Sale and Lease.</small></div>
   <div className="inventory-count-date"><label>Activity date <input type="date" aria-label="Listing activity date" value={date} max={today||undefined} onChange={e=>setChosen(e.target.value)}/></label>{chosen&&<button type="button" className="btn secondary" onClick={()=>setChosen('')}>Today</button>}<button type="button" className="btn secondary" disabled={!date||exporting} onClick={downloadReport}>{exporting?"Preparing JPEG…":"Download daily summary (JPEG)"}</button>{exportError&&<span role="alert">{exportError}</span>}<small>Philippine time · Based on original upload date, not edits. Excludes sample and deleted listings. Search filters do not change these totals.</small></div>
  </section>;
 }
