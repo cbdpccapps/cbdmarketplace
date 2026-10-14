@@ -1,6 +1,5 @@
 "use client";
 import {useEffect,useMemo,useState} from 'react';
-import {dailyUploadReport} from '../lib/daily-upload-report';
 import {listingTransactions} from '../lib/listing-transactions';
 type Listing={id?:number;location?:string;owner:string;createdAt?:string;sample?:boolean;locked?:boolean;manager?:string;management?:boolean;transaction?:string;title?:string;rawText?:string};
 const dayFormat=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Manila',year:'numeric',month:'2-digit',day:'2-digit'});
@@ -14,6 +13,7 @@ export function listingDay(value:string){
 export function InventoryCounts({properties,currentOwner}:{properties:Listing[];currentOwner:string}){
  const [today,setToday]=useState(''),[chosen,setChosen]=useState(''),[manager,setManager]=useState('');
  useEffect(()=>{const update=()=>setToday(listingDay(new Date().toISOString()));update();const timer=setInterval(update,60000);return()=>clearInterval(timer);},[]);
+ const [exporting,setExporting]=useState(false),[exportError,setExportError]=useState('');
  const date=chosen||today;
  const counts=useMemo(()=>{
   const rows=properties.filter(p=>!p.sample&&(!p.locked||p.owner===currentOwner));
@@ -24,11 +24,16 @@ export function InventoryCounts({properties,currentOwner}:{properties:Listing[];
   const split=(items:Listing[])=>({sale:items.filter(p=>listingTransactions(p).includes('For Sale')).length,lease:items.filter(p=>listingTransactions(p).includes('For Lease')).length});
   return {scoped,total:rows.length,new:added.length,managers,selected:split(scoped),management:split(scoped.filter(p=>p.management))};
  },[properties,currentOwner,date,manager]);
- function downloadReport(){
-  const scope=counts.managers.find(([key])=>key===manager)?.[1]||'All managers';
-  const csv=dailyUploadReport(counts.scoped,date,scope);
-  const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8;'}));
-  const link=document.createElement('a');link.href=url;link.download=`CBD-daily-listing-uploads-${date}${manager?'-selected-manager':''}.csv`;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);
+ async function downloadReport(){
+  if(exporting)return;setExporting(true);setExportError('');
+  try{
+   const scope=counts.managers.find(([key])=>key===manager)?.[1]||'All managers';
+   const {dailyUploadJpeg}=await import('../lib/daily-upload-jpeg');
+   const blob=await dailyUploadJpeg(counts.scoped,date,scope);
+   const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;
+   link.download=`CBD-daily-listing-summary-${date}${manager?'-selected-manager':''}.jpg`;
+   document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);
+  }catch(error){setExportError(error instanceof Error?error.message:'Unable to export report. Please retry.');}finally{setExporting(false);}
  }
  return <section className="inventory-counts" aria-label="Listing activity">
   <div className="inventory-count-grid" style={{gridTemplateColumns:"repeat(2,minmax(0,1fr))"}}>
@@ -37,6 +42,6 @@ export function InventoryCounts({properties,currentOwner}:{properties:Listing[];
 
   </div>
   <div className="manager-daily-counts"><label>Listing manager <select aria-label="Activity listing manager" value={manager} onChange={e=>setManager(e.target.value)}><option value="">All managers</option>{counts.managers.map(([key,name])=><option key={key} value={key}>{name}</option>)}</select></label><span>Manager listings: <b>For Sale {counts.selected.sale}</b> · <b>For Lease {counts.selected.lease}</b></span><span>Management listings: <b>For Sale {counts.management.sale}</b> · <b>For Lease {counts.management.lease}</b></span><small>For the activity date below and selected manager. Dual-purpose listings count in both; management listings are a subset.</small></div>
-  <div className="inventory-count-date"><label>Activity date <input type="date" aria-label="Listing activity date" value={date} max={today||undefined} onChange={e=>setChosen(e.target.value)}/></label>{chosen&&<button type="button" className="btn secondary" onClick={()=>setChosen('')}>Today</button>}<button type="button" className="btn secondary" disabled={!date} onClick={downloadReport}>Download daily report (CSV)</button><small>Philippine time · Based on original upload date, not edits. Excludes sample and deleted listings. Search filters do not change these totals.</small></div>
+  <div className="inventory-count-date"><label>Activity date <input type="date" aria-label="Listing activity date" value={date} max={today||undefined} onChange={e=>setChosen(e.target.value)}/></label>{chosen&&<button type="button" className="btn secondary" onClick={()=>setChosen('')}>Today</button>}<button type="button" className="btn secondary" disabled={!date||exporting} onClick={downloadReport}>{exporting?"Preparing JPEG…":"Download daily summary (JPEG)"}</button>{exportError&&<span role="alert">{exportError}</span>}<small>Philippine time · Based on original upload date, not edits. Excludes sample and deleted listings. Search filters do not change these totals.</small></div>
  </section>;
 }
