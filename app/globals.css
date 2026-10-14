@@ -1528,3 +1528,11 @@ html, body, .app-shell, .content { background: #fff; }
 .pdf-extra-details { display:flex; flex-direction:column; gap:8px; margin-top:16px; }
 .pdf-extra-details span { color:#68738a; font-size:12px; }
 .pdf-extra-details textarea { width:100%; min-height:110px; padding:12px; border:1px solid #cdd3e4; border-radius:10px; resize:vertical; }
+
+/* Preserve the floating glass appearance without per-card backdrop compositing. */
+:is(.property-card, .home-listing-card, .priority-card, .requirement-card) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background-color: #f8f9fb;
+}
+.market-load-more { display: flex; justify-content: center; align-items: center; gap: 16px; padding: 24px 0; flex-wrap: wrap; }

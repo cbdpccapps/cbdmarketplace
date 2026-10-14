@@ -4759,7 +4759,9 @@ function Marketplace({
     showSamples,
   ]);
 
-  const { matches: filtered, suggestions } = splitPropertySearchResults(candidates, query);
+  const { matches: filtered, suggestions } = useMemo(() => splitPropertySearchResults(candidates, query), [candidates, query]);
+  const [visibleCount, setVisibleCount] = useState(24);
+  useEffect(() => setVisibleCount(24), [query, tab, transaction, category, location, furnishing, listingScope, maxPrice, areaRange, sort]);
 
   return (
     <div className="page marketplace-page">
@@ -4951,7 +4953,7 @@ function Marketplace({
 
       {filtered.length ? (
         <div className={`property-grid ${list ? "list-view" : ""}`}>
-          {filtered.map((property) => (
+          {filtered.slice(0, visibleCount).map((property) => (
             <PropertyCard
               key={property.id}
               property={property}
@@ -4991,6 +4993,7 @@ function Marketplace({
           </button>
         </div>
       )}
+      {filtered.length > 0 && <div className="market-load-more"><span>Showing {Math.min(visibleCount, filtered.length)} of {filtered.length} matching listings</span>{visibleCount < filtered.length && <button className="btn secondary" onClick={() => setVisibleCount(count => count + 24)}>Show 24 more listings</button>}</div>}
       {suggestions.length > 0 && <section className="related-search-results" aria-label="Related listings">
         <h3>Related listings</h3>
         <p>Different property types that match your other search terms and filters. These are not direct matches.</p>
@@ -11948,13 +11951,12 @@ export default function Home() {
         if (!stopped && Array.isArray(payload.listings)) {
           const refreshed = payload.listings.map(normalizePropertyRecord);
           // A local upload/edit completed during the request: preserve that newer state.
-          setProperties(current => current === snapshot ? refreshed : current);
+          setProperties(current => current === snapshot && JSON.stringify(current) !== JSON.stringify(refreshed) ? refreshed : current);
         }
       } catch {
         // Keep the last successful inventory on a transient network failure.
       } finally { pending = false; }
     }
-    void refreshInventory();
     const interval = window.setInterval(refreshInventory, 60_000);
     window.addEventListener("focus", refreshInventory);
     document.addEventListener("visibilitychange", refreshInventory);
@@ -11979,16 +11981,10 @@ export default function Home() {
   }, [properties, linkedListingId, listingLoadState, profile]);
 
   const currentOwner = profile?.name ?? "";
-  const realProperties = newestFirst(properties.filter((item) => !item.sample));
-  const realRequirements = newestFirst(
-    requirementsData.filter((item) => !item.sample),
-  );
-  const visibleProperties = newestFirst(
-    showSamples ? properties : realProperties,
-  );
-  const visibleRequirements = newestFirst(
-    showSamples ? requirementsData : realRequirements,
-  );
+  const realProperties = useMemo(() => newestFirst(properties.filter((item) => !item.sample)), [properties]);
+  const realRequirements = useMemo(() => newestFirst(requirementsData.filter((item) => !item.sample)), [requirementsData]);
+  const visibleProperties = useMemo(() => newestFirst(showSamples ? properties : realProperties), [showSamples, properties, realProperties]);
+  const visibleRequirements = useMemo(() => newestFirst(showSamples ? requirementsData : realRequirements), [showSamples, requirementsData, realRequirements]);
   const sampleCount =
     properties.filter((item) => item.sample).length +
     requirementsData.filter((item) => item.sample).length +
