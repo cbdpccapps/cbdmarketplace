@@ -1542,3 +1542,14 @@ html, body, .app-shell, .content { background: #fff; }
 .ai-assist-panel small { display: block; line-height: 1.5; }
 .ai-assist-panel a { text-decoration: underline; }
 .ai-assist-panel textarea { width: 100%; margin-top: 12px; padding: 12px; }
+
+.inventory-counts { margin: 0 0 20px; }
+.inventory-count-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+.inventory-count-grid article { padding:18px 20px; background:linear-gradient(135deg,#fff,#f2f5fb); border:1px solid #dce2ee; border-radius:14px; box-shadow:0 5px 16px #1e2a5c08; display:grid; gap:6px; }
+.inventory-count-grid span { font-weight:650; font-size:12px; }
+.inventory-count-grid strong { font-size:28px; color:#242c68; }
+.inventory-count-grid small,.inventory-count-date small { color:#707b92; font-size:11px; }
+.inventory-count-date { display:flex; align-items:center; flex-wrap:wrap; gap:12px; margin-top:12px; }
+.inventory-count-date label { display:flex; align-items:center; gap:8px; font-size:12px; }
+.inventory-count-date input { padding:8px; border:1px solid #dce2ee; border-radius:8px; background:white; color:#242c68; }
+@media(max-width:600px) { .inventory-count-grid { grid-template-columns:1fr; } }
