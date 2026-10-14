@@ -1536,3 +1536,9 @@ html, body, .app-shell, .content { background: #fff; }
   background-color: #f8f9fb;
 }
 .market-load-more { display: flex; justify-content: center; align-items: center; gap: 16px; padding: 24px 0; flex-wrap: wrap; }
+
+.ai-assist-panel { padding: 16px; margin-bottom: 18px; border: 1px solid #d8deeb; border-radius: 12px; background: #f6f8fc; }
+.ai-assist-panel p { margin: 10px 0; line-height: 1.6; }
+.ai-assist-panel small { display: block; line-height: 1.5; }
+.ai-assist-panel a { text-decoration: underline; }
+.ai-assist-panel textarea { width: 100%; margin-top: 12px; padding: 12px; }

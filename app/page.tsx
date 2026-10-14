@@ -1,4 +1,5 @@
 "use client";
+import {AssistWithAI} from "./assist-with-ai";
 import {expandAreaLabels} from "../lib/property-area-labels";
 import {propertyPostTemplate, templateExtractionText} from "../lib/property-post-template";
 import {PreferredLocations} from "./preferred-locations";
@@ -3571,6 +3572,7 @@ function AddProperty({
 
           {combinedRaw && <section className="panel template-preview" style={{gridColumn:"1 / -1"}}>
             <div className="panel-head"><div><h2>Default template preview</h2><p>Review or edit your post, then use it to populate extracted information. Your original raw details and attached media are preserved.</p></div></div>
+            <AssistWithAI raw={combinedRaw} disabled={pdfBusy||mediaBusy}/>
             <label><span>Generated property post</span><textarea aria-label="Generated property post" value={templateText} onChange={event=>setTemplateEdit({source:combinedRaw,text:event.target.value})} style={{width:"100%",minHeight:420,lineHeight:1.7,padding:18,whiteSpace:"pre-wrap"}} /></label>
             <div className="preview-actions"><button type="button" className="btn secondary" onClick={()=>setTemplateEdit(null)}>Reset from raw details</button><button type="button" className="btn primary" disabled={!templateText.trim()||mediaBusy||pdfBusy} onClick={useTemplate}>Use in extracted information <ArrowRight size={16}/></button></div>
           </section>}
@@ -3582,9 +3584,8 @@ function AddProperty({
             <div>
               <strong>What AI will do</strong>
               <p>
-                Detect language and translate Chinese, extract only stated
-                facts, separate private notes, and draft a professional English
-                listing.
+                Organize stated facts into a reviewable template. Use Assist with AI
+                to translate and refine it in your ChatGPT account.
               </p>
             </div>
             <ul>
