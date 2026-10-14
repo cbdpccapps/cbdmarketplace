@@ -102,10 +102,7 @@ export async function GET(request: Request) {
       .from(listings)
       .leftJoin(
         listingPhotos,
-        and(
-          eq(listingPhotos.listingId, listings.id),
-          eq(listingPhotos.isCover, true),
-        ),
+        eq(listingPhotos.id, sql`(select cover.id from listing_photos cover where cover.listing_id = ${listings.id} order by case when cover.mime_type like 'image/%' then 0 else 1 end, cover.is_cover desc, cover.id asc limit 1)`),
       )
       .where(or(eq(listings.isLocked, false), eq(listings.ownerId, profile.id)))
       .orderBy(desc(listings.createdAt), desc(listings.id));
@@ -396,9 +393,8 @@ export async function PATCH(request: Request) {
       const [photo] = await db
         .select({ id: listingPhotos.id, mimeType:listingPhotos.mimeType })
         .from(listingPhotos)
-        .where(
-          and(eq(listingPhotos.listingId, id), eq(listingPhotos.isCover, true)),
-        )
+        .where(eq(listingPhotos.listingId, id))
+        .orderBy(sql`case when ${listingPhotos.mimeType} like 'image/%' then 0 else 1 end`, desc(listingPhotos.isCover), listingPhotos.id)
         .limit(1);
       return Response.json({
         listing: toProperty(
