@@ -1,0 +1,895 @@
+{
+  "report": {
+    "label": "Oct 14",
+    "coverage": "Oct 5–14",
+    "start": "2026-10-05",
+    "end": "2026-10-14",
+    "source": "fb_group_posts_20261014_083128.csv",
+    "datasetKey": "oct14-reviewed-2026",
+    "dateBasis": "User-supplied reporting window; individual post dates unavailable",
+    "posts": 10496,
+    "opportunities": 43,
+    "unit": "Reviewed ranking requirements (not verified buyers)",
+    "counts": {
+      "Condo": 31,
+      "Commercial": 1,
+      "House & Lot": 4,
+      "Warehouse": 2,
+      "Office": 1,
+      "Lot / Land": 3,
+      "House / Apartment": 1
+    },
+    "chart": [
+      {
+        "label": "Condo",
+        "count": 31
+      },
+      {
+        "label": "Commercial",
+        "count": 1
+      },
+      {
+        "label": "House & Lot",
+        "count": 4
+      },
+      {
+        "label": "Warehouse",
+        "count": 2
+      },
+      {
+        "label": "Office",
+        "count": 1
+      },
+      {
+        "label": "Lot / Land",
+        "count": 3
+      },
+      {
+        "label": "House / Apartment",
+        "count": 1
+      }
+    ],
+    "places": {},
+    "projects": {},
+    "records": [
+      {
+        "key": "707428d11b4da9e438289c3e",
+        "report": "Oct 14",
+        "ref": "O14-00545",
+        "segment": "Condo",
+        "transaction": "For Lease",
+        "places": [
+          "Rockwell"
+        ],
+        "projects": [
+          "Proscenium",
+          "Joya",
+          "Edades"
+        ],
+        "dedupBasis": "reviewed-post-group",
+        "budgetMax": 80000,
+        "budgetBasis": "monthly",
+        "beds": [
+          1
+        ]
+      },
+      {
+        "key": "b739c500f01282e1f06bd897",
+        "report": "Oct 14",
+        "ref": "O14-01359",
+        "segment": "Commercial",
+        "transaction": "For Sale",
+        "places": [
+          "Pasig"
+        ],
+        "projects": [],
+        "dedupBasis": "reviewed-post-group",
+        "budgetMax": 125000000,
+        "budgetBasis": "sale-total"
+      },
+      {
+        "key": "cdd89fb742ec496aba7c3971",
+        "report": "Oct 14",
+        "ref": "O14-01547",
+        "segment": "House & Lot",
+        "transaction": "For Lease",
+        "places": [
+          "Alabang"
+        ],
+        "projects": [
+          "Ayala Alabang"
+        ],
+        "dedupBasis": "reviewed-post-group",
+        "budgetMax": 400000,
+        "budgetBasis": "monthly",
+        "beds": [
+          5
+        ]
+      },
+      {
+        "key": "59b94beda53f2bec7c954cd2",
+        "report": "Oct 14",
+        "ref": "O14-01847",
+        "segment": "Warehouse",
+        "transaction": "For Sale",
+        "places": [
+          "Bulacan",
+          "Meycauayan"
+        ],
+        "projects": [],
+        "dedupBasis": "reviewed-post-group",
+        "budgetMax": 10000000,
+        "budgetBasis": "sale-total"
+      },
+      {
+        "key": "56f3849b4d8eca830e4aaf58",
+        "report": "Oct 14",
+        "ref": "O14-01934",
+        "segment": "Condo",
+        "transaction": "For Lease",
+        "places": [
+          "Taguig"
+        ],
+        "projects": [
+          "Acacia Estates"
+        ],
+        "dedupBasis": "reviewed-post-group",
+        "budgetMax": 30000,
+        "budgetBasis": "monthly",
+        "beds": [
+          1
+        ]
+      },
+      {
+        "key": "97e41180c17ffd9683952505",
+        "report": "Oct 14",
+        "ref": "O14-02237",
+        "segment": "House & Lot",
+        "transaction": "For Sale",
+        "places": [
+          "Quezon City"
+        ],
+        "projects": [],
+        "dedupBasis": "reviewed-post-group",
+        "budgetMax": 20000000,
+        "budgetBasis": "sale-total"
+      },
+      {
+        "key": "b57fb0a028c520fcc7ef8dfb",
+        "report": "Oct 14",
+        "ref": "O14-02345",
+        "segment": "Condo",
+        "transaction": "For Lease",
+        "places": [
+          "BGC"
+        ],
+        "projects": [
+          "West Gallery Place",
+          "East Gallery Place"
+        ],
+        "dedupBasis": "reviewed-post-group",
+        "budgetMax": 190000,
+        "budgetBasis": "monthly",
+        "beds": [
+          2
+        ],
+        "furnishing": "Semi furnished"
+      },
+      {
+        "key": "425010a646cb3ea1687da1ae",
+        "report": "Oct 14",
+        "ref": "O14-02365",
+        "segment": "Condo",
+        "transaction": "For Sale",
+        "places": [
+          "Rockwell"
+        ],
+        "projects": [
+          "Joya",
+          "Manansala",
+          "Hidalgo Place"
+        ],
+        "dedupBasis": "reviewed-post-group",
+        "budgetMax": 18000000,
+        "budgetBasis": "sale-total",
+        "beds": [
+          1
+        ],
+        "furnishing": "Semi furnished",
+        "areaMin": 60
+      },
+      {
+        "key": "a0f63117100b13652e29ae02",
+        "report": "Oct 14",
+        "ref": "O14-02478",
+        "segment": "Condo",
+        "transaction": "For Lease",
+        "places": [
+          "BGC"
+        ],
+        "projects": [
+          "The Seasons"
+        ],
+        "dedupBasis": "reviewed-post-group",
+        "budgetMax": 180000,
+        "budgetBasis": "monthly",
+        "beds": [
+          3
+        ]
+      },
+      {
+        "key": "9634dba1af677f23e2c30d38",
+        "report": "Oct 14",
+        "ref": "O14-02673",
+        "segment": "Condo",
+        "transaction": "For Lease",
+        "places": [],
+        "projects": [
+          "Midori"
+        ],
+        "dedupBasis": "reviewed-post-group",
+        "budgetMax": 40000,
+        "budgetBasis": "monthly",
+        "beds": [
+          1
+        ]
+      },
+      {
+        "key": "83503c8f169fe8dbc9a09df7",
+        "report": "Oct 14",
+        "ref": "O14-03314",
+        "segment": "Condo",
+        "transaction": "For Sale",
+        "places": [
+          "BGC"
+        ],
+        "projects": [
+          "Verve",
+          "Maridien"
+        ],
+        "dedupBasis": "reviewed-post-group",
+        "budgetMax": 14000000,
+        "budgetBasis": "sale-total",
+        "beds": [
+          1
+        ]
+      },
+      {
+        "key": "678403eab9ef041ae4b00656",
+        "report": "Oct 14",
+        "ref": "O14-03644",
+        "segment": "Condo",
+        "transaction": "For Lease",
+        "places": [
+          "BGC"
+        ],
+        "projects": [
+          "Bellagio",
+          "One McKinley"
+        ],
+        "dedupBasis": "reviewed-post-group",
+        "budgetMax": 55000,
+        "budgetBasis": "monthly",
+        "beds": [
+          1
+        ]
+      },
+      {
+        "key": "a4f2fee4f84c68d9b8669849",
+        "report": "Oct 14",
+        "ref": "O14-03764",
+        "segment": "Condo",
+        "transaction": "For Sale",
+        "places": [
+          "Ayala Avenue"
+        ],
+        "projects": [],
+        "dedupBasis": "reviewed-post-group",
+        "budgetMax": 20000000,
+        "budgetBasis": "sale-total",
+        "beds": [
+          2
+        ]
+      },
+      {
+        "key": "347536e21acd2990219c80fc",
+        "report": "Oct 14",
+        "ref": "O14-03944",
+        "segment": "Condo",
+        "transaction": "For Lease",
+        "places": [
+          "Salcedo",
+          "Legazpi"
+        ],
+        "projects": [],
+        "dedupBasis": "reviewed-post-group",
+        "budgetMax": 50000,
+        "budgetBasis": "monthly",
+        "beds": [
+          2
+        ]
+      },
+      {
+        "key": "734bf7f47f010332d1c89e27",
+        "report": "Oct 14",
+        "ref": "O14-03984",
+        "segment": "Condo",
+        "transaction": "For Lease",
+        "places": [
+          "BGC"
+        ],
+        "projects": [],
+        "dedupBasis": "reviewed-post-group",
+        "budgetMax": 100000,
+        "budgetBasis": "monthly",
+        "beds": [
+          2
+        ]
+      },
+      {
+        "key": "efd4a8bb0ff54d050bf08e2f",
+        "report": "Oct 14",
+        "ref": "O14-03988",
+        "segment": "Condo",
+        "transaction": "For Lease",
+        "places": [
+          "BGC"
+        ],
+        "projects": [
+          "Bellagio"
+        ],
+        "dedupBasis": "reviewed-post-group",
+        "budgetMax": 80000,
+        "budgetBasis": "monthly",
+        "beds": [
+          2
+        ],
+        "furnishing": "Fully furnished"
+      },
+      {
+        "key": "490feb17992a73afe7c7cfa5",
+        "report": "Oct 14",
+        "ref": "O14-04011",
+        "segment": "Condo",
+        "transaction": "For Lease",
+        "places": [
+          "BGC"
+        ],
+        "projects": [],
+        "dedupBasis": "reviewed-post-group",
+        "budgetMax": 45000,
+        "budgetBasis": "monthly",
+        "beds": [
+          1
+        ],
+        "furnishing": "Fully furnished"
+      },
+      {
+        "key": "61bf621746b0d22ee303c390",
+        "report": "Oct 14",
+        "ref": "O14-04099",
+        "segment": "Condo",
+        "transaction": "For Lease",
+        "places": [
+          "Malate"
+        ],
+        "projects": [],
+        "dedupBasis": "reviewed-post-group",
+        "budgetMax": 40000,
+        "budgetBasis": "monthly",
+        "beds": [
+          1
+        ]
+      },
+      {
+        "key": "da75a418b16c99408ccbb06d",
+        "report": "Oct 14",
+        "ref": "O14-04352",
+        "segment": "Office",
+        "transaction": "For Lease",
+        "places": [
+          "BGC",
+          "Taguig"
+        ],
+        "projects": [],
+        "dedupBasis": "reviewed-post-group",
+        "budgetMax": 150000,
+        "budgetBasis": "monthly",
+        "furnishing": "Fully furnished"
+      },
+      {
+        "key": "a755f56c91f0d364bdf46951",
+        "report": "Oct 14",
+        "ref": "O14-04427",
+        "segment": "Lot / Land",
+        "transaction": "For Sale",
+        "places": [],
+        "projects": [
+          "Corinthian",
+          "Whiteplains",
+          "Dasmarinas",
+          "Urdaneta",
+          "San Lorenzo",
+          "Magallanes"
+        ],
+        "dedupBasis": "reviewed-post-group",
+        "budgetMax": 500000000,
+        "budgetBasis": "sale-total",
+        "areaMin": 500
+      },
+      {
+        "key": "96e138395a358d9abc727713",
+        "report": "Oct 14",
+        "ref": "O14-04675",
+        "segment": "Condo",
+        "transaction": "For Sale",
+        "places": [
+          "BGC"
+        ],
+        "projects": [
+          "One McKinley",
+          "Serendra",
+          "East Gallery Place",
+          "West Gallery Place",
+          "Maridien",
+          "8 Forbes",
+          "Uptown Parksuites",
+          "Park Triangle"
+        ],
+        "dedupBasis": "reviewed-post-group",
+        "budgetMax": 50000000,
+        "budgetBasis": "sale-total",
+        "beds": [
+          3
+        ]
+      },
+      {
+        "key": "0331b1a5e3813d6c92f2f0cc",
+        "report": "Oct 14",
+        "ref": "O14-05014",
+        "segment": "Condo",
+        "transaction": "For Lease",
+        "places": [
+          "BGC"
+        ],
+        "projects": [
+          "Two Serendra"
+        ],
+        "dedupBasis": "reviewed-post-group",
+        "budgetMax": 100000,
+        "budgetBasis": "monthly",
+        "beds": [
+          2
+        ],
+        "furnishing": "Fully furnished"
+      },
+      {
+        "key": "9f8c73fea646557dd4694bb7",
+        "report": "Oct 14",
+        "ref": "O14-05034",
+        "segment": "Condo",
+        "transaction": "For Lease",
+        "places": [
+          "BGC"
+        ],
+        "projects": [
+          "Park Triangle",
+          "Uptown Ritz"
+        ],
+        "dedupBasis": "reviewed-post-group",
+        "budgetMax": 160000,
+        "budgetBasis": "monthly",
+        "beds": [
+          2,
+          3
+        ]
+      },
+      {
+        "key": "3f078ac16af1c3bc153ae60b",
+        "report": "Oct 14",
+        "ref": "O14-05090",
+        "segment": "Condo",
+        "transaction": "For Lease",
+        "places": [
+          "BGC"
+        ],
+        "projects": [
+          "Serendra"
+        ],
+        "dedupBasis": "reviewed-post-group",
+        "budgetMax": 80000,
+        "budgetBasis": "monthly",
+        "beds": [
+          2
+        ]
+      },
+      {
+        "key": "80cb8f85589ea95153cf7faa",
+        "report": "Oct 14",
+        "ref": "O14-05159",
+        "segment": "Condo",
+        "transaction": "For Lease",
+        "places": [
+          "BGC"
+        ],
+        "projects": [],
+        "dedupBasis": "reviewed-post-group",
+        "budgetMax": 35000,
+        "budgetBasis": "monthly",
+        "beds": [
+          1
+        ]
+      },
+      {
+        "key": "78d4946f22f0891701f5ca96",
+        "report": "Oct 14",
+        "ref": "O14-05348",
+        "segment": "House / Apartment",
+        "transaction": "For Lease",
+        "places": [
+          "Makati",
+          "Malate"
+        ],
+        "projects": [],
+        "dedupBasis": "reviewed-post-group",
+        "budgetMax": 150000,
+        "budgetBasis": "monthly",
+        "beds": [
+          4
+        ],
+        "areaMin": 200
+      },
+      {
+        "key": "2b076e3ad6f7f636c6f19af0",
+        "report": "Oct 14",
+        "ref": "O14-05630",
+        "segment": "Condo",
+        "transaction": "For Lease",
+        "places": [
+          "Makati"
+        ],
+        "projects": [
+          "Red Residences"
+        ],
+        "dedupBasis": "reviewed-post-group",
+        "budgetMax": 25000,
+        "budgetBasis": "monthly",
+        "furnishing": "Fully furnished"
+      },
+      {
+        "key": "97118063349d4fd6b5de9b8e",
+        "report": "Oct 14",
+        "ref": "O14-06985",
+        "segment": "Warehouse",
+        "transaction": "For Sale",
+        "places": [
+          "North Caloocan",
+          "Valenzuela"
+        ],
+        "projects": [],
+        "dedupBasis": "reviewed-post-group",
+        "budgetMax": 100000000,
+        "budgetBasis": "sale-total"
+      },
+      {
+        "key": "fe985b58f8ae6e3b4b5c5a78",
+        "report": "Oct 14",
+        "ref": "O14-07399",
+        "segment": "House & Lot",
+        "transaction": "For Lease",
+        "places": [
+          "Daang Hari"
+        ],
+        "projects": [],
+        "dedupBasis": "reviewed-post-group",
+        "budgetMax": 85000,
+        "budgetBasis": "monthly",
+        "beds": [
+          4
+        ]
+      },
+      {
+        "key": "589f2d77c6f461b06ecec47d",
+        "report": "Oct 14",
+        "ref": "O14-07521",
+        "segment": "Condo",
+        "transaction": "For Lease",
+        "places": [
+          "BGC"
+        ],
+        "projects": [
+          "East Gallery Place"
+        ],
+        "dedupBasis": "reviewed-post-group",
+        "budgetMax": 300000,
+        "budgetBasis": "monthly",
+        "beds": [
+          3
+        ]
+      },
+      {
+        "key": "1f37948c45a1935b54fabed8",
+        "report": "Oct 14",
+        "ref": "O14-07525",
+        "segment": "Condo",
+        "transaction": "For Lease",
+        "places": [
+          "BGC"
+        ],
+        "projects": [
+          "West Gallery Place",
+          "East Gallery Place"
+        ],
+        "dedupBasis": "reviewed-post-group",
+        "budgetMax": 150000,
+        "budgetBasis": "monthly",
+        "beds": [
+          2
+        ]
+      },
+      {
+        "key": "a37c35f7670fb484f31d68ba",
+        "report": "Oct 14",
+        "ref": "O14-07527",
+        "segment": "Condo",
+        "transaction": "For Lease",
+        "places": [
+          "BGC"
+        ],
+        "projects": [
+          "East Gallery Place"
+        ],
+        "dedupBasis": "reviewed-post-group",
+        "budgetMax": 300000,
+        "budgetBasis": "monthly",
+        "beds": [
+          3
+        ],
+        "furnishing": "Semi furnished"
+      },
+      {
+        "key": "e5aecf2cb82a558fd7117346",
+        "report": "Oct 14",
+        "ref": "O14-07574",
+        "segment": "Condo",
+        "transaction": "For Lease",
+        "places": [
+          "BGC"
+        ],
+        "projects": [],
+        "dedupBasis": "reviewed-post-group",
+        "budgetMax": 85000,
+        "budgetBasis": "monthly",
+        "beds": [
+          1,
+          2
+        ]
+      },
+      {
+        "key": "debc7ac4eef146a40185cd03",
+        "report": "Oct 14",
+        "ref": "O14-07710",
+        "segment": "Condo",
+        "transaction": "For Lease",
+        "places": [
+          "Makati",
+          "Mandaluyong",
+          "San Juan",
+          "Pasay",
+          "Pasig",
+          "BGC"
+        ],
+        "projects": [],
+        "dedupBasis": "reviewed-post-group",
+        "budgetMax": 25000,
+        "budgetBasis": "monthly",
+        "beds": [
+          2
+        ]
+      },
+      {
+        "key": "9846984d3550b471c5968a2a",
+        "report": "Oct 14",
+        "ref": "O14-08132",
+        "segment": "Condo",
+        "transaction": "For Lease",
+        "places": [
+          "Salcedo",
+          "Legazpi"
+        ],
+        "projects": [
+          "Two Roxas Triangle",
+          "Park Terraces",
+          "Garden Towers",
+          "The Residences at Greenbelt",
+          "Forbes Tower"
+        ],
+        "dedupBasis": "reviewed-post-group",
+        "budgetMax": 250000,
+        "budgetBasis": "monthly",
+        "beds": [
+          3,
+          4
+        ],
+        "furnishing": "Semi furnished"
+      },
+      {
+        "key": "0bb52ca73dcd3593ef83a012",
+        "report": "Oct 14",
+        "ref": "O14-08149",
+        "segment": "Condo",
+        "transaction": "For Lease",
+        "places": [
+          "Makati"
+        ],
+        "projects": [],
+        "dedupBasis": "reviewed-post-group",
+        "budgetMax": 150000,
+        "budgetBasis": "monthly",
+        "beds": [
+          1,
+          2
+        ]
+      },
+      {
+        "key": "19741fdf616de89b011f5f15",
+        "report": "Oct 14",
+        "ref": "O14-08575",
+        "segment": "Condo",
+        "transaction": "For Lease",
+        "places": [
+          "BGC"
+        ],
+        "projects": [],
+        "dedupBasis": "reviewed-post-group",
+        "budgetMax": 80000,
+        "budgetBasis": "monthly",
+        "areaMin": 50
+      },
+      {
+        "key": "8e5539c7b546610af0fc56fb",
+        "report": "Oct 14",
+        "ref": "O14-09384",
+        "segment": "Lot / Land",
+        "transaction": "For Lease",
+        "places": [
+          "Metro Manila"
+        ],
+        "projects": [],
+        "dedupBasis": "reviewed-post-group",
+        "budgetMax": 250000,
+        "budgetBasis": "monthly",
+        "areaMin": 1000,
+        "areaMax": 1500
+      },
+      {
+        "key": "e8259c589037dbc6ca54e0f2",
+        "report": "Oct 14",
+        "ref": "O14-09953",
+        "segment": "Condo",
+        "transaction": "For Lease",
+        "places": [
+          "BGC"
+        ],
+        "projects": [
+          "Avida Towers 34th",
+          "Park Triangle"
+        ],
+        "dedupBasis": "reviewed-post-group",
+        "budgetMax": 50000,
+        "budgetBasis": "monthly",
+        "beds": [
+          2
+        ]
+      },
+      {
+        "key": "4aef0bdff8f104dc913c8873",
+        "report": "Oct 14",
+        "ref": "O14-10158",
+        "segment": "Lot / Land",
+        "transaction": "For Sale",
+        "places": [
+          "Carmona",
+          "Biñan"
+        ],
+        "projects": [],
+        "dedupBasis": "reviewed-post-group",
+        "budgetMax": 1500000,
+        "budgetBasis": "sale-total",
+        "areaMin": 70,
+        "areaMax": 100
+      },
+      {
+        "key": "63491453964ccdca5dda68ea",
+        "report": "Oct 14",
+        "ref": "O14-10372",
+        "segment": "Condo",
+        "transaction": "For Sale",
+        "places": [
+          "BGC"
+        ],
+        "projects": [
+          "Two Serendra"
+        ],
+        "dedupBasis": "reviewed-post-group",
+        "budgetMax": 19000000,
+        "budgetBasis": "sale-total",
+        "beds": [
+          2
+        ]
+      },
+      {
+        "key": "206593e7c6c130fa8cd26293",
+        "report": "Oct 14",
+        "ref": "O14-10374",
+        "segment": "Condo",
+        "transaction": "For Sale",
+        "places": [
+          "BGC"
+        ],
+        "projects": [
+          "One Serendra"
+        ],
+        "dedupBasis": "reviewed-post-group",
+        "budgetMax": 55000000,
+        "budgetBasis": "sale-total",
+        "beds": [
+          2
+        ]
+      },
+      {
+        "key": "2c2c14f4b18fed0b38eb2a1c",
+        "report": "Oct 14",
+        "ref": "O14-10484",
+        "segment": "House & Lot",
+        "transaction": "For Lease",
+        "places": [
+          "Makati"
+        ],
+        "projects": [
+          "Bel Air",
+          "San Lorenzo",
+          "Magallanes"
+        ],
+        "dedupBasis": "reviewed-post-group",
+        "budgetMax": 250000,
+        "budgetBasis": "monthly",
+        "beds": [
+          4
+        ]
+      }
+    ]
+  },
+  "screening": [
+    {
+      "label": "Multiple requests — qualify individually",
+      "count": 18
+    },
+    {
+      "label": "Budget follow-up",
+      "count": 147
+    },
+    {
+      "label": "Numeric budget disclosed",
+      "count": 58
+    },
+    {
+      "label": "Reconfirm timing",
+      "count": 26
+    },
+    {
+      "label": "Missing location / clarify terms",
+      "count": 6
+    },
+    {
+      "label": "Short stay / non-monthly — confirm terms",
+      "count": 5
+    }
+  ],
+  "retainedGroups": 260,
+  "sourceOccurrences": 340,
+  "repeatsCollapsed": 80,
+  "rankingRequirements": 43,
+  "heldGroups": 217,
+  "sourceSha256": "daf48771e2f406df9cde504f3a88a91656ff82ab897c7853753e170695227842"
+}

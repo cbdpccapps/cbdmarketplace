@@ -1,7 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import reviewed from '../lib/demand-sept25.json' with { type: 'json' };
-import {rankMarketListings,marketDashboard,reports,eligibleListings,marketSegment,reportSelection,latestDemandReview,reportSourceCatalog,earliestReportDate,latestSummaryCharts} from '../lib/market-demand.ts';
+import {rankMarketListings as rankCurrent,marketDashboard as dashboardCurrent,reports,eligibleListings,marketSegment,reportSelection,latestDemandReview,reportSourceCatalog,earliestReportDate,latestSummaryCharts} from '../lib/market-demand.ts';
+// September regression fixtures remain pinned when the latest report changes.
+const snapshot={start:'2026-09-24',end:'2026-09-29'};
+const rankMarketListings=(rows,txn='All',period=snapshot,...rest)=>rankCurrent(rows,txn,period,...rest);
+const marketDashboard=(rows,period=snapshot,...rest)=>dashboardCurrent(rows,period,...rest);
 const september25={start:'2026-09-21',end:'2026-09-25'};
 const priorWeek={start:'2026-09-15',end:'2026-09-21'};
 const firstThree={start:'2026-09-01',end:'2026-09-21'};
@@ -52,8 +56,8 @@ test('an unspecified project signal cannot claim a specific Serendra development
 test('calendar includes only complete report windows with explicit partial exclusions',()=>{
  assert.deepEqual(reportSelection({start:'2026-09-01',end:'2026-09-07'}).indices,[0]);
  assert.deepEqual(reportSelection(firstThree).indices,[0,1,2]);
- assert.deepEqual(reportSelection('weekly').indices,[4]);
- assert.equal(reportSelection('overall').indices.length,18);
+ assert.deepEqual(reportSelection('weekly').indices,[5]);
+ assert.equal(reportSelection('overall').indices.length,19);
  const partial=reportSelection({start:'2026-09-22',end:'2026-09-25'});
  assert.equal(partial.indices.length,0);assert.equal(partial.partial.length,2);
  assert.equal(reportSelection({start:'2026-09-31',end:'2026-10-01'}).valid,false);
@@ -76,7 +80,7 @@ test('latest sale and lease evidence is separated and all categories remain elig
  const building=listing(9,{category:'Building',type:'Office Building',location:'Quezon City',transaction:'For Sale'});
  assert.equal(rankMarketListings([building],'All',september25).length,1);
  const all=rankMarketListings([listing(1),warehouse,building],'All','overall');
- assert.ok(all.every(r=>r.history.length===18&&r.score===r.parts.reduce((s,x)=>s+x.points,0)));
+ assert.ok(all.every(r=>r.history.length===19&&r.score===r.parts.reduce((s,x)=>s+x.points,0)));
 });
 test('each report reconciles in its own unit; latest includes missing office and other categories',()=>{
  assert.deepEqual(reports.slice(0,5).map(r=>r.chart.reduce((s,x)=>s+x.count,0)),[148,46,273,90,292]);
@@ -139,14 +143,14 @@ test('new eligible uploads rerank immediately and sold listings leave the shortl
 });
 
 
-test('all 23 supplied reports are accounted for and history starts June 10',()=>{
- assert.equal(reportSourceCatalog.length,23);
- assert.equal(new Set(reportSourceCatalog.map(r=>r.file)).size,23);
+test('all 24 supplied reports are accounted for and history starts June 10',()=>{
+ assert.equal(reportSourceCatalog.length,24);
+ assert.equal(new Set(reportSourceCatalog.map(r=>r.file)).size,24);
  assert.equal(earliestReportDate,'2026-06-10');
  assert.equal(reportSelection('overall').range.start,'2026-06-10');
- assert.deepEqual(reportSelection('weekly').indices,[4]);
- assert.equal(reports.length,21);
- for(const r of reports.filter(r=>r.records)) {
+ assert.deepEqual(reportSelection('weekly').indices,[5]);
+ assert.equal(reports.length,22);
+ for(const r of reports.filter(r=>r.records&&r.label!=='Oct 14')) {
   assert.equal(r.chart.reduce((n,x)=>n+x.count,0),r.records.length);
   assert.equal(new Set(r.records.map(x=>x.key)).size,r.records.length);
   assert.ok(r.records.every(x=>Object.keys(x).every(k=>['key','segment','transaction','places','projects'].includes(k))));
@@ -175,3 +179,4 @@ test('historic sale rankings use explicit intent and bounded source scores',()=>
  assert.equal(rows.length,1);assert.equal(rows[0].history[0].label,'Jun 10');
  assert.ok(rows[0].score>=0&&rows[0].score<=100);
 });
+

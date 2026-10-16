@@ -1,4 +1,6 @@
 import historicalDemand from './demand-history.json' with { type: 'json' };
+import october14 from './demand-oct14.json' with { type: 'json' };
+export const octoberReview=october14;
 import { selectDemandEvidence, scoreDemandEvidence } from './demand-evidence.ts';
 import september29Data from './demand-sept29.json' with { type: 'json' };
 const {report:september29,priorityProjects:september29PriorityProjects}=september29Data;
@@ -26,10 +28,12 @@ const reviewedCounts=Object.fromEntries([...new Set(september25.records.map(r=>r
 const newSignals=(field:'places'|'projects')=>Object.fromEntries(segments.map(segment=>[segment,[...new Set(september25.records.filter(r=>r.segment===segment&&r.transaction!=='Multiple').flatMap(r=>r[field]))]])) as Signals;
 reports.push({label:'Sep 25',coverage:'Sep 21–25',start:'2026-09-21',end:'2026-09-25',posts:133,opportunities:90,unit:'Reviewed demand records (not unique clients)',counts:reviewedCounts,chart:Object.entries(reviewedCounts).map(([label,count])=>({label,count})),places:newSignals('places'),projects:newSignals('projects')});
 reports.push({...september29,chart:Object.entries(september29.counts).map(([label,count])=>({label,count}))});
+reports.push(october14.report);
 export const latestReportIndex=reports.length-1;
 reports.push(...historicalDemand.reports as Report[]);
 export const earliestReportDate=reports.reduce((min,r)=>r.start!<min?r.start!:min,reports[0].start!);
 export const reportSourceCatalog=[
+ {file:october14.report.source,coverage:'Oct 5–14, 2026 (report window; post dates unavailable)',requirements:10496,retained:260,status:`340 retained occurrences → 260 post groups; 80 repeats collapsed. ${october14.rankingRequirements} individually qualified requirements used for rankings; ${october14.heldGroups} groups held for qualification. Not verified buyer counts.`},
  {file:'Weekly Client Demand Report September 21 to 29 2026.pdf',coverage:'Sep 24–29, 2026 (dates inside PDF)',requirements:377,retained:292,status:'Updated summary of the existing September 29 dataset; counted once'},
  {file:september25.source,coverage:'Sep 21–25, 2026',requirements:105,retained:90,status:'Previously imported; 15 unsuitable/repeated rows excluded'},
  {file:'CBD_Weekly_Real_Estate_Demand_Report_September_15-21_2026_FINAL.pdf',coverage:'Sep 15–21, 2026',requirements:434,retained:273,status:'Previously imported'},

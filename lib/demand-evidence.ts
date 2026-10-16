@@ -1,10 +1,11 @@
 import imported from './demand-evidence.json' with { type: 'json' };
+import october14 from './demand-oct14.json' with { type: 'json' };
 import {propertyPrice} from './property-price.ts';
 
 export type EvidenceRecord={key:string;report:string;ref:string;segment:string;transaction:string;places:string[];projects:string[];dedupBasis:string;budgetMax?:number;budgetBasis?:string;areaMin?:number;areaMax?:number;beds?:number[];furnishing?:string};
 type ReportWindow={label:string;end?:string};
 type Candidate={category:string;transaction:string;projectName?:string;location:string;price:number;priceLabel:string;area:number;beds?:number;furnishing?:string};
-export const evidenceRecords:EvidenceRecord[]=imported.records;
+export const evidenceRecords:EvidenceRecord[]=[...imported.records,...october14.report.records];
 const norm=(s:string)=>s.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 const placeKey=(s:string)=>norm(s).replace(/bonifacio global city/g,'bgc').replace(/\bqc\b/g,'quezon city');
 const phrase=(text:string,name:string)=>!!name&&` ${placeKey(text)} `.includes(` ${placeKey(name)} `);
