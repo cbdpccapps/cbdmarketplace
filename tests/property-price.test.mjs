@@ -24,16 +24,16 @@ test('period labels and decimals remain accurate',()=>{
  assert.match(propertyPrice({priceLabel:'P1M VAT inclusive'}).label,/VAT inclusive/);
 });
 test('project gaps follow dates, eligibility and transaction rather than subtracting buyers from stock',()=>{
- const empty=projectInventoryGaps([],'weekly');assert.ok(empty.length>0);assert.ok(empty.every(r=>r.available===0&&r.uncovered===r.demand));
+ const empty=projectInventoryGaps([],{start:'2026-09-24',end:'2026-09-29'});assert.ok(empty.length>0);assert.ok(empty.every(r=>r.available===0&&r.uncovered===r.demand));
  assert.equal(projectInventoryGaps([],{start:'2026-10-01',end:'2026-10-07'}).length,0);
  const target=empty.find(g=>g.project==='Park Terraces'&&g.transaction==='For Sale');assert.ok(target);
  const p={id:1,title:'Park Terraces',projectName:'Park Terraces',location:'Makati',category:'Residential Condominium',type:'Condominium Unit',price:0,priceLabel:'Not provided',area:0,transaction:'For Sale',status:'Active',image:''};
- const row=projectInventoryGaps([p],'weekly').find(g=>g.project===target.project&&g.transaction===target.transaction);
+ const row=projectInventoryGaps([p],{start:'2026-09-24',end:'2026-09-29'}).find(g=>g.project===target.project&&g.transaction===target.transaction);
  assert.equal(row.available,1);assert.ok(row.covered>0);
- const leased=projectInventoryGaps([{...p,transaction:'For Lease'}],'weekly').find(g=>g.project===target.project&&g.transaction===target.transaction);
+ const leased=projectInventoryGaps([{...p,transaction:'For Lease'}],{start:'2026-09-24',end:'2026-09-29'}).find(g=>g.project===target.project&&g.transaction===target.transaction);
  assert.equal(leased.available,0);
- const sold=projectInventoryGaps([{...p,status:'Sold'}],'weekly').find(g=>g.project===target.project&&g.transaction===target.transaction);
+ const sold=projectInventoryGaps([{...p,status:'Sold'}],{start:'2026-09-24',end:'2026-09-29'}).find(g=>g.project===target.project&&g.transaction===target.transaction);
  assert.equal(sold.available,0);
- const keys=new Set(reportEvidence('weekly').unique.filter(r=>r.record.projects.includes('Park Terraces')&&r.record.transaction==='For Sale').map(r=>r.key));
+ const keys=new Set(reportEvidence({start:'2026-09-24',end:'2026-09-29'}).unique.filter(r=>r.record.projects.includes('Park Terraces')&&r.record.transaction==='For Sale').map(r=>r.key));
  assert.equal(row.demand,keys.size);
 });

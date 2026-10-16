@@ -7,6 +7,9 @@ export function listingRates(p:RateProperty){
  const lines=text.split(/\r?\n|;|(?=\b(?:selling price|sale price|rental rate|lease rate|leasing rate)\s*:)/i);
  const labels={ 'For Sale':/(?:selling\s*(?:price|rate)|sale\s*price|price\s*for\s*sale|for\s*sale)\s*[:=\-–]?\s*/i, 'For Lease':/(?:(?:rental|rent|lease|leasing)\s*(?:rate|price)|rent|price\s*for\s*(?:rent|lease)|for\s*(?:lease|rent))\s*[:=\-–]?\s*/i };
  return transactions.map(transaction=>{
+  // The editable price belongs to the listing's selected transaction. Raw text
+  // remains a fallback and may supply the other rate for a dual-intent listing.
+  if((transactions.length===1||transaction===p.transaction)&&((p.price||0)>0||/\d/.test(p.priceLabel||'')))return {transaction,label:formatPropertyPrice({...p,transaction})};
   let quote='';
   for(let i=0;i<lines.length;i++){
    const match=labels[transaction].exec(lines[i]);if(!match)continue;

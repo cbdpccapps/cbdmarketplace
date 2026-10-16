@@ -1,5 +1,6 @@
 "use client";
 import {ListingRates} from "./listing-rates";
+import {editedPrice} from "../lib/edited-price";
 import {InventoryCounts} from "./inventory-counts";
 import {AssistWithAI} from "./assist-with-ai";
 import {expandAreaLabels} from "../lib/property-area-labels";
@@ -3099,6 +3100,7 @@ function AddProperty({
   const [listingUrl, setListingUrl] = useState("");
   const [importing, setImporting] = useState(false);
   const [importError, setImportError] = useState("");
+  const [importNotice, setImportNotice] = useState("");
   const [pasteStatus, setPasteStatus] = useState("");
   const [mediaBusy,setMediaBusy]=useState(false);
   const mediaCompression=useRef<AbortController|null>(null);
@@ -3195,6 +3197,7 @@ function AddProperty({
   async function importListingLink() {
     setImporting(true);
     setImportError("");
+    setImportNotice("");
     try {
       const response = await fetch("/api/import-listing", {
         method: "POST",
@@ -3206,21 +3209,27 @@ function AddProperty({
         images?: string[];
         title?: string;
         error?: string;
+        imagesOnly?: boolean;
+        notice?: string;
       };
       if (!response.ok) {
         setImportError(data.error || "Unable to import this link.");
         return;
       }
-      const imported = (data.images ?? []).slice(0, 12).map((url, index) => ({
+      const imported = (data.images ?? []).slice(0, data.imagesOnly?60:12).map((url, index) => ({
         id: Date.now() + index,
         url,
         remoteUrl: url,
         name: `Imported photo ${index + 1}`,
         category: index === 0 ? "Cover suggestion" : "AI suggestion",
       }));
-      setRaw(data.rawText || data.title || "");
-      setPhotos(imported);
-      setCoverId(imported[0]?.id ?? null);
+      if(data.imagesOnly){
+        setPhotos(current=>[...current,...imported.filter(photo=>!current.some(existing=>existing.remoteUrl===photo.remoteUrl))]);
+        setCoverId(current=>current??imported[0]?.id??null);
+      }else{
+        setRaw(data.rawText || data.title || "");setPhotos(imported);setCoverId(imported[0]?.id ?? null);
+      }
+      setImportNotice(data.notice||'');
       setSourceMode("paste");
     } catch {
       setImportError("Unable to reach the listing importer. Please try again.");
@@ -3306,6 +3315,7 @@ function AddProperty({
               <Link2 size={16} /> Import listing link
             </button>
           </div>
+          {importNotice&&<p role="status">{importNotice}</p>}
           {sourceMode === "link" && (
             <div className="link-import-row">
               <label>
@@ -3314,7 +3324,7 @@ function AddProperty({
                   type="url"
                   value={listingUrl}
                   onChange={(event) => setListingUrl(event.target.value)}
-                  placeholder="Paste a public Facebook, Lamudi or DotProperty listing link"
+                  placeholder="Paste a public Google Photos album or Facebook, Lamudi, DotProperty link"
                 />
               </label>
               <button
@@ -9954,7 +9964,7 @@ function EditListingModal({
   const update = <K extends keyof ListingEditState>(
     key: K,
     value: ListingEditState[K],
-  ) => setValues((current) => ({ ...current, [key]: value }));
+  ) => setValues((current) => ({ ...current, ...(key==='price'||key==='priceLabel'?editedPrice(current,key,String(value)):{[key]:value}) }));
   const changePropertySelection = (category: string, type: string) =>
     setValues((current) => {
       const kind = requirementKind(category, type);

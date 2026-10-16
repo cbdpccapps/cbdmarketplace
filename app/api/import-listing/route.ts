@@ -1,5 +1,6 @@
 import { requireProfile } from "@/lib/auth";
 import { getRuntimeEnv } from "@/lib/runtime-env";
+import {isGooglePhotosLink,importGooglePhotos} from '@/lib/google-photos-import';
 
 const supportedHosts = ["facebook.com", "fb.watch", "lamudi.com.ph", "dotproperty.com.ph"];
 
@@ -73,7 +74,10 @@ export async function POST(request: Request) {
     await requireProfile(request);
     const payload = await request.json() as { url?: string };
     const url = String(payload.url || "").trim();
-    if (!supportedUrl(url)) return Response.json({ error: "Use a public Facebook, Lamudi or DotProperty listing link." }, { status: 400 });
+    if(isGooglePhotosLink(url)){
+      try{return Response.json(await importGooglePhotos(url));}catch(error){return Response.json({error:error instanceof Error?error.message:'Unable to import Google Photos album.'},{status:422});}
+    }
+    if (!supportedUrl(url)) return Response.json({ error: "Use a public Google Photos album, Facebook, Lamudi or DotProperty listing link." }, { status: 400 });
 
     const env = getRuntimeEnv();
     if (!env.APIFY_API_TOKEN) {

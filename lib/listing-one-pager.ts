@@ -2,7 +2,6 @@ import {listingTransactionLabel} from './listing-transactions';
 import {expandAreaLabels} from './property-area-labels';
 import {formatPropertyPrice} from './property-price';
 import {detectProjectName} from './property-project';
-import {listingLink} from './listing-links';
 import {videoThumbnail} from './video-thumbnail';
 
 export type OnePagerProperty = {
@@ -18,6 +17,8 @@ export type OnePagerProperty = {
 const clean=(v:unknown)=>String(v??'').normalize('NFKC').replace(/[\u0000-\u001f]/g,' ').replace(/\s+/g,' ').trim();
 const present=(v:unknown)=>!!clean(v)&&! /^(?:not provided|n\/a|none|unknown|—|-)$/i.test(clean(v));
 const privateDetail=/commission|owner|contact|viber|whatsapp|https?:|@|\+?63\s*9\d|\b09[\d\s-]{9,}\b/i;
+// These non-identifying property facts may mention the owner; names and contacts may not.
+const safeDetail=(v:string)=>!privateDetail.test(v.replace(/owner[- ]occupied|owner(?:'s)?\s+(?:relocation|relocating|migrating)/gi,''));
 export function onePagerProject(p:OnePagerProperty){
  const name=detectProjectName(p);
  if(!/^(?:suite|suites|unit|residence|tower)$/i.test(name))return name;
@@ -28,11 +29,11 @@ export function onePagerProject(p:OnePagerProperty){
 // Only allow property facts into the shareable PDF, never export entire raw/private records.
 export function onePagerFacts(p:OnePagerProperty){
  const raw=expandAreaLabels([p.rawText,p.description].filter(Boolean).join('\n')).replace(/\*\*|__/g,'');
- const labelled=(names:string)=>raw.match(new RegExp(`(?:^|[\\n\\r])[^\\p{L}\\p{N}]{0,5}(?:${names})\\s*[:=]\\s*([^\\n\\r]+)`,'iu'))?.[1]?.trim()||'';
+ const labelled=(names:string)=>raw.match(new RegExp(`(?:^|[\\n\\r])[^\\p{L}\\p{N}\\n\\r]{0,5}(?:${names})[^\\S\\n\\r]*[:=][^\\S\\n\\r]*([^\\n\\r]+)`,'iu'))?.[1]?.trim()||'';
  const numeric=(names:string)=>labelled(names).match(/\d[\d,]*(?:\.\d+)?/)?.[0]||'';
  const text=(value:unknown,names:string)=>{
   const v=present(value)?clean(value):clean(labelled(names));
-  return privateDetail.test(v)?'':v;
+  return safeDetail(v)?v:'';
  };
  const facts:[string,string][]=[];
  const add=(label:string,v:unknown)=>{if(present(v))facts.push([label,clean(v)]);};
@@ -42,11 +43,12 @@ export function onePagerFacts(p:OnePagerProperty){
    const line=original.replace(/^[^\p{L}\p{N}]+/u,'').trim();
    if(new RegExp(`^(?:${names})\\s*:?$`,'i').test(line)){active=true;continue;}
    if(!active)continue;
-   if(!line){if(collected.length)break;continue;}
-   if(/^[^:]{2,45}:|^(?:for sale|for lease|price|selling price|rental rate|contact|owner|commission|private|internal|location|payment terms|amenities|features|property details|original raw)/i.test(line))break;
-   if(privateDetail.test(line))break;
-   if(line.length<160)collected.push(clean(line));
-   if(collected.length===4)break;
+   if(!line)continue;
+   if(/^(?:contact|owner|commission|private|internal|lease terms?|payment terms|rental terms|selling price|rental rate|leasing rate|association dues|availability|location|amenities|inclusions)\s*:/i.test(line))break;
+   if(/^(?:for sale|for lease|contact us|licensed real estate|original raw)/i.test(line)||/^\s*#/.test(original))break;
+   if(/^(?:property details|office details|warehouse details|property features|unit features|features and amenities|property highlights|highlights|property type|property size|location|amenities|building amenities|features|inclusions|appliances|sale terms|payment terms|rental terms|lease terms|selling price|rental rate|leasing rate|price|private details|internal details|contact|owner|commission)\s*:?$/i.test(line))break;
+   if(!safeDetail(line))continue;
+   collected.push(clean(line));
   }
   return [...new Set(collected)].join('; ');
  };
@@ -79,7 +81,10 @@ export function onePagerFacts(p:OnePagerProperty){
  add('Facing / view',text('', 'facing|orientation|view|views'));
  add('Balcony',text('', 'balcony|balconies'));
  add('Maid / utility',text('', 'maid.?s? room|utility room|service area'));
- add('Features',text('', 'features|unit features|property features')||section('features|unit features|property features|features and amenities'));
+ add('Design / layout',section('property type'));
+ add('Features',[text('', 'features|unit features|property features'),section('features|unit features|property features|features and amenities')].filter(Boolean).join('; '));
+ add('Highlights',section('property highlights|highlights'));
+ add('Additional details',section('property details|office details|warehouse details'));
  add('Inclusions',text('', 'inclusions|included|appliances')||section('inclusions|appliances'));
  add('Amenities',text('', 'amenities|building amenities')||section('amenities|building amenities'));
  add('Lease term',text('', 'lease term|minimum lease|minimum lease term'));
@@ -89,8 +94,27 @@ export function onePagerFacts(p:OnePagerProperty){
  add('Occupancy',text('', 'occupancy|occupancy status|tenancy status'));
  add('Pet policy',text('', 'pets|pet policy'));
  add('Title / tenure',text('', 'title status|title type|ownership type|tenure'));
+ add('Sale terms',section('sale terms'));
+ add('Building specifications',section('building specifications|building features|building facilities'));
  add('Availability',text(p.availability,'availability|available from|turnover'));
- return facts;
+ // Unsectioned raw messages are common for offices, warehouses and land.
+ // Retain explicit feature bullets instead of requiring a particular template.
+ const already=facts.map(([,v])=>v.toLowerCase()).join('; ');
+ const extra=raw.split(/\r?\n/).map(line=>line.replace(/^[^\p{L}\p{N}]+/u,'').trim()).filter(line=>{
+  if(!line||!safeDetail(line)||already.includes(line.toLowerCase()))return false;
+  if(/^(?:lot area|floor area|unit area|location|address|price|selling price|rental rate|for sale|for lease|budget|availability)\b/i.test(line))return false;
+  return /\b(?:ceiling|natural light|family room|balcon(?:y|ies)|kitchen|lanai|gazebo|solar panels?|creek|clean title|storey|story|design|subdivid|subdivisible|handover|elevators?|backup power|air.condition|telco|sprinkler|PEZA|year built|CUSA|truck access|loading bay|three.phase|3.phase|road access|frontage|fenced|gated|flood.free|zoning)\b/i.test(line)&&line.length<240;
+ });
+ add('Other specifications',[...new Set(extra)].join('; '));
+ // Remove repeated facts from raw/format sections without losing complementary details.
+ const seen=new Set<string>();
+ return facts.flatMap(([label,value])=>{
+  const items=value.split(';').map(v=>v.trim()).filter(v=>{
+   const key=(/^(?:Features|Highlights|Additional details|Inclusions|Amenities|Design \/ layout|Sale terms|Building specifications)$/.test(label)?'':label+' ')+v.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+   if(!key||seen.has(key))return false;seen.add(key);return true;
+  });
+  return items.length?[[label,items.join('; ')] as [string,string]]:[];
+ });
 }
 
 type Photo={url:string;isCover?:boolean};
@@ -101,21 +125,19 @@ async function loadImage(url:string){
  });
 }
 
-// A single, high-resolution JPEG page with a real PDF link annotation. No print dialog required.
-export function singlePagePdf(jpeg:Uint8Array,width:number,height:number,url:string){
+// A single, high-resolution PDF page without internal website links.
+export function singlePagePdf(jpeg:Uint8Array,width:number,height:number){
  const encoder=new TextEncoder(),chunks:Uint8Array[]=[];let length=0;const offsets=[0];
  const put=(v:string|Uint8Array)=>{const bytes=typeof v==='string'?encoder.encode(v):v;chunks.push(bytes);length+=bytes.length;};
  const obj=(n:number,s:string)=>{offsets[n]=length;put(`${n} 0 obj\n${s}\nendobj\n`);};
  const w=841.89,h=595.28;
  put('%PDF-1.4\n');obj(1,'<< /Type /Catalog /Pages 2 0 R >>');obj(2,'<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
- obj(3,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${w} ${h}] /Resources << /XObject << /Image 4 0 R >> >> /Contents 5 0 R /Annots [6 0 R] >>`);
+ obj(3,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${w} ${h}] /Resources << /XObject << /Image 4 0 R >> >> /Contents 5 0 R >>`);
  offsets[4]=length;put(`4 0 obj\n<< /Type /XObject /Subtype /Image /Width ${width} /Height ${height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg.length} >>\nstream\n`);put(jpeg);put('\nendstream\nendobj\n');
  const content=`q ${w} 0 0 ${h} 0 0 cm /Image Do Q`;
  obj(5,`<< /Length ${encoder.encode(content).length} >>\nstream\n${content}\nendstream`);
- const uri=Array.from(encoder.encode(url)).map(x=>x.toString(16).padStart(2,'0')).join('');
- obj(6,`<< /Type /Annot /Subtype /Link /Rect [550 18 823 57] /Border [0 0 0] /A << /S /URI /URI <${uri}> >> >>`);
- const xref=length;put('xref\n0 7\n0000000000 65535 f \n');for(let i=1;i<=6;i++)put(`${String(offsets[i]).padStart(10,'0')} 00000 n \n`);
- put(`trailer\n<< /Size 7 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
+ const xref=length;put('xref\n0 6\n0000000000 65535 f \n');for(let i=1;i<=5;i++)put(`${String(offsets[i]).padStart(10,'0')} 00000 n \n`);
+ put(`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
  const bytes=new Uint8Array(length);let cursor=0;for(const chunk of chunks){bytes.set(chunk,cursor);cursor+=chunk.length;}return bytes;
 }
 
@@ -170,18 +192,33 @@ export async function createListingOnePager(p:OnePagerProperty){
  fit('PROPERTY DETAILS',804,49,430,25,1,'white',true);
  rect(804,67,428,2,gray);
  // Project and location already appear in the heading; use the row budget for other facts.
- const facts=onePagerFacts(p).filter(([label])=>label!=='Project'&&label!=='Location');const visible=facts.slice(0,12);let y=91;
- // Center larger text in responsive rows, while keeping every PDF on one page.
- const rowHeight=Math.min(76,Math.floor(648/Math.max(visible.length,1))-5);
- for(const [label,value] of visible){rect(804,y,428,rowHeight,'#ffffff');fit(label,817,y+rowHeight/2+5,143,15,2,'#596272',true,true);fit(value,975,y+rowHeight/2+7,244,20,2,ink,true,true);y+=rowHeight+5;}
+ const facts=onePagerFacts(p).filter(([label])=>label!=='Project'&&label!=='Location');let y=91;
+ const grouped=/^(?:Features|Highlights|Additional details|Inclusions|Amenities|Design \/ layout|Sale terms|Building specifications|Payment terms|Other specifications)$/;
+ function wrap(value:string,width:number,size:number){
+  ctx.font=`400 ${size}px Arial`;let line='';const lines:string[]=[];
+  for(const word of clean(value).split(' ')){const trial=line?`${line} ${word}`:word;if(line&&ctx.measureText(trial).width>width){lines.push(line);line=word;}else line=trial;}if(line)lines.push(line);return lines;
+ }
+ const layout=(size:number)=>facts.map(([label,value])=>{const block=grouped.test(label)||value.length>75;const lines=wrap(value,block?400:244,size);return {label,value,block,lines,height:block?32+lines.length*size*1.25:Math.max(36,14+lines.length*size*1.25)};});
+ let size=20,entries=layout(size);
+ while(size>16&&entries.reduce((n,r)=>n+r.height+5,0)>760){size--;entries=layout(size);}
+ let omitted=0;
+ for(const entry of entries){
+  const {label,block}=entry;let lines=entry.lines;let height=entry.height;
+  if(y+height>851){
+   const available=Math.floor((851-y-(block?32:14))/(size*1.25));
+   if(available<1){omitted++;continue;}
+   lines=lines.slice(0,available);height=block?32+lines.length*size*1.25:14+lines.length*size*1.25;omitted++;
+  }
+  rect(804,y,428,height,'white');
+  fit(label,817,block?y+19:y+height/2+5,block?400:143,14,2,'#596272',true,!block);
+  lines.forEach((line,i)=>fit(line,block?817:975,block?y+41+i*size*1.25:y+height/2+size*.35-(lines.length-1)*size*.625+i*size*1.25,block?400:244,size,1,ink,!block));
+  y+=height+5;
+ }
+ const visible=entries;
  if(!visible.length){rect(804,y,428,88,'white');fit('Please ask the property manager for specifications.',820,y+29,393,17,2);}
- const link=listingLink(window.location.origin,p.id);
- rect(804,807,428,45,gray);fit('View complete listing & all photos',820,835,395,17,1,navy,true);
- fit(`CBD PROPERTY CONSULTANCY  •  Listing ${p.id}${p.sample?'  •  SAMPLE':''}`,32,843,711,12,1,navy,true);
- fit('Details supplied by the listing uploader. Price and availability are subject to confirmation.',32,867,711,11,1,'#677386');
- if(facts.length>12)fit('Additional specifications in the complete listing.',804,878,426,11,1,'#d9dde6');
+ if(omitted)fit('Additional property details available on request.',804,878,426,11,1,'#d9dde6');
  const blob=await new Promise<Blob>((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('Could not generate PDF page.')),'image/jpeg',0.94));
- const pdf=singlePagePdf(new Uint8Array(await blob.arrayBuffer()),canvas.width,canvas.height,link);
- return {bytes:pdf,filename:`CBD-${p.id}-${(project||p.title).normalize('NFKD').replace(/[^a-zA-Z0-9]+/g,'-').slice(0,70)}.pdf`};
+ const pdf=singlePagePdf(new Uint8Array(await blob.arrayBuffer()),canvas.width,canvas.height);
+ return {bytes:pdf,filename:`CBD-${(project||p.title).normalize('NFKD').replace(/[^a-zA-Z0-9]+/g,'-').slice(0,70)}.pdf`};
 }
 function mutedColor(){return '#677386';}
