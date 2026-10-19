@@ -3072,6 +3072,24 @@ function AddProperty({
   const combinedRaw=[raw.trim(),extraDetails.trim()].filter(Boolean).join("\n\n");
   const [pdfStatus,setPdfStatus]=useState("");
   const pdfRef=useRef<HTMLInputElement>(null);
+  const attachmentPasteRef=useRef<HTMLDivElement>(null);
+  function pasteAttachment(event:React.ClipboardEvent<HTMLDivElement>){
+    event.preventDefault();event.stopPropagation();
+    if(pdfBusy||mediaBusy)return;
+    const files=Array.from(event.clipboardData.files);
+    if(!files.length)files.push(...Array.from(event.clipboardData.items).filter(item=>item.kind==='file').map(item=>item.getAsFile()).filter((file):file is File=>Boolean(file)));
+    if(files.length!==1){setPdfStatus(files.length?'Paste one PDF or image at a time.':'No image or PDF file found on the clipboard. Copy the image itself, or use Import PDF or image.');return;}
+    void importPdf(files[0]);
+  }
+  async function pasteAttachmentButton(){
+    attachmentPasteRef.current?.focus();
+    if(pdfBusy||mediaBusy)return;
+    try{
+      const files=await readCopiedImageFiles();
+      if(!files.length){setPdfStatus('No image found. Copy an image, then paste here with Ctrl+V / Cmd+V.');return;}
+      await importPdf(files[0]);
+    }catch{setPdfStatus('Clipboard access is unavailable. Click this attachment area and press Ctrl+V / Cmd+V, or choose a file.');}
+  }
   async function importPdf(file:File|undefined){
     if(!file||pdfBusy||mediaBusy)return;
     const isPdf=file.type==="application/pdf"||/\.pdf$/i.test(file.name);
@@ -3289,12 +3307,13 @@ function AddProperty({
             <span>Both methods continue to the same editable review.</span>
           </div>
           <div className="pdf-import" style={{padding:"12px 0"}}>
-            <div className={`pdf-drop-zone ${pdfDragging?"dragging":""}`} role="region" aria-label="Drop property PDF or image" aria-busy={pdfBusy}
+            <div ref={attachmentPasteRef} tabIndex={0} onPaste={pasteAttachment} onClick={event=>{if(event.target===event.currentTarget)attachmentPasteRef.current?.focus();}} className={`pdf-drop-zone ${pdfDragging?"dragging":""}`} role="region" aria-label="Drop property PDF or image" aria-busy={pdfBusy}
               onDragOver={event=>{event.preventDefault();event.stopPropagation();if(!pdfBusy&&!mediaBusy){event.dataTransfer.dropEffect="copy";setPdfDragging(true);}}}
               onDragLeave={event=>{if(!event.currentTarget.contains(event.relatedTarget as Node))setPdfDragging(false);}}
               onDrop={event=>{event.preventDefault();event.stopPropagation();setPdfDragging(false);if(pdfBusy||mediaBusy)return;const files=Array.from(event.dataTransfer.files);if(files.length!==1){setPdfStatus("Drop one PDF or image at a time. You can import another after it finishes.");return;}importPdf(files[0]);}}>
-            <strong>{pdfBusy?"Reading your attachment…":"Drag and drop a property PDF or image here"}</strong><span>or choose a file below</span>
+            <strong>{pdfBusy?"Reading your attachment…":"Drop or paste a property PDF or image here"}</strong><span>Click this area and press Ctrl+V / Cmd+V, or choose a file below</span>
             <button type="button" className="btn secondary" disabled={pdfBusy||mediaBusy} onClick={()=>pdfRef.current?.click()}>{pdfBusy?"Reading attachment…":"Import PDF or image"}</button>
+            <button type="button" className="btn secondary" disabled={pdfBusy||mediaBusy} onClick={pasteAttachmentButton}><Clipboard size={16}/> Paste image & extract details</button>
             <input ref={pdfRef} type="file" accept="application/pdf,.pdf,image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" hidden onChange={event=>{importPdf(event.target.files?.[0]);event.target.value="";}}/>
             </div>
             <p style={{marginTop:8}}>PDF: extract text and embedded photos (up to 50 MB / 50 pages). Image: attach the full JPG, PNG or WebP and read its English text (up to 25 MB). Review extracted details before approving. Scanned PDFs may require pasted text.</p>
