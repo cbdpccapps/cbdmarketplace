@@ -3074,13 +3074,13 @@ function AddProperty({
   const pdfRef=useRef<HTMLInputElement>(null);
   async function importPdf(file:File|undefined){
     if(!file||pdfBusy||mediaBusy)return;
-    if(file.type!=="application/pdf"&&!/\.pdf$/i.test(file.name)){setPdfStatus("Please choose a PDF file.");return;}
-    setPdfBusy(true);setPdfStatus("Opening PDF…");
-    try{const {importPropertyPdf}=await import("../lib/import-property-pdf");const result=await importPropertyPdf(file,setPdfStatus);
+    const isPdf=file.type==="application/pdf"||/\.pdf$/i.test(file.name);
+    setPdfBusy(true);setPdfStatus("Opening attachment…");
+    try{const result=isPdf?await (await import("../lib/import-property-pdf")).importPropertyPdf(file,setPdfStatus):await (await import("../lib/import-property-image")).importPropertyImage(file,setPdfStatus);
       if(result.raw)setRaw(current=>current.trim()?current+"\n\n"+result.raw:result.raw);
       if(result.files.length)await addFiles(result.files);
       setPdfStatus(result.message);
-    }catch(error){setPdfStatus(error instanceof Error?error.message:"Unable to import PDF. Please retry.");}finally{setPdfBusy(false);}
+    }catch(error){setPdfStatus(error instanceof Error?error.message:"Unable to import attachment. Please retry.");}finally{setPdfBusy(false);}
   }
 
   const [templateEdit, setTemplateEdit] = useState<{source:string;text:string}|null>(null);
@@ -3289,17 +3289,17 @@ function AddProperty({
             <span>Both methods continue to the same editable review.</span>
           </div>
           <div className="pdf-import" style={{padding:"12px 0"}}>
-            <div className={`pdf-drop-zone ${pdfDragging?"dragging":""}`} role="region" aria-label="Drop property PDF" aria-busy={pdfBusy}
+            <div className={`pdf-drop-zone ${pdfDragging?"dragging":""}`} role="region" aria-label="Drop property PDF or image" aria-busy={pdfBusy}
               onDragOver={event=>{event.preventDefault();event.stopPropagation();if(!pdfBusy&&!mediaBusy){event.dataTransfer.dropEffect="copy";setPdfDragging(true);}}}
               onDragLeave={event=>{if(!event.currentTarget.contains(event.relatedTarget as Node))setPdfDragging(false);}}
-              onDrop={event=>{event.preventDefault();event.stopPropagation();setPdfDragging(false);if(pdfBusy||mediaBusy)return;const files=Array.from(event.dataTransfer.files);if(files.length!==1){setPdfStatus("Drop one PDF at a time. You can import another after it finishes.");return;}importPdf(files[0]);}}>
-            <strong>{pdfBusy?"Importing your PDF…":"Drag and drop a property PDF here"}</strong><span>or choose a file below</span>
-            <button type="button" className="btn secondary" disabled={pdfBusy||mediaBusy} onClick={()=>pdfRef.current?.click()}>{pdfBusy?"Importing PDF…":"Import property PDF"}</button>
-            <input ref={pdfRef} type="file" accept="application/pdf,.pdf" hidden onChange={event=>{importPdf(event.target.files?.[0]);event.target.value="";}}/>
+              onDrop={event=>{event.preventDefault();event.stopPropagation();setPdfDragging(false);if(pdfBusy||mediaBusy)return;const files=Array.from(event.dataTransfer.files);if(files.length!==1){setPdfStatus("Drop one PDF or image at a time. You can import another after it finishes.");return;}importPdf(files[0]);}}>
+            <strong>{pdfBusy?"Reading your attachment…":"Drag and drop a property PDF or image here"}</strong><span>or choose a file below</span>
+            <button type="button" className="btn secondary" disabled={pdfBusy||mediaBusy} onClick={()=>pdfRef.current?.click()}>{pdfBusy?"Reading attachment…":"Import PDF or image"}</button>
+            <input ref={pdfRef} type="file" accept="application/pdf,.pdf,image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" hidden onChange={event=>{importPdf(event.target.files?.[0]);event.target.value="";}}/>
             </div>
-            <p style={{marginTop:8}}>Extract text into the template preview and attach embedded photos. Up to 50 MB / 50 pages. Scanned PDFs may require pasted text.</p>
+            <p style={{marginTop:8}}>PDF: extract text and embedded photos (up to 50 MB / 50 pages). Image: attach the full JPG, PNG or WebP and read its English text (up to 25 MB). Review extracted details before approving. Scanned PDFs may require pasted text.</p>
             {pdfStatus&&<p role="status" aria-live="polite">{pdfStatus}</p>}
-            <label className="pdf-extra-details"><strong>Additional details (optional)</strong><span>Paste missing rates, CUSA, terms, availability, or corrections. These are combined with the PDF text in the template preview. Review conflicting values before approving.</span><textarea aria-label="Additional details" value={extraDetails} onChange={event=>setExtraDetails(event.target.value)} placeholder="Rental Rate: ₱1,300/sqm/month + VAT\nCUSA: ₱189/sqm/month + VAT" rows={4}/></label>
+            <label className="pdf-extra-details"><strong>Additional details (optional)</strong><span>Paste missing rates, CUSA, terms, availability, or corrections. These are combined with the attachment text in the template preview. Review conflicting values before approving.</span><textarea aria-label="Additional details" value={extraDetails} onChange={event=>setExtraDetails(event.target.value)} placeholder="Rental Rate: ₱1,300/sqm/month + VAT\nCUSA: ₱189/sqm/month + VAT" rows={4}/></label>
           </div>
           <div className="source-tabs">
             <button
