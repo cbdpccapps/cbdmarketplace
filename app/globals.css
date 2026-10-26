@@ -1564,3 +1564,6 @@ html, body, .app-shell, .content { background: #fff; }
 
 .unit-options-indicator { display: grid; gap: 4px; margin: 10px 0; padding: 9px 11px; border: 1px solid #c7d2fe; border-radius: 8px; background: #eef2ff; color: #24265f; font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
 .unit-options-indicator strong { font-size: 11px; }
+.transaction.dual { background: #24265f; color: white; }
+.dual-offer-indicator { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 10px 0; padding: 8px 10px; border: 1px solid #b7dacf; border-radius: 8px; background: #eef9f4; color: #17583f; font-size: 12px; font-weight: 700; }
+.dual-offer-indicator b { font-weight: 400; }

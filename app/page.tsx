@@ -7,7 +7,7 @@ import {expandAreaLabels} from "../lib/property-area-labels";
 import {propertyPostTemplate, templateExtractionText} from "../lib/property-post-template";
 import {PreferredLocations} from "./preferred-locations";
 import {PropertyCover} from "./property-cover";
-import {listingTransactionLabel, matchesListingTransaction} from "../lib/listing-transactions";
+import {listingTransactions, listingTransactionLabel, matchesListingTransaction} from "../lib/listing-transactions";
 import {OnePagerButton} from "./one-pager-button";
 import {isLeasedListing} from "../lib/listing-availability";
 import {compressVideo} from "../lib/compress-video";
@@ -4483,6 +4483,7 @@ function PropertyCard({
   onSelect?: (id: number) => void;
 }) {
   const unitOptions = useMemo(() => listingUnitOptions(property), [property.rawText, property.type, property.title]);
+  const dualOffer = listingTransactions(property).length === 2;
   const canLock = property.owner === currentOwner && !property.source;
   return (
     <article
@@ -4491,7 +4492,7 @@ function PropertyCard({
       <div className="property-photo" onClick={() => onOpen(property)}>
         <PropertyCover property={property} />
         <span
-          className={`transaction ${property.transaction === "For Sale" ? "sale" : "lease"}`}
+          className={`transaction ${dualOffer ? "dual" : property.transaction === "For Sale" ? "sale" : "lease"}`}
         >
           {listingTransactionLabel(property)}
         </span>
@@ -4552,6 +4553,7 @@ function PropertyCard({
           {property.location}
         </p>
         {canLock && !property.sample && onProjectNameSave ? <ProjectNameEditor property={property} onSave={onProjectNameSave} /> : <ProjectName property={property} />}
+        {dualOffer && <div className="dual-offer-indicator" aria-label="Available for both sale and lease"><span>For Sale</span><b>+</b><span>For Lease</span></div>}
         {unitOptions && <div className="unit-options-indicator"><strong>{unitOptions.label}</strong><span>{unitOptions.details}</span></div>}
         <ListingRates property={property}/>
         <div className="property-specs">
