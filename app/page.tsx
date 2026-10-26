@@ -1840,6 +1840,7 @@ function ProfileAccess({
 }
 
 function Header({
+  onSearch,
   currentOwner,
   onMenu,
   onNavigate,
@@ -1848,6 +1849,7 @@ function Header({
   onToggleMobileView,
   notifications,
 }: {
+  onSearch: (query: string) => void;
   currentOwner: string;
   onMenu: () => void;
   onNavigate: (view: View) => void;
@@ -1863,6 +1865,19 @@ function Header({
   }>;
 }) {
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [inventoryQuery, setInventoryQuery] = useState("");
+  const inventorySearchRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const shortcut = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        inventorySearchRef.current?.focus();
+        inventorySearchRef.current?.select();
+      }
+    };
+    window.addEventListener("keydown", shortcut);
+    return () => window.removeEventListener("keydown", shortcut);
+  }, []);
   const [notificationsCleared, setNotificationsCleared] = useState(false);
   const person = staff.find((item) => item.name === currentOwner);
   const initials = currentOwner
@@ -1900,14 +1915,11 @@ function Header({
         </button>
       </div>
       <div className="topbar-actions">
-        <button
-          className="quick-search"
-          onClick={() => onNavigate("marketplace")}
-        >
-          <Search size={17} />
-          <span>Search inventory</span>
-          <kbd>⌘ K</kbd>
-        </button>
+        <form className="quick-search" role="search" onSubmit={event => { event.preventDefault(); onSearch(inventoryQuery.trim()); }}>
+          <input ref={inventorySearchRef} value={inventoryQuery} onChange={event => setInventoryQuery(event.target.value)} placeholder="Search inventory" aria-label="Search inventory" />
+          <kbd title="Ctrl+K or Command+K">⌘ K</kbd>
+          <button type="submit" aria-label="Search inventory listings"><Search size={17} /></button>
+        </form>
         <button
           className={`icon-btn notification ${notificationsOpen ? "active" : ""}`}
           onClick={() => setNotificationsOpen((value) => !value)}
@@ -4691,6 +4703,7 @@ function PropertyCard({
 }
 
 function Marketplace({
+  initialQuery = "",
   onProjectNameSave,
   properties,
   currentOwner,
@@ -4705,6 +4718,7 @@ function Marketplace({
   onAdd,
   showSamples,
 }: {
+  initialQuery?: string;
   onProjectNameSave: (id: number, name: string) => Promise<void>;
   properties: Property[];
   currentOwner: string;
@@ -4732,7 +4746,7 @@ function Marketplace({
   const [tab, setTab] = useState<"inventory" | "mine" | "private" | "external">(
     initialTab,
   );
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(initialQuery);
   const [transaction, setTransaction] = useState("All");
   const [category, setCategory] = useState("All categories");
   const [location, setLocation] = useState("All locations");
@@ -11838,6 +11852,7 @@ function ProposalModal({
 
 export default function Home() {
   const [view, setView] = useState<View>("home");
+  const [inventorySearch, setInventorySearch] = useState({ query: "", revision: 0 });
   const [profile, setProfile] = useState<Profile | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [properties, setProperties] = useState<Property[]>([]);
@@ -12543,6 +12558,11 @@ export default function Home() {
   return (
     <div className="app-shell">
       <Header
+        onSearch={query => {
+          setInventorySearch(previous => ({ query, revision: previous.revision + 1 }));
+          setMarketplaceScope("inventory");
+          setView("marketplace");
+        }}
         currentOwner={currentOwner}
         onMenu={() => setSidebarOpen(true)}
         onNavigate={setView}
@@ -12623,6 +12643,8 @@ export default function Home() {
         )}
         {view === "marketplace" && (
           <Marketplace
+            key={inventorySearch.revision}
+            initialQuery={inventorySearch.query}
             onProjectNameSave={async (id, projectName) => {
               const response = await fetch("/api/listings", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ id, action: "project-name", changes: { projectName } }) });
               const payload = await response.json();

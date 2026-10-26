@@ -39,6 +39,9 @@ img { display: block; }
 .topbar-actions { gap: 12px; }
 .quick-search { width: 255px; height: 38px; background: #f8f9fb; border: 1px solid var(--line); border-radius: 9px; padding: 0 10px; color: #9299a9; gap: 8px; text-align: left; }
 .quick-search span { flex: 1; font-size: 12px; }
+.quick-search input { flex: 1; width: 0; min-width: 0; border: 0; outline: none; background: transparent; color: var(--navy); font: inherit; font-size: 12px; }
+.quick-search:focus-within { outline: 2px solid #909ac7; outline-offset: 2px; }
+.quick-search button { display: flex; align-items: center; padding: 3px; border: 0; background: transparent; color: var(--navy); cursor: pointer; }
 kbd { padding: 2px 6px; border: 1px solid #d9dce4; border-radius: 4px; background: white; font-size: 10px; color: #7b8291; box-shadow: 0 1px 0 #d5d8e0; }
 .icon-btn { border: 1px solid var(--line); background: white; color: #5e6676; border-radius: 9px; width: 38px; height: 38px; display: grid; place-items: center; padding: 0; }
 .notification { position: relative; }
