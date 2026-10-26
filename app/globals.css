@@ -1561,3 +1561,6 @@ html, body, .app-shell, .content { background: #fff; }
 .listing-rate-lines {display:grid;gap:5px;margin:10px 0;color:#242c68;}
 .listing-rate-lines span {font-size:12px;line-height:1.45;}
 .listing-rate-lines b {font-weight:700;}
+
+.unit-options-indicator { display: grid; gap: 4px; margin: 10px 0; padding: 9px 11px; border: 1px solid #c7d2fe; border-radius: 8px; background: #eef2ff; color: #24265f; font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+.unit-options-indicator strong { font-size: 11px; }

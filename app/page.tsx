@@ -71,6 +71,7 @@ import {
 import { strFromU8, unzipSync } from "fflate";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { listingLink, listingLinkTarget } from "../lib/listing-links";
+import { listingUnitOptions } from "../lib/unit-options";
 import { detectProjectName, matchesListingScope } from "../lib/property-project";
 import { furnishingChoices, residentialFilters, moneyValue, frequentManagers } from "../lib/listing-fields";
 import { MarketPriorities, ProjectInventoryDashboard } from "./market-priorities";
@@ -4481,6 +4482,7 @@ function PropertyCard({
   selected?: boolean;
   onSelect?: (id: number) => void;
 }) {
+  const unitOptions = useMemo(() => listingUnitOptions(property), [property.rawText, property.type, property.title]);
   const canLock = property.owner === currentOwner && !property.source;
   return (
     <article
@@ -4550,6 +4552,7 @@ function PropertyCard({
           {property.location}
         </p>
         {canLock && !property.sample && onProjectNameSave ? <ProjectNameEditor property={property} onSave={onProjectNameSave} /> : <ProjectName property={property} />}
+        {unitOptions && <div className="unit-options-indicator"><strong>{unitOptions.label}</strong><span>{unitOptions.details}</span></div>}
         <ListingRates property={property}/>
         <div className="property-specs">
           <span>
