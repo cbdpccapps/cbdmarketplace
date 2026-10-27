@@ -7,6 +7,7 @@ import {expandAreaLabels} from "../lib/property-area-labels";
 import {propertyPostTemplate, templateExtractionText} from "../lib/property-post-template";
 import {PreferredLocations} from "./preferred-locations";
 import {propertyCardTitle} from "../lib/card-title";
+import {inventoryPrices} from "../lib/inventory-range";
 import {InventoryRange} from "./inventory-range";
 import {ListingPhotoCarousel} from "./listing-photo-carousel";
 import {PropertyCover} from "./property-cover";
@@ -4762,9 +4763,9 @@ function Marketplace({
   const [bedrooms,setBedrooms]=useState("");
   const [bathrooms,setBathrooms]=useState("");
   const limits=useMemo(()=>{
-    const visible=properties.filter(p=>!p.locked||p.owner===currentOwner);
-    return {area:Math.max(100,...visible.map(p=>p.area||0)),price:Math.max(100000,...visible.map(p=>propertyPrice(p).total||0))};
-  },[properties,currentOwner]);
+    const visible=properties.filter(p=>(!p.locked||p.owner===currentOwner)&&matchesListingTransaction(p,transaction)&&(category==="All categories"||p.category===category));
+    return {area:Math.max(100,...visible.map(p=>p.area||0)),price:Math.max(100000,...visible.flatMap(p=>inventoryPrices(p,transaction)))};
+  },[properties,currentOwner,transaction,category]);
   const [areaRange, setAreaRange] = useState("Any size");
   const conditionOptions = furnishingChoices(category);
   const [list, setList] = useState(false);
@@ -4796,8 +4797,7 @@ function Marketplace({
         (!bedrooms || (bedrooms==='5+' ? (property.beds||0)>=5 : property.beds===Number(bedrooms) || listingUnitOptions(property)?.details.split(' · ').includes(`${bedrooms}BR`))) &&
         (!bathrooms || (bathrooms==='5+' ? (property.baths||0)>=5 : property.baths===Number(bathrooms))) &&
         (!minArea || property.area>=Number(minArea)) && (!maxArea || (property.area>0&&property.area<=Number(maxArea))) &&
-        (!minPrice || (propertyPrice(property).total ?? -Infinity)>=Number(minPrice)) &&
-        (!maxPrice || (propertyPrice(property).total ?? Infinity) <= Number(maxPrice)) &&
+        ((!minPrice&&!maxPrice)||inventoryPrices(property,transaction).some(price=>(!minPrice||price>=Number(minPrice))&&(!maxPrice||price<=Number(maxPrice)))) &&
         (areaRange === "Any size" || (property.area > 0 && (areaRange === "Below 100 sqm" ? property.area < 100 : areaRange === "100–500 sqm" ? property.area >= 100 && property.area < 500 : areaRange === "500–1,500 sqm" ? property.area >= 500 && property.area < 1500 : property.area >= 1500)))
       );
     });

@@ -2,10 +2,36 @@
 import {useEffect,useRef,useState} from 'react';
 import {PropertyCover} from './property-cover';
 
+function SmoothPhoto({src,property}:{src:string;property:{image:string;videoUrl?:string;title?:string}}){
+ const [frame,setFrame]=useState<{src:string;previous:string}|null>(null);
+ const [failed,setFailed]=useState(false);
+ useEffect(()=>{
+  let active=true;setFailed(false);
+  const image=new Image();image.src=src;
+  // Keep the current picture visible until the replacement is decoded.
+  image.decode().then(()=>{if(active)setFrame(old=>old?.src===src?old:{src,previous:old?.src||''});})
+   .catch(()=>{if(active)setFailed(true);});
+  return()=>{active=false;};
+ },[src]);
+ return <div className="carousel-photo-stage">
+  <PropertyCover property={property}/>
+  {frame?.previous&&<img className="carousel-photo-layer" src={frame.previous} alt="" aria-hidden="true"/>}
+  {frame&&<img key={frame.src} className="carousel-photo-layer carousel-photo-enter" src={frame.src} alt={property.title||'Property photo'}/>}
+  {failed&&<small className="carousel-photo-error">Photo unavailable. Try another photo.</small>}
+ </div>;
+}
+
 export function ListingPhotoCarousel({property,onOpen}:{property:{id:number;image:string;videoUrl?:string;title?:string;sample?:boolean;source?:string};onOpen:()=>void}){
  const [photos,setPhotos]=useState<string[]|null>(null),[index,setIndex]=useState(0),[busy,setBusy]=useState(false),[error,setError]=useState('');
  const generation=useRef(0),pending=useRef(false);
  useEffect(()=>{generation.current++;pending.current=false;setPhotos(null);setIndex(0);setBusy(false);setError('');return()=>{generation.current++;};},[property.id,property.image]);
+ useEffect(()=>{
+  if(!photos||photos.length<2)return;
+  // Only preload the two neighbours after the gallery has been opened.
+  for(const i of new Set([(index+1)%photos.length,(index-1+photos.length)%photos.length])){
+   const image=new Image();image.src=photos[i];
+  }
+ },[photos,index]);
  const move=async(direction:number)=>{
   if(pending.current)return;
   if(photos){setIndex(i=>(i+direction+photos.length)%photos.length);return;}
@@ -23,7 +49,7 @@ export function ListingPhotoCarousel({property,onOpen}:{property:{id:number;imag
  };
  return <div className="listing-carousel" aria-label="Listing photo gallery">
   <button type="button" className="listing-carousel-open" onClick={onOpen} aria-label={`Open ${property.title||'listing'}`}>
-   <PropertyCover property={photos?{...property,image:photos[index]}:property}/>
+   {photos?<SmoothPhoto src={photos[index]} property={property}/>:<PropertyCover property={property}/>}
   </button>
   {!property.sample&&!property.source&&photos?.length!==1&&<>
    <button type="button" className="listing-carousel-arrow previous" disabled={busy} onClick={e=>{e.stopPropagation();void move(-1);}} aria-label="Previous photo">‹</button>

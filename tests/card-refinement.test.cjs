@@ -1,0 +1,18 @@
+const test=require('node:test'),assert=require('node:assert/strict'),{buildSync}=require('esbuild');
+const code=buildSync({stdin:{contents:"export * from './lib/card-title'; export * from './lib/inventory-range';",resolveDir:process.cwd()},bundle:true,write:false,platform:'node',format:'cjs'}).outputFiles[0].text;
+const m={exports:{}};new Function('module','exports',code)(m,m.exports);const api=m.exports;
+test('description pasted into title is not repeated in cards',()=>{
+ const title=api.propertyCardTitle({title:'3-UNIT MULTI-LEVEL RESIDENTIAL PROPERTY – ARARO STREET, MAKATI CITY | 2 Ensuite Bedrooms; Clean Title; Agent Name',type:'Residential Property',location:'Makati City'});
+ assert.match(title,/3-UNIT/);assert.doesNotMatch(title,/Ensuite|Clean Title|Agent Name/);
+ assert.ok(api.propertyCardTitle({title:'description '.repeat(80),type:'House',location:'Makati'}).length<100);
+});
+test('sliders allow small ranges despite outliers and return rounded numbers',()=>{
+ assert.ok(api.sliderAmount(100,1000000000,true)<100000);
+ for(const value of [100,350,600,900]){assert.equal(api.sliderAmount(value,26000)%5,0);assert.equal(api.sliderAmount(value,1e9,true)%1000,0);}
+ assert.equal(api.sliderAmount(1000,26000),26000);
+});
+test('sale and lease prices stay separate and per-sqm totals are not multiplied twice',()=>{
+ const p={transaction:'For Sale',price:15000000,priceLabel:'15000000',rawText:'For Sale / Lease\nRental rate: ₱80,000/month'};
+ assert.deepEqual(api.inventoryPrices(p,'For Lease'),[80000]);assert.deepEqual(api.inventoryPrices(p,'For Sale'),[15000000]);
+ assert.deepEqual(api.inventoryPrices({transaction:'For Lease',priceLabel:'₱1000/sqm/month',area:100},'For Lease'),[100000]);
+});
