@@ -4,6 +4,15 @@ import {formatPropertyPrice} from './property-price';
 import {detectProjectName} from './property-project';
 import {videoThumbnail} from './video-thumbnail';
 
+// Fonts load only for PDF generation; the inventory page does not fetch them.
+let brandFonts: Promise<string> | undefined;
+function loadBrandFonts() {
+ return brandFonts ||= Promise.all([['400','Regular'],['600','SemiBold']].map(async ([weight,name])=>{
+  const face=new FontFace('CBD Poppins',`url(/fonts/Poppins-${name}.ttf)`,{weight});
+  await face.load();document.fonts.add(face);
+ })).then(()=> '"CBD Poppins", Arial').catch(()=>{brandFonts=undefined;return 'Arial';});
+}
+
 export type OnePagerProperty = {
  id:number;title:string;location:string;category:string;type:string;transaction:string;
  price:number;priceLabel:string;area:number;beds?:number;baths?:number;parking:number;
@@ -154,48 +163,53 @@ export async function createListingOnePager(p:OnePagerProperty){
  if(!urls.length&&(p.videoUrl||p.image.startsWith('/api/videos?'))){
   try{urls.push(await videoThumbnail(p.videoUrl||p.image));videoStill=true;}catch{throw Error('The video thumbnail is not ready. Please retry or add a listing photo.');}
  }
+ const fontFamily=await loadBrandFonts();
  const logo=await loadImage('/cbd-logo-blue.png');
  const loaded=await Promise.all(urls.map(loadImage));
  const canvas=document.createElement('canvas');canvas.width=2526;canvas.height=1786;
  const context=canvas.getContext('2d');if(!context)throw Error('PDF generation is not supported in this browser.');const ctx=context;
  // Landscape A4, drawn at approximately 216 dpi; all image tiles have equal dimensions.
  ctx.scale(2,2);const W=1263,H=893;
- const navy='#20245d',gray='#c7cbd2',paper='#f0f2f5',ink='#20283c';
- ctx.fillStyle='white';ctx.fillRect(0,0,W,H);ctx.fillStyle=navy;ctx.fillRect(775,0,W-775,H);
+ const navy='#1C2577',gray='#C9CCD6',paper='#F4F5F8',ink='#3A3F5C';
+ ctx.fillStyle='white';ctx.fillRect(0,0,W,H);ctx.fillStyle=paper;ctx.fillRect(775,0,W-775,H);
+ const navyGradient=ctx.createLinearGradient(0,0,W,100);navyGradient.addColorStop(0,navy);navyGradient.addColorStop(1,'#141B5E');
+ ctx.fillStyle=navyGradient;ctx.fillRect(0,0,W,10);ctx.fillRect(775,10,W-775,65);
+ const silverLine=ctx.createLinearGradient(0,0,W,0);silverLine.addColorStop(0,'#7F8498');silverLine.addColorStop(.5,'#E3E5EB');silverLine.addColorStop(1,'#9EA3B5');
+ ctx.fillStyle=silverLine;ctx.fillRect(0,10,775,3);ctx.fillRect(775,75,W-775,3);
  const rect=(x:number,y:number,w:number,h:number,fill:string)=>{ctx.fillStyle=fill;ctx.fillRect(x,y,w,h);};
  function fit(text:string,x:number,y:number,width:number,size:number,maxLines=1,color=ink,bold=false,centered=false){
-  text=clean(text);ctx.fillStyle=color;ctx.font=`${bold?'700':'400'} ${size}px Arial`;
+  text=clean(text);ctx.fillStyle=color;ctx.font=`${bold?'600':'400'} ${size}px ${fontFamily}`;
   const words=text.split(' '),lines:string[]=[];let current='';
   for(const word of words){const trial=current?`${current} ${word}`:word;if(ctx.measureText(trial).width>width&&current){lines.push(current);current=word;}else current=trial;}if(current)lines.push(current);
   const shown=lines.slice(0,maxLines);if(lines.length>maxLines){let last=shown[maxLines-1]||'';while(last&&ctx.measureText(last+'…').width>width)last=last.slice(0,-1);shown[maxLines-1]=last+'…';}
   const baseline=centered?y-(shown.length-1)*size*0.65:y;
   shown.forEach((line,i)=>{if(ctx.measureText(line).width>width){while(line&&ctx.measureText(line+'…').width>width)line=line.slice(0,-1);line+='…';}ctx.fillText(line,x,baseline+i*size*1.3);});return shown.length*size*1.3;
  }
- function imageIn(image:HTMLImageElement,x:number,y:number,w:number,h:number,background='#edf0f4'){
+ function imageIn(image:HTMLImageElement,x:number,y:number,w:number,h:number,background='#F4F5F8'){
   rect(x,y,w,h,background);const scale=Math.min(w/image.naturalWidth,h/image.naturalHeight);
   const iw=image.naturalWidth*scale,ih=image.naturalHeight*scale;ctx.drawImage(image,x+(w-iw)/2,y+(h-ih)/2,iw,ih);
  }
- imageIn(logo,32,24,190,62,'white');
- fit(listingTransactionLabel(p),460,55,280,17,1,navy,true);fit(p.status||'Active',540,80,200,13,1,'#626b78');
- const project=onePagerProject(p);fit(project||p.title,32,125,706,29,project?1:2,navy,true);
+ imageIn(logo,64,43,190,62,'white');
+ fit(listingTransactionLabel(p),460,55,280,17,1,navy,true);fit(p.status||'Active',540,80,200,13,1,ink);
+ const project=onePagerProject(p);fit(project||p.title,32,150,706,29,project?1:2,navy,true);
  const location=onePagerFacts(p).find(([label])=>label==='Location')?.[1]||'Location: please ask the property manager';
- fit(location,32,202,706,18,2,'#596272');
- if(project)fit(p.title,32,172,706,15,1,'#596272');
+ fit(location,32,218,706,16,2,ink);
+ if(project)fit(p.title,32,186,706,15,1,ink);
  const count=loaded.length,cols=count===1?1:2,rows=count>2?2:1;
  const grid={x:32,y:248,w:711,h:368},gap=12,tileW=(grid.w-gap*(cols-1))/cols,tileH=(grid.h-gap*(rows-1))/rows;
  loaded.forEach((img,i)=>imageIn(img,grid.x+(i%cols)*(tileW+gap),grid.y+Math.floor(i/cols)*(tileH+gap),tileW,tileH));
- if(!count){rect(grid.x,grid.y,grid.w,grid.h,paper);fit('Photos not provided',grid.x+235,grid.y+185,300,19,1,'#677386');}
+ if(!count){rect(grid.x,grid.y,grid.w,grid.h,paper);fit('Photos not provided',grid.x+235,grid.y+185,300,19,1,'#3A3F5C');}
  fit(videoStill?'VIDEO THUMBNAIL':'PROPERTY PHOTOS',32,638,710,12,1,mutedColor());
  rect(32,657,711,153,paper);rect(32,657,711,35,gray);fit('PRICE & AVAILABILITY',48,681,680,15,1,navy,true);
  const price=formatPropertyPrice(p);fit(price,48,724,678,price.length>65?18:25,2,navy,true);
- fit(present(p.availability)?`Availability: ${p.availability}`:'Availability: please confirm with property manager',48,785,680,14,1,'#596272');
+ fit(present(p.availability)?`Availability: ${p.availability}`:'Availability: please confirm with property manager',48,785,680,14,1,ink);
  fit('PROPERTY DETAILS',804,49,430,25,1,'white',true);
- rect(804,67,428,2,gray);
+ rect(804,67,64,2,gray);
  // Project and location already appear in the heading; use the row budget for other facts.
  const facts=onePagerFacts(p).filter(([label])=>label!=='Project'&&label!=='Location');let y=91;
  const grouped=/^(?:Features|Highlights|Additional details|Inclusions|Amenities|Design \/ layout|Sale terms|Building specifications|Payment terms|Other specifications)$/;
  function wrap(value:string,width:number,size:number){
-  ctx.font=`400 ${size}px Arial`;let line='';const lines:string[]=[];
+  ctx.font=`400 ${size}px ${fontFamily}`;let line='';const lines:string[]=[];
   for(const word of clean(value).split(' ')){const trial=line?`${line} ${word}`:word;if(line&&ctx.measureText(trial).width>width){lines.push(line);line=word;}else line=trial;}if(line)lines.push(line);return lines;
  }
  const layout=(size:number)=>facts.map(([label,value])=>{const block=grouped.test(label)||value.length>75;const lines=wrap(value,block?400:244,size);return {label,value,block,lines,height:block?32+lines.length*size*1.25:Math.max(36,14+lines.length*size*1.25)};});
@@ -209,16 +223,18 @@ export async function createListingOnePager(p:OnePagerProperty){
    if(available<1){omitted++;continue;}
    lines=lines.slice(0,available);height=block?32+lines.length*size*1.25:14+lines.length*size*1.25;omitted++;
   }
-  rect(804,y,428,height,'white');
-  fit(label,817,block?y+19:y+height/2+5,block?400:143,14,2,'#596272',true,!block);
+  ctx.save();ctx.shadowColor='rgba(28,37,119,0.08)';ctx.shadowBlur=8;ctx.shadowOffsetY=2;
+  ctx.beginPath();ctx.roundRect(804,y,428,height,8);ctx.fillStyle='white';ctx.fill();ctx.shadowColor='transparent';ctx.strokeStyle='#E6E8EE';ctx.lineWidth=1;ctx.stroke();ctx.restore();
+  fit(label,817,block?y+19:y+height/2+5,block?400:143,14,2,ink,true,!block);
   lines.forEach((line,i)=>fit(line,block?817:975,block?y+41+i*size*1.25:y+height/2+size*.35-(lines.length-1)*size*.625+i*size*1.25,block?400:244,size,1,ink,!block));
   y+=height+5;
  }
  const visible=entries;
  if(!visible.length){rect(804,y,428,88,'white');fit('Please ask the property manager for specifications.',820,y+29,393,17,2);}
- if(omitted)fit('Additional property details available on request.',804,878,426,11,1,'#d9dde6');
+ if(omitted)fit('Additional property details available on request.',804,878,426,11,1,ink);
+ fit('YOUR VISION. OUR EXPERTISE.',32,858,710,14,1,navy,true);
  const blob=await new Promise<Blob>((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('Could not generate PDF page.')),'image/jpeg',0.94));
  const pdf=singlePagePdf(new Uint8Array(await blob.arrayBuffer()),canvas.width,canvas.height);
  return {bytes:pdf,filename:`CBD-${(project||p.title).normalize('NFKD').replace(/[^a-zA-Z0-9]+/g,'-').slice(0,70)}.pdf`};
 }
-function mutedColor(){return '#677386';}
+function mutedColor(){return '#3A3F5C';}
