@@ -14,7 +14,7 @@ export function OnePagerButton({property,compact=false}:{property:OnePagerProper
   }catch(e){setError(e instanceof Error?e.message:'Could not create PDF. Please retry.');}finally{setBusy(false);}
  }
  return <span className="one-pager-action" onClick={e=>e.stopPropagation()}>
-  <button type="button" className={compact?'one-pager-compact':'btn secondary'} onClick={download} disabled={busy} aria-label={busy?'Preparing listing PDF':'Download one-page listing PDF'} title="Download one-page listing PDF">
+  <button type="button" className={compact?'one-pager-compact':'btn secondary'} onClick={download} disabled={busy} aria-label={busy?'Preparing listing PDF':'Download listing PDF with all photos'} title="Download listing PDF with all photos">
    {busy?<LoaderCircle size={compact?14:16}/>:<FileDown size={compact?14:16}/>} {busy?'Preparing…':compact?'PDF':'Download PDF'}
   </button>
   {error&&<span className="one-pager-error" role="alert">{error}</span>}

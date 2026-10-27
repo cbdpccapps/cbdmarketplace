@@ -1,0 +1,18 @@
+import {detectProjectName} from './property-project';
+import {listingUnitOptions} from './unit-options';
+export function propertyCardTitle(p:{title:string;type?:string;location?:string;projectName?:string;rawText?:string;area?:number;beds?:number;furnishing?:string;floorLevel?:string;parking?:number}){
+ const valid=(s?:string)=>s&&!/^(?:not provided|none|n\/a|unknown|—)$/i.test(s)?s:'';
+ const raw=(p.rawText||'').normalize('NFKC');
+ const project=valid(detectProjectName({...p,location:p.location||''}));
+ const multi=listingUnitOptions(p);
+ const beds=multi?.label==='Multiple unit options'?multi.details.replaceAll(' · ',' / '):p.beds?`${p.beds}-Bedroom`:'';
+ const type=valid(p.type)||'Property';
+ const place=[project,valid(p.location)].filter((v,i,a)=>v&&(!i||!a[0]?.toLowerCase().includes(v.toLowerCase()))).join(', ');
+ const main=project?`${beds?beds+' ':''}${type} at ${place}`:p.title.normalize('NFKC').replace(/^for\s+(?:sale|lease|rent)(?:\s*[/&]\s*(?:for\s+)?(?:sale|lease|rent))?\s*[|:–—-]\s*/i,'');
+ const extras:string[]=[];
+ if(p.area&&p.area>0&&!multi)extras.push(`${p.area.toLocaleString('en-US')} sqm`);
+ const furnishing=valid(p.furnishing);if(furnishing&&!main.toLowerCase().includes(furnishing.toLowerCase()))extras.push(furnishing);
+ const floor=valid(p.floorLevel)||raw.match(/(?:floor level|available floor)\s*:\s*([^\n;]+)/i)?.[1];if(floor&&!main.toLowerCase().includes(floor.toLowerCase()))extras.push(floor);
+ if(p.parking&&p.parking>0&&!/parking/i.test(main))extras.push(`${p.parking} Parking`);
+ return [main,...extras].join(' | ');
+}

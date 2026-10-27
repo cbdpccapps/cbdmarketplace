@@ -37,7 +37,13 @@ export function onePagerProject(p:OnePagerProperty){
 
 // Only allow property facts into the shareable PDF, never export entire raw/private records.
 export function onePagerFacts(p:OnePagerProperty){
- const raw=expandAreaLabels([p.rawText,p.description].filter(Boolean).join('\n')).replace(/\*\*|__/g,'');
+ let inHighlights=false;
+ const raw=expandAreaLabels([p.rawText,p.description].filter(Boolean).join('\n')).replace(/\*\*|__/g,'').split(/\r?\n/).filter(original=>{
+  const line=original.replace(/^[^\p{L}\p{N}]+/u,'').trim();
+  if(/^(?:property )?highlights\s*:?$/i.test(line)){inHighlights=true;return false;}
+  if(inHighlights && (/^\s*🔹/u.test(original)||/^(?:property details|unit details|office details|warehouse details|property features|unit features|features|property type|property size|location|amenities|inclusions|sale terms|payment terms|rental terms|lease terms|selling price|rental rate|leasing rate|price|availability|contact)\s*:?$/i.test(line)))inHighlights=false;
+  return !inHighlights;
+ }).join('\n');
  const labelled=(names:string)=>raw.match(new RegExp(`(?:^|[\\n\\r])[^\\p{L}\\p{N}\\n\\r]{0,5}(?:${names})[^\\S\\n\\r]*[:=][^\\S\\n\\r]*([^\\n\\r]+)`,'iu'))?.[1]?.trim()||'';
  const numeric=(names:string)=>labelled(names).match(/\d[\d,]*(?:\.\d+)?/)?.[0]||'';
  const text=(value:unknown,names:string)=>{
@@ -55,8 +61,9 @@ export function onePagerFacts(p:OnePagerProperty){
    if(!line)continue;
    if(/^(?:contact|owner|commission|private|internal|lease terms?|payment terms|rental terms|selling price|rental rate|leasing rate|association dues|availability|location|amenities|inclusions)\s*:/i.test(line))break;
    if(/^(?:for sale|for lease|contact us|licensed real estate|original raw)/i.test(line)||/^\s*#/.test(original))break;
-   if(/^(?:property details|office details|warehouse details|property features|unit features|features and amenities|property highlights|highlights|property type|property size|location|amenities|building amenities|features|inclusions|appliances|sale terms|payment terms|rental terms|lease terms|selling price|rental rate|leasing rate|price|private details|internal details|contact|owner|commission)\s*:?$/i.test(line))break;
+   if(/^(?:property details|unit details|office details|warehouse details|property features|unit features|features and amenities|property highlights|highlights|property type|property size|location|amenities|building amenities|features|inclusions|appliances|sale terms|payment terms|rental terms|lease terms|selling price|rental rate|leasing rate|price|private details|internal details|contact|owner|commission)\s*:?$/i.test(line))break;
    if(!safeDetail(line))continue;
+   if(/^(?:introduction|price and terms|location advantage|property highlights)\s*:?$/i.test(line))break;
    collected.push(clean(line));
   }
   return [...new Set(collected)].join('; ');
@@ -92,8 +99,7 @@ export function onePagerFacts(p:OnePagerProperty){
  add('Maid / utility',text('', 'maid.?s? room|utility room|service area'));
  add('Design / layout',section('property type'));
  add('Features',[text('', 'features|unit features|property features'),section('features|unit features|property features|features and amenities')].filter(Boolean).join('; '));
- add('Highlights',section('property highlights|highlights'));
- add('Additional details',section('property details|office details|warehouse details'));
+ add('Additional details',section('property details|unit details|office details|warehouse details'));
  add('Inclusions',text('', 'inclusions|included|appliances')||section('inclusions|appliances'));
  add('Amenities',text('', 'amenities|building amenities')||section('amenities|building amenities'));
  add('Lease term',text('', 'lease term|minimum lease|minimum lease term'));
@@ -119,6 +125,7 @@ export function onePagerFacts(p:OnePagerProperty){
  const seen=new Set<string>();
  return facts.flatMap(([label,value])=>{
   const items=value.split(';').map(v=>v.trim()).filter(v=>{
+   if(/^(?:introduction|price and terms|property details|unit details|floor|features|location advantage)\s*:?$/i.test(v)||/^\d[\d,]+$/.test(v)&&/Additional details/.test(label))return false;
    const key=(/^(?:Features|Highlights|Additional details|Inclusions|Amenities|Design \/ layout|Sale terms|Building specifications)$/.test(label)?'':label+' ')+v.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
    if(!key||seen.has(key))return false;seen.add(key);return true;
   });
@@ -134,19 +141,24 @@ async function loadImage(url:string){
  });
 }
 
-// A single, high-resolution PDF page without internal website links.
-export function singlePagePdf(jpeg:Uint8Array,width:number,height:number){
+// Raster pages preserve the exact branded layout without exposing internal links.
+export function singlePagePdf(jpeg:Uint8Array,width:number,height:number){return photoPagesPdf([jpeg],width,height);}
+export function photoPagesPdf(pages:Uint8Array[],width:number,height:number){
  const encoder=new TextEncoder(),chunks:Uint8Array[]=[];let length=0;const offsets=[0];
  const put=(v:string|Uint8Array)=>{const bytes=typeof v==='string'?encoder.encode(v):v;chunks.push(bytes);length+=bytes.length;};
  const obj=(n:number,s:string)=>{offsets[n]=length;put(`${n} 0 obj\n${s}\nendobj\n`);};
- const w=841.89,h=595.28;
- put('%PDF-1.4\n');obj(1,'<< /Type /Catalog /Pages 2 0 R >>');obj(2,'<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
- obj(3,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${w} ${h}] /Resources << /XObject << /Image 4 0 R >> >> /Contents 5 0 R >>`);
- offsets[4]=length;put(`4 0 obj\n<< /Type /XObject /Subtype /Image /Width ${width} /Height ${height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg.length} >>\nstream\n`);put(jpeg);put('\nendstream\nendobj\n');
- const content=`q ${w} 0 0 ${h} 0 0 cm /Image Do Q`;
- obj(5,`<< /Length ${encoder.encode(content).length} >>\nstream\n${content}\nendstream`);
- const xref=length;put('xref\n0 6\n0000000000 65535 f \n');for(let i=1;i<=5;i++)put(`${String(offsets[i]).padStart(10,'0')} 00000 n \n`);
- put(`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
+ const w=841.89,h=595.28,count=3+pages.length*3;
+ put('%PDF-1.4\n');obj(1,'<< /Type /Catalog /Pages 2 0 R >>');
+ obj(2,`<< /Type /Pages /Kids [${pages.map((_,i)=>`${3+i*3} 0 R`).join(' ')}] /Count ${pages.length} >>`);
+ pages.forEach((jpeg,i)=>{
+  const n=3+i*3;
+  obj(n,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${w} ${h}] /Resources << /XObject << /Image ${n+1} 0 R >> >> /Contents ${n+2} 0 R >>`);
+  offsets[n+1]=length;put(`${n+1} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${width} /Height ${height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg.length} >>\nstream\n`);put(jpeg);put('\nendstream\nendobj\n');
+  const content=`q ${w} 0 0 ${h} 0 0 cm /Image Do Q`;
+  obj(n+2,`<< /Length ${encoder.encode(content).length} >>\nstream\n${content}\nendstream`);
+ });
+ const xref=length;put(`xref\n0 ${count}\n0000000000 65535 f \n`);for(let i=1;i<count;i++)put(`${String(offsets[i]).padStart(10,'0')} 00000 n \n`);
+ put(`trailer\n<< /Size ${count} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
  const bytes=new Uint8Array(length);let cursor=0;for(const chunk of chunks){bytes.set(chunk,cursor);cursor+=chunk.length;}return bytes;
 }
 
@@ -157,7 +169,7 @@ export async function createListingOnePager(p:OnePagerProperty){
   if(!response.ok)throw Error('Could not load this listing’s photos. Please retry.');
   const body=await response.json();photos=(body.photos||[]).sort((a:Photo,b:Photo)=>Number(!!b.isCover)-Number(!!a.isCover));
  }
- const urls=[...new Set(photos.map(x=>x.url))].slice(0,4);
+ const urls=[...new Set(photos.map(x=>x.url))];
  if(!urls.length&&p.image&&!p.image.startsWith('/api/videos?'))urls.push(p.image);
  let videoStill=false;
  if(!urls.length&&(p.videoUrl||p.image.startsWith('/api/videos?'))){
@@ -165,7 +177,8 @@ export async function createListingOnePager(p:OnePagerProperty){
  }
  const fontFamily=await loadBrandFonts();
  const logo=await loadImage('/cbd-logo-blue.png');
- const loaded=await Promise.all(urls.map(loadImage));
+ const loaded=await Promise.all(urls.slice(0,4).map(loadImage));
+ let pageCount=1+Math.ceil(Math.max(0,urls.length-4)/6);
  const canvas=document.createElement('canvas');canvas.width=2526;canvas.height=1786;
  const context=canvas.getContext('2d');if(!context)throw Error('PDF generation is not supported in this browser.');const ctx=context;
  // Landscape A4, drawn at approximately 216 dpi; all image tiles have equal dimensions.
@@ -212,15 +225,16 @@ export async function createListingOnePager(p:OnePagerProperty){
   ctx.font=`400 ${size}px ${fontFamily}`;let line='';const lines:string[]=[];
   for(const word of clean(value).split(' ')){const trial=line?`${line} ${word}`:word;if(line&&ctx.measureText(trial).width>width){lines.push(line);line=word;}else line=trial;}if(line)lines.push(line);return lines;
  }
- const layout=(size:number)=>facts.map(([label,value])=>{const block=grouped.test(label)||value.length>75;const lines=wrap(value,block?400:244,size);return {label,value,block,lines,height:block?32+lines.length*size*1.25:Math.max(36,14+lines.length*size*1.25)};});
+ const layout=(size:number)=>facts.map(([label,value])=>{const block=grouped.test(label)||value.length>75;const lines=block?value.split(';').filter(v=>v.trim()).flatMap(v=>wrap('• '+v.trim(),400,size)):wrap(value,244,size);return {label,value,block,lines,height:block?32+lines.length*size*1.25:Math.max(36,14+lines.length*size*1.25)};});
  let size=20,entries=layout(size);
  while(size>16&&entries.reduce((n,r)=>n+r.height+5,0)>760){size--;entries=layout(size);}
- let omitted=0;
+ let omitted=0;const overflow:string[]=[];
  for(const entry of entries){
   const {label,block}=entry;let lines=entry.lines;let height=entry.height;
   if(y+height>851){
    const available=Math.floor((851-y-(block?32:14))/(size*1.25));
-   if(available<1){omitted++;continue;}
+   if(available<1){omitted++;overflow.push(entry.label,...entry.lines);continue;}
+   overflow.push(entry.label+' (continued)',...lines.slice(available));
    lines=lines.slice(0,available);height=block?32+lines.length*size*1.25:14+lines.length*size*1.25;omitted++;
   }
   ctx.save();ctx.shadowColor='rgba(28,37,119,0.08)';ctx.shadowBlur=8;ctx.shadowOffsetY=2;
@@ -231,10 +245,43 @@ export async function createListingOnePager(p:OnePagerProperty){
  }
  const visible=entries;
  if(!visible.length){rect(804,y,428,88,'white');fit('Please ask the property manager for specifications.',820,y+29,393,17,2);}
- if(omitted)fit('Additional property details available on request.',804,878,426,11,1,ink);
+ if(omitted)fit('More property details on the next page.',804,858,335,10,1,ink);
  fit('YOUR VISION. OUR EXPERTISE.',32,858,710,14,1,navy,true);
- const blob=await new Promise<Blob>((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('Could not generate PDF page.')),'image/jpeg',0.94));
- const pdf=singlePagePdf(new Uint8Array(await blob.arrayBuffer()),canvas.width,canvas.height);
+ const footer=(page:number)=>{
+  // A restrained curve inspired by the official sweep, below all content.
+  ctx.fillStyle=silverLine;ctx.beginPath();ctx.moveTo(0,868);ctx.quadraticCurveTo(W*.55,895,W,866);ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.closePath();ctx.fill();
+  ctx.fillStyle=navyGradient;ctx.beginPath();ctx.moveTo(0,875);ctx.quadraticCurveTo(W*.55,900,W,874);ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.closePath();ctx.fill();
+  fit(`${page} / ${pageCount}`,1160,858,70,12,1,ink);
+ };
+ const capture=async()=>{
+  const blob=await new Promise<Blob>((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('Could not generate PDF page.')),'image/jpeg',0.94));
+  return new Uint8Array(await blob.arrayBuffer());
+ };
+ const continuedLines=overflow.flatMap(line=>wrap(line,560,17));
+ const detailPages=Math.ceil(continuedLines.length/52);pageCount+=detailPages;
+ footer(1);const pages=[await capture()];
+ for(let start=0;start<continuedLines.length;start+=52){
+  rect(0,0,W,H,'white');ctx.fillStyle=navyGradient;ctx.fillRect(0,0,W,10);ctx.fillStyle=silverLine;ctx.fillRect(0,10,W,3);
+  imageIn(logo,64,43,190,62,'white');fit(project||p.title,320,66,880,25,2,navy,true);fit('PROPERTY DETAILS · CONTINUED',320,112,880,14,1,ink);
+  continuedLines.slice(start,start+52).forEach((line,i)=>fit(line,32+Math.floor(i/26)*610,175+(i%26)*24,560,17,1,ink));
+  fit('YOUR VISION. OUR EXPERTISE.',32,858,710,14,1,navy,true);footer(pages.length+1);pages.push(await capture());
+ }
+ // Load six at a time so large albums do not decode every original at once.
+ for(let start=4;start<urls.length;start+=6){
+  const images=await Promise.all(urls.slice(start,start+6).map(loadImage));
+  rect(0,0,W,H,'white');ctx.fillStyle=navyGradient;ctx.fillRect(0,0,W,10);ctx.fillStyle=silverLine;ctx.fillRect(0,10,W,3);
+  imageIn(logo,64,43,190,62,'white');
+  fit(project||p.title,320,66,880,25,2,navy,true);
+  fit(`PROPERTY GALLERY · Photos ${start+1}–${start+images.length} of ${urls.length}`,320,112,880,14,1,ink);
+  const columns=images.length<=2?images.length:3,rows=Math.ceil(images.length/columns);
+  const gap=16,tileW=(1199-gap*(columns-1))/columns,tileH=(650-gap*(rows-1))/rows;
+  images.forEach((img,i)=>{
+   const x=32+(i%columns)*(tileW+gap),y=160+Math.floor(i/columns)*(tileH+gap);
+   imageIn(img,x,y,tileW,tileH-24);fit(`PHOTO ${start+i+1}`,x,y+tileH-5,tileW,12,1,ink);
+  });
+  fit('YOUR VISION. OUR EXPERTISE.',32,858,710,14,1,navy,true);footer(pages.length+1);pages.push(await capture());
+ }
+ const pdf=photoPagesPdf(pages,canvas.width,canvas.height);
  return {bytes:pdf,filename:`CBD-${(project||p.title).normalize('NFKD').replace(/[^a-zA-Z0-9]+/g,'-').slice(0,70)}.pdf`};
 }
 function mutedColor(){return '#3A3F5C';}

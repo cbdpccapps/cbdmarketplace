@@ -6,6 +6,9 @@ import {AssistWithAI} from "./assist-with-ai";
 import {expandAreaLabels} from "../lib/property-area-labels";
 import {propertyPostTemplate, templateExtractionText} from "../lib/property-post-template";
 import {PreferredLocations} from "./preferred-locations";
+import {propertyCardTitle} from "../lib/card-title";
+import {InventoryRange} from "./inventory-range";
+import {ListingPhotoCarousel} from "./listing-photo-carousel";
 import {PropertyCover} from "./property-cover";
 import {listingTransactions, listingTransactionLabel, matchesListingTransaction} from "../lib/listing-transactions";
 import {OnePagerButton} from "./one-pager-button";
@@ -2291,19 +2294,19 @@ function WorkspaceHome({
           <div className="home-listing-grid">
             {matchingProperties.slice(0, 6).map((property) => (
               <article className="home-listing-card" key={property.id}>
-                <button
+                <div
                   className="home-listing-photo"
-                  onClick={() => onOpenProperty(property)}
+
                   aria-label={`View ${property.title}`}
                 >
-                  <PropertyCover property={property} />
+                  <ListingPhotoCarousel property={property} onOpen={() => onOpenProperty(property)} />
                   <span
                     className={`transaction ${property.transaction === "For Sale" ? "sale" : "lease"}`}
                   >
                     {listingTransactionLabel(property)}
                   </span>
                   {isRecentUpload(property) && <em>Recent upload</em>}
-                </button>
+                </div>
                 <div className="home-listing-body">
                   <span className="home-listing-category">
                     {property.category} · {property.type}
@@ -2312,7 +2315,7 @@ function WorkspaceHome({
                     className="home-listing-title"
                     onClick={() => onOpenProperty(property)}
                   >
-                    {property.title}
+                    {propertyCardTitle(property)}
                   </button>
                   <p>
                     <MapPin size={13} />
@@ -2379,19 +2382,19 @@ function WorkspaceHome({
           <div className="home-listing-grid">
             {homeSuggestions.map((property) => (
               <article className="home-listing-card" key={property.id}>
-                <button
+                <div
                   className="home-listing-photo"
-                  onClick={() => onOpenProperty(property)}
+
                   aria-label={`View ${property.title}`}
                 >
-                  <PropertyCover property={property} />
+                  <ListingPhotoCarousel property={property} onOpen={() => onOpenProperty(property)} />
                   <span
                     className={`transaction ${property.transaction === "For Sale" ? "sale" : "lease"}`}
                   >
                     {listingTransactionLabel(property)}
                   </span>
                   {isRecentUpload(property) && <em>Recent upload</em>}
-                </button>
+                </div>
                 <div className="home-listing-body">
                   <span className="home-listing-category">
                     {property.category} · {property.type}
@@ -2400,7 +2403,7 @@ function WorkspaceHome({
                     className="home-listing-title"
                     onClick={() => onOpenProperty(property)}
                   >
-                    {property.title}
+                    {propertyCardTitle(property)}
                   </button>
                   <p>
                     <MapPin size={13} />
@@ -4501,8 +4504,8 @@ function PropertyCard({
     <article
       className={`property-card ${list ? "list" : ""} ${property.source ? "external" : ""} ${marketHighlight ? "market-top-card" : ""}`}
     >
-      <div className="property-photo" onClick={() => onOpen(property)}>
-        <PropertyCover property={property} />
+      <div className="property-photo">
+        <ListingPhotoCarousel property={property} onOpen={() => onOpen(property)} />
         <span
           className={`transaction ${dualOffer ? "dual" : property.transaction === "For Sale" ? "sale" : "lease"}`}
         >
@@ -4559,7 +4562,7 @@ function PropertyCard({
             <em className="record-tag">{property.relationship}</em>
           )}
         </div>
-        <h3 onClick={() => onOpen(property)}>{property.title}</h3>
+        <h3 onClick={() => onOpen(property)}>{propertyCardTitle(property)}</h3>
         <p className="location">
           <MapPin size={14} />
           {property.location}
@@ -4753,6 +4756,15 @@ function Marketplace({
   const [furnishing, setFurnishing] = useState("Any furnishing");
   const [listingScope, setListingScope] = useState("all");
   const [maxPrice, setMaxPrice] = useState("");
+  const [minPrice,setMinPrice]=useState("");
+  const [minArea,setMinArea]=useState("");
+  const [maxArea,setMaxArea]=useState("");
+  const [bedrooms,setBedrooms]=useState("");
+  const [bathrooms,setBathrooms]=useState("");
+  const limits=useMemo(()=>{
+    const visible=properties.filter(p=>!p.locked||p.owner===currentOwner);
+    return {area:Math.max(100,...visible.map(p=>p.area||0)),price:Math.max(100000,...visible.map(p=>propertyPrice(p).total||0))};
+  },[properties,currentOwner]);
   const [areaRange, setAreaRange] = useState("Any size");
   const conditionOptions = furnishingChoices(category);
   const [list, setList] = useState(false);
@@ -4781,6 +4793,10 @@ function Marketplace({
         (location === "All locations" ||
           property.location.includes(location)) &&
         (!conditionOptions.length || furnishing === "Any furnishing" || property.furnishing.toLowerCase().replace(/[- ]/g, "") === furnishing.toLowerCase().replace(/[- ]/g, "")) &&
+        (!bedrooms || (bedrooms==='5+' ? (property.beds||0)>=5 : property.beds===Number(bedrooms) || listingUnitOptions(property)?.details.split(' · ').includes(`${bedrooms}BR`))) &&
+        (!bathrooms || (bathrooms==='5+' ? (property.baths||0)>=5 : property.baths===Number(bathrooms))) &&
+        (!minArea || property.area>=Number(minArea)) && (!maxArea || (property.area>0&&property.area<=Number(maxArea))) &&
+        (!minPrice || (propertyPrice(property).total ?? -Infinity)>=Number(minPrice)) &&
         (!maxPrice || (propertyPrice(property).total ?? Infinity) <= Number(maxPrice)) &&
         (areaRange === "Any size" || (property.area > 0 && (areaRange === "Below 100 sqm" ? property.area < 100 : areaRange === "100–500 sqm" ? property.area >= 100 && property.area < 500 : areaRange === "500–1,500 sqm" ? property.area >= 500 && property.area < 1500 : property.area >= 1500)))
       );
@@ -4804,6 +4820,7 @@ function Marketplace({
     location,
     furnishing,
     listingScope,
+    minPrice,minArea,maxArea,bedrooms,bathrooms,
     maxPrice,
     areaRange,
     sort,
@@ -4812,7 +4829,7 @@ function Marketplace({
 
   const { matches: filtered, suggestions } = useMemo(() => splitPropertySearchResults(candidates, query), [candidates, query]);
   const [visibleCount, setVisibleCount] = useState(24);
-  useEffect(() => setVisibleCount(24), [query, tab, transaction, category, location, furnishing, listingScope, maxPrice, areaRange, sort]);
+  useEffect(() => setVisibleCount(24), [query, tab, transaction, category, location, furnishing, listingScope, minPrice,minArea,maxArea,bedrooms,bathrooms,maxPrice, areaRange, sort]);
 
   return (
     <div className="page marketplace-page">
@@ -4955,7 +4972,7 @@ function Marketplace({
               setLocation("All locations");
               setFurnishing("Any furnishing");
               setListingScope("all");
-              setMaxPrice("");
+              setMaxPrice("");setMinPrice("");setMinArea("");setMaxArea("");setBedrooms("");setBathrooms("");
               setAreaRange("Any size");
             }}
           >
@@ -4964,6 +4981,14 @@ function Marketplace({
         </div>
       </section>
 
+      <section className="inventory-visual-filters" aria-label="Property specifications filters">
+        <label>Bedrooms<select aria-label="Bedrooms" value={bedrooms} onChange={e=>setBedrooms(e.target.value)}><option value="">Any</option>{[1,2,3,4].map(n=><option key={n} value={n}>{n}</option>)}<option>5+</option></select></label>
+        <label>Bathrooms<select aria-label="Bathrooms" value={bathrooms} onChange={e=>setBathrooms(e.target.value)}><option value="">Any</option>{[1,2,3,4].map(n=><option key={n} value={n}>{n}</option>)}<option>5+</option></select></label>
+        <InventoryRange label="Property area" min={minArea} max={maxArea} limit={limits.area} onMin={setMinArea} onMax={setMaxArea}/>
+        <InventoryRange label="Price / rent" min={minPrice} max={maxPrice} limit={limits.price} onMin={setMinPrice} onMax={setMaxPrice} money/>
+        <button className="btn secondary" onClick={()=>{setMinPrice("");setMaxPrice("");setMinArea("");setMaxArea("");setBedrooms("");setBathrooms("");}}>Reset ranges</button>
+        <small>Filters update automatically. Choose For Sale or For Lease above to narrow the transaction.</small>
+      </section>
       <div className="result-bar">
         <span>
           <strong>{filtered.length}</strong> {query.trim() ? "matching listings" : "properties shown"}{" "}
@@ -5036,7 +5061,7 @@ function Marketplace({
               setCategory("All categories");
               setLocation("All locations");
               setFurnishing("Any furnishing");
-              setMaxPrice("");
+              setMaxPrice("");setMinPrice("");setMinArea("");setMaxArea("");setBedrooms("");setBathrooms("");
               setAreaRange("Any size");
               setListingScope("all");
             }}

@@ -29,3 +29,10 @@ test('Google Photos rejects off-domain redirects and reports empty albums',async
  await assert.rejects(()=>api.importGooglePhotos('https://photos.app.goo.gl/test',async()=>new Response(null,{status:302,headers:{location:'http://127.0.0.1'}})),/public Google Photos/);
  await assert.rejects(()=>api.importGooglePhotos('https://photos.google.com/share/test',async()=>new Response('<html>Sign in</html>')),/No accessible album/);
 });
+
+test('highlights are excluded while unit specifications and following terms remain',()=>{
+ const facts=api.onePagerFacts({title:'Test unit',location:'BGC',type:'Condominium Unit',rawText:'Unit Details:\n• Kitchen with island\nProperty Highlights:\n• Premium kitchen investment opportunity\nSale Terms:\n• Exclusive Listing'});
+ assert.ok(JSON.stringify(facts).includes('Kitchen with island'));
+ assert.ok(JSON.stringify(facts).includes('Exclusive Listing'));
+ assert.doesNotMatch(JSON.stringify(facts),/Premium kitchen|Highlights/);
+});
