@@ -1,6 +1,7 @@
 "use client";
 import {useEffect,useRef,useState} from 'react';
 import {PropertyCover} from './property-cover';
+import {cardPhotoUrl} from '../lib/card-photo';
 
 function SmoothPhoto({src,property}:{src:string;property:{image:string;videoUrl?:string;title?:string}}){
  const [frame,setFrame]=useState<{src:string;previous:string}|null>(null);
@@ -22,6 +23,7 @@ function SmoothPhoto({src,property}:{src:string;property:{image:string;videoUrl?
 }
 
 export function ListingPhotoCarousel({property,onOpen}:{property:{id:number;image:string;videoUrl?:string;title?:string;sample?:boolean;source?:string};onOpen:()=>void}){
+ const cardProperty={...property,image:cardPhotoUrl(property.image)};
  const [photos,setPhotos]=useState<string[]|null>(null),[index,setIndex]=useState(0),[busy,setBusy]=useState(false),[error,setError]=useState('');
  const generation=useRef(0),pending=useRef(false);
  useEffect(()=>{generation.current++;pending.current=false;setPhotos(null);setIndex(0);setBusy(false);setError('');return()=>{generation.current++;};},[property.id,property.image]);
@@ -43,13 +45,13 @@ export function ListingPhotoCarousel({property,onOpen}:{property:{id:number;imag
    const urls=[...new Set<string>([property.image,...(data.photos||[]).sort((a:{isCover?:boolean},b:{isCover?:boolean})=>Number(!!b.isCover)-Number(!!a.isCover)).map((p:{url:string})=>p.url)].filter((url:string)=>url&&!url.startsWith('/api/videos?')))];
    if(current!==generation.current)return;
    if(!urls.length){setError('No additional photos');return;}
-   setPhotos(urls);setIndex(direction>0?1%urls.length:urls.length-1);
+   setPhotos([...new Set(urls.map(cardPhotoUrl))]);setIndex(direction>0?1%urls.length:urls.length-1);
   }catch{if(current===generation.current)setError('Unable to load photos. Use an arrow to retry.');}
   finally{if(current===generation.current){pending.current=false;setBusy(false);}}
  };
  return <div className="listing-carousel" aria-label="Listing photo gallery">
   <button type="button" className="listing-carousel-open" onClick={onOpen} aria-label={`Open ${property.title||'listing'}`}>
-   {photos?<SmoothPhoto src={photos[index]} property={property}/>:<PropertyCover property={property}/>}
+   {photos?<SmoothPhoto src={photos[index]} property={cardProperty}/>:<PropertyCover property={cardProperty}/>}
   </button>
   {!property.sample&&!property.source&&photos?.length!==1&&<>
    <button type="button" className="listing-carousel-arrow previous" disabled={busy} onClick={e=>{e.stopPropagation();void move(-1);}} aria-label="Previous photo">‹</button>

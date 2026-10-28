@@ -4,6 +4,7 @@ import {formatPropertyPrice} from './property-price';
 import {detectProjectName} from './property-project';
 import {videoThumbnail} from './video-thumbnail';
 import {listingRates} from './listing-rates';
+import {clientPrice,clientAvailability} from './client-copy';
 
 // Fonts load only for PDF generation; the inventory page does not fetch them.
 let brandFonts: Promise<string> | undefined;
@@ -142,9 +143,9 @@ export function onePagerFacts(p:OnePagerProperty){
 type Photo={url:string;isCover?:boolean};
 export function onePagerPricing(p:OnePagerProperty){
  const rates=listingRates(p).sort((a,b)=>Number(b.transaction===p.transaction)-Number(a.transaction===p.transaction));
- const primary=rates[0]?.label||formatPropertyPrice(p);
+ const primary=clientPrice(rates[0]?.label||formatPropertyPrice(p));
  const amount=primary.match(/^(?:₱|USD\s*|US\$|\$)\s*[\d,.]+(?:\s*[–-]\s*₱?[\d,.]+)?/)?.[0]||primary;
- const notes=[primary.slice(amount.length).trim(),...rates.slice(1).map(r=>`${r.transaction}: ${r.label}`)].filter(Boolean);
+ const notes=[primary.slice(amount.length).trim(),...rates.slice(1).map(r=>`${r.transaction}: ${clientPrice(r.label)}`)].filter(Boolean);
  const raw=(p.rawText||'').normalize('NFKC').split(/\r?\n/);
  for(let i=0;i<raw.length;i++){
   let line=raw[i].replace(/^[^\p{L}\p{N}₱$]+/u,'').trim();
@@ -227,7 +228,7 @@ export async function createListingOnePager(p:OnePagerProperty){
  imageIn(logo,64,43,190,62,'white');
  fit(listingTransactionLabel(p),460,55,280,17,1,navy,true);
  const project=onePagerProject(p);fit(project||p.title,32,150,706,29,project?1:2,navy,true);
- const location=onePagerFacts(p).find(([label])=>label==='Location')?.[1]||'Location: please ask the property manager';
+ const location=onePagerFacts(p).find(([label])=>label==='Location')?.[1]||'Location available upon request';
  fit(location,32,218,706,16,2,ink);
  if(project)fit(p.title,32,186,706,15,1,ink);
  const count=urls.length,cols=count<=4?(count===1?1:2):Math.ceil(Math.sqrt(count*.9)),rows=Math.max(1,Math.ceil(count/cols));
@@ -247,7 +248,7 @@ export async function createListingOnePager(p:OnePagerProperty){
   if(priceY>310)break;
   priceY+=fit(note,804,priceY,428,13,3,'#596078')+4;
  }
- priceY+=fit(present(p.availability)?`Availability: ${p.availability}`:'Availability: please confirm with property manager',804,priceY+2,428,13,2,'#596078');
+ if(clientAvailability(p.availability))priceY+=fit(`Availability: ${clientAvailability(p.availability)}`,804,priceY+2,428,13,2,'#596078');
  const detailTop=Math.max(200,priceY+36);
  fit('PROPERTY DETAILS',804,detailTop,428,21,1,navy,true);rect(804,detailTop+12,64,2,gray);
  // Price, location and availability already have dedicated positions.
@@ -275,7 +276,7 @@ export async function createListingOnePager(p:OnePagerProperty){
   y+=height+5;
  }
  const visible=entries;
- if(!visible.length){rect(804,y,428,88,'white');fit('Please ask the property manager for specifications.',820,y+29,393,17,2);}
+ if(!visible.length){rect(804,y,428,88,'white');fit('Property details available upon request.',820,y+29,393,17,2);}
  if(omitted)fit('Additional details available upon request.',804,858,335,10,1,ink);
  fit('YOUR VISION. OUR EXPERTISE.',32,858,710,14,1,navy,true);
  const footer=()=>{

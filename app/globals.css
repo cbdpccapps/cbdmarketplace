@@ -1599,3 +1599,7 @@ html, body, .app-shell, .content { background: #fff; }
 @media(max-width:1000px){.inventory-visual-filters {grid-template-columns:1fr 1fr;}.inventory-visual-filters>.btn{grid-column:1/-1;}}
 
 .property-content h3,.home-listing-title,.market-rank-copy strong,.market-sale-info h3 { font-weight: 800; }
+
+.marketplace-page .property-photo { height:150px; }
+.inventory-download {display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:16px 18px;margin:14px 0;border:1px solid #dce1ec;border-radius:12px;background:#fff;}
+.inventory-download>div {flex:1;min-width:240px;}.inventory-download small{display:block;margin-top:5px;color:#66708a;font-size:11px}.inventory-download select{padding:9px;border:1px solid #dce1ec;border-radius:7px;background:white}.inventory-download [role=alert]{color:#b42318;width:100%}

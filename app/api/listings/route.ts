@@ -68,6 +68,7 @@ function toProperty(
     management: row.isManagement,
     relationship: row.listingRelationship,
     manager: row.listingManager || row.ownerName,
+    exportManager: row.listingManager || "",
     status: row.listingStatus,
     sample: row.isSample,
     image: row.photoId ? `${row.photoMime?.startsWith("video/")?"/api/videos":"/api/photos"}?id=${row.photoId}` : row.coverUrl,

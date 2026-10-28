@@ -3,6 +3,7 @@ import { getDb } from "@/db";
 import { listingPhotos, listings } from "@/db/schema";
 import { getSessionProfile, requireProfile } from "@/lib/auth";
 import { getRuntimeEnv } from "@/lib/runtime-env";
+import {createCardThumbnail,thumbnailKey} from '@/lib/photo-thumbnail';
 
 const MAX_DIRECT_UPLOAD_BYTES = 700_000;
 const MAX_REMOTE_IMAGE_BYTES = 8_000_000;
@@ -74,6 +75,20 @@ export async function GET(request: Request) {
   if (!row) return new Response("Not found", { status: 404 });
   const profile = await getSessionProfile(request);
   if (row.locked && profile?.id !== row.ownerId) return new Response("Private photo", { status: 403 });
+  const headers={"content-type":row.photo.mimeType,"cache-control":row.locked?"private, no-store":"public, max-age=3600"};
+  const bucket=getRuntimeEnv().BUCKET;
+  if(url.searchParams.get('size')==='card'){
+    const cached=await bucket.get(thumbnailKey(row.photo.objectKey));
+    if(cached)return new Response(cached.body,{headers:{...headers,'content-type':cached.httpMetadata?.contentType||row.photo.mimeType}});
+    const original=await bucket.get(row.photo.objectKey);
+    if(!original)return new Response('Not found',{status:404});
+    const bytes=new Uint8Array(await original.arrayBuffer());
+    const thumbnail=createCardThumbnail(bytes,row.photo.mimeType);
+    const result=thumbnail||bytes,contentType=thumbnail?'image/jpeg':row.photo.mimeType;
+    // Cache fallbacks too, so unsupported formats are never repeatedly decoded.
+    await bucket.put(thumbnailKey(row.photo.objectKey),result,{httpMetadata:{contentType}});
+    return new Response(result,{headers:{...headers,'content-type':contentType}});
+  }
   const object = await getRuntimeEnv().BUCKET.get(row.photo.objectKey);
   if (!object) return new Response("Not found", { status: 404 });
   return new Response(object.body, { headers: { "content-type": row.photo.mimeType, "cache-control": row.locked ? "private, no-store" : "public, max-age=3600" } });
@@ -184,6 +199,7 @@ export async function DELETE(request: Request) {
     const [owned] = await db.select({ photo: listingPhotos }).from(listingPhotos).innerJoin(listings, eq(listingPhotos.listingId, listings.id)).where(and(eq(listingPhotos.id, id), eq(listings.ownerId, profile.id))).limit(1);
     if (!owned) return Response.json({ error: "Only the listing uploader can delete photos." }, { status: 403 });
     await getRuntimeEnv().BUCKET.delete(owned.photo.objectKey);
+    await getRuntimeEnv().BUCKET.delete(thumbnailKey(owned.photo.objectKey));
     await db.delete(listingPhotos).where(eq(listingPhotos.id, id));
     if (owned.photo.isCover) {
       const [next] = await db.select({ id: listingPhotos.id }).from(listingPhotos).where(and(eq(listingPhotos.listingId, owned.photo.listingId),notLike(listingPhotos.mimeType,"video/%"))).orderBy(asc(listingPhotos.sortOrder), asc(listingPhotos.id)).limit(1);

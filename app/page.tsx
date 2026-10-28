@@ -2,6 +2,7 @@
 import {ListingRates} from "./listing-rates";
 import {editedPrice} from "../lib/edited-price";
 import {InventoryCounts} from "./inventory-counts";
+import {InventoryDownload} from "./inventory-download";
 import {AssistWithAI} from "./assist-with-ai";
 import {expandAreaLabels} from "../lib/property-area-labels";
 import {propertyPostTemplate, templateExtractionText} from "../lib/property-post-template";
@@ -4843,6 +4844,7 @@ function Marketplace({
         }
       />
       <InventoryCounts properties={properties} currentOwner={currentOwner}/>
+      <InventoryDownload/>
       <p className="market-highlight-legend"><Star size={15} /> Gold cards identify the overall top 5 and Top 1 sale for {rankingRange.start} to {rankingRange.end}. Change the calendar on Home to update these highlights.</p>
       <div className="market-tabs">
         <button

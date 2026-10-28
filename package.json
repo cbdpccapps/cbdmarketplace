@@ -24,7 +24,10 @@
     "pdfjs-dist": "^6.4.299",
     "react": "19.2.6",
     "react-dom": "19.2.6",
-    "tesseract.js": "6.0.1"
+    "tesseract.js": "6.0.1",
+    "jpeg-js": "0.4.4",
+    "fast-png": "8.0.0",
+    "jspdf": "^4.0.0"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "1.37.1",
