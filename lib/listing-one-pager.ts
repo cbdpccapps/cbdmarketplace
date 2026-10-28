@@ -3,6 +3,7 @@ import {expandAreaLabels} from './property-area-labels';
 import {formatPropertyPrice} from './property-price';
 import {detectProjectName} from './property-project';
 import {videoThumbnail} from './video-thumbnail';
+import {listingRates} from './listing-rates';
 
 // Fonts load only for PDF generation; the inventory page does not fetch them.
 let brandFonts: Promise<string> | undefined;
@@ -38,9 +39,12 @@ export function onePagerProject(p:OnePagerProperty){
 // Only allow property facts into the shareable PDF, never export entire raw/private records.
 export function onePagerFacts(p:OnePagerProperty){
  let inHighlights=false;
- const raw=expandAreaLabels([p.rawText,p.description].filter(Boolean).join('\n')).replace(/\*\*|__/g,'').split(/\r?\n/).filter(original=>{
+ const raw=expandAreaLabels([p.rawText,p.description].filter(Boolean).join('\n')).replace(/\*\*|__/g,'')
+ .replace(/^(\s*[^\p{L}\p{N}\n]*)?(?:(?:unit|property|house|home|office)\s*[/&]\s*(?:unit|property|house|home|office)\s+features|(?:house|home|office) features|features\s*(?:&|and)\s*details|property specifications)\s*:?\s*$/gimu,'Property Features:')
+ .replace(/(?:unit|property)\s*[/&]\s*(?:unit|property)\s+(features|details|highlights)/gi,(_,kind)=>`Property ${kind}`)
+ .split(/\r?\n/).filter(original=>{
   const line=original.replace(/^[^\p{L}\p{N}]+/u,'').trim();
-  if(/^(?:property )?highlights\s*:?$/i.test(line)){inHighlights=true;return false;}
+  if(/^(?:(?:property|unit|key|investment) )?highlights\s*:?$/i.test(line)){inHighlights=true;return false;}
   if(inHighlights && (/^\s*🔹/u.test(original)||/^(?:property details|unit details|office details|warehouse details|property features|unit features|features|property type|property size|location|amenities|inclusions|sale terms|payment terms|rental terms|lease terms|selling price|rental rate|leasing rate|price|availability|contact)\s*:?$/i.test(line)))inHighlights=false;
   return !inHighlights;
  }).join('\n');
@@ -117,8 +121,10 @@ export function onePagerFacts(p:OnePagerProperty){
  const already=facts.map(([,v])=>v.toLowerCase()).join('; ');
  const extra=raw.split(/\r?\n/).map(line=>line.replace(/^[^\p{L}\p{N}]+/u,'').trim()).filter(line=>{
   if(!line||!safeDetail(line)||already.includes(line.toLowerCase()))return false;
+  const withoutLabel=line.replace(/^[^:]{1,40}:\s*/, '').trim();
+  if(withoutLabel!==line&&already.includes(withoutLabel.toLowerCase()))return false;
   if(/^(?:lot area|floor area|unit area|location|address|price|selling price|rental rate|for sale|for lease|budget|availability)\b/i.test(line))return false;
-  return /\b(?:ceiling|natural light|family room|balcon(?:y|ies)|kitchen|lanai|gazebo|solar panels?|creek|clean title|storey|story|design|subdivid|subdivisible|handover|elevators?|backup power|air.condition|telco|sprinkler|PEZA|year built|CUSA|truck access|loading bay|three.phase|3.phase|road access|frontage|fenced|gated|flood.free|zoning)\b/i.test(line)&&line.length<240;
+  return /\b(?:bedrooms?|bathrooms?|toilet|powder room|walk.?in closet|furnished|appliances|tandem|driver|genset|corner unit|renovated|split.type|swimming pool|pool|garden|lawn|walk.in closet|ensuite|en.suite|foyer|den|study|maid|storage|laundry|terrace|garage|carport|dining|living room|ceiling|natural light|family room|balcon(?:y|ies)|kitchen|lanai|gazebo|solar panels?|creek|clean title|storey|story|design|subdivid|subdivisible|handover|elevators?|backup power|air.condition|telco|sprinkler|PEZA|year built|CUSA|truck access|loading bay|three.phase|3.phase|road access|frontage|fenced|gated|flood.free|zoning)\b/i.test(line)&&line.length<240;
  });
  add('Other specifications',[...new Set(extra)].join('; '));
  // Remove repeated facts from raw/format sections without losing complementary details.
@@ -134,6 +140,22 @@ export function onePagerFacts(p:OnePagerProperty){
 }
 
 type Photo={url:string;isCover?:boolean};
+export function onePagerPricing(p:OnePagerProperty){
+ const rates=listingRates(p).sort((a,b)=>Number(b.transaction===p.transaction)-Number(a.transaction===p.transaction));
+ const primary=rates[0]?.label||formatPropertyPrice(p);
+ const amount=primary.match(/^(?:₱|USD\s*|US\$|\$)\s*[\d,.]+(?:\s*[–-]\s*₱?[\d,.]+)?/)?.[0]||primary;
+ const notes=[primary.slice(amount.length).trim(),...rates.slice(1).map(r=>`${r.transaction}: ${r.label}`)].filter(Boolean);
+ const raw=(p.rawText||'').normalize('NFKC').split(/\r?\n/);
+ for(let i=0;i<raw.length;i++){
+  let line=raw[i].replace(/^[^\p{L}\p{N}₱$]+/u,'').trim();
+  if(!/\b(?:CUSA|VAT|tax(?:es)?|RPT|association dues|monthly dues|service charge|maintenance fee|parking fee|transfer fee|documentary stamp|other charges)\b/i.test(line)||!safeDetail(line))continue;
+  if(/:\s*$/.test(line))line+=' '+(raw[i+1]||'').replace(/^[^\p{L}\p{N}₱$]+/u,'').trim();
+  // Price-qualified VAT already sits beneath the main price; don't duplicate it.
+  if(/^(?:selling price|sale price|rental rate|leasing rate|lease rate)\s*:/i.test(line)&&/VAT/i.test(primary))continue;
+  if(line&&!notes.some(n=>n.toLowerCase()===line.toLowerCase()))notes.push(line);
+ }
+ return {amount,notes};
+}
 async function loadImage(url:string){
  return new Promise<HTMLImageElement>((resolve,reject)=>{
   const image=new Image();image.crossOrigin='anonymous';const timer=setTimeout(()=>{image.src='';reject(Error('Image loading timed out.'));},15000);
@@ -177,8 +199,7 @@ export async function createListingOnePager(p:OnePagerProperty){
  }
  const fontFamily=await loadBrandFonts();
  const logo=await loadImage('/cbd-logo-blue.png');
- const loaded=await Promise.all(urls.slice(0,4).map(loadImage));
- let pageCount=1+Math.ceil(Math.max(0,urls.length-4)/6);
+
  const canvas=document.createElement('canvas');canvas.width=2526;canvas.height=1786;
  const context=canvas.getContext('2d');if(!context)throw Error('PDF generation is not supported in this browser.');const ctx=context;
  // Landscape A4, drawn at approximately 216 dpi; all image tiles have equal dimensions.
@@ -186,9 +207,10 @@ export async function createListingOnePager(p:OnePagerProperty){
  const navy='#1C2577',gray='#C9CCD6',paper='#F4F5F8',ink='#3A3F5C';
  ctx.fillStyle='white';ctx.fillRect(0,0,W,H);ctx.fillStyle=paper;ctx.fillRect(775,0,W-775,H);
  const navyGradient=ctx.createLinearGradient(0,0,W,100);navyGradient.addColorStop(0,navy);navyGradient.addColorStop(1,'#141B5E');
- ctx.fillStyle=navyGradient;ctx.fillRect(0,0,W,10);ctx.fillRect(775,10,W-775,65);
+
  const silverLine=ctx.createLinearGradient(0,0,W,0);silverLine.addColorStop(0,'#7F8498');silverLine.addColorStop(.5,'#E3E5EB');silverLine.addColorStop(1,'#9EA3B5');
- ctx.fillStyle=silverLine;ctx.fillRect(0,10,775,3);ctx.fillRect(775,75,W-775,3);
+ ctx.fillStyle=silverLine;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(W,0);ctx.lineTo(W,28);ctx.quadraticCurveTo(W*.5,4,0,26);ctx.closePath();ctx.fill();
+ ctx.fillStyle=navyGradient;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(W,0);ctx.lineTo(W,20);ctx.quadraticCurveTo(W*.5,0,0,18);ctx.closePath();ctx.fill();
  const rect=(x:number,y:number,w:number,h:number,fill:string)=>{ctx.fillStyle=fill;ctx.fillRect(x,y,w,h);};
  function fit(text:string,x:number,y:number,width:number,size:number,maxLines=1,color=ink,bold=false,centered=false){
   text=clean(text);ctx.fillStyle=color;ctx.font=`${bold?'600':'400'} ${size}px ${fontFamily}`;
@@ -203,38 +225,47 @@ export async function createListingOnePager(p:OnePagerProperty){
   const iw=image.naturalWidth*scale,ih=image.naturalHeight*scale;ctx.drawImage(image,x+(w-iw)/2,y+(h-ih)/2,iw,ih);
  }
  imageIn(logo,64,43,190,62,'white');
- fit(listingTransactionLabel(p),460,55,280,17,1,navy,true);fit(p.status||'Active',540,80,200,13,1,ink);
+ fit(listingTransactionLabel(p),460,55,280,17,1,navy,true);
  const project=onePagerProject(p);fit(project||p.title,32,150,706,29,project?1:2,navy,true);
  const location=onePagerFacts(p).find(([label])=>label==='Location')?.[1]||'Location: please ask the property manager';
  fit(location,32,218,706,16,2,ink);
  if(project)fit(p.title,32,186,706,15,1,ink);
- const count=loaded.length,cols=count===1?1:2,rows=count>2?2:1;
- const grid={x:32,y:248,w:711,h:368},gap=12,tileW=(grid.w-gap*(cols-1))/cols,tileH=(grid.h-gap*(rows-1))/rows;
- loaded.forEach((img,i)=>imageIn(img,grid.x+(i%cols)*(tileW+gap),grid.y+Math.floor(i/cols)*(tileH+gap),tileW,tileH));
+ const count=urls.length,cols=count<=4?(count===1?1:2):Math.ceil(Math.sqrt(count*.9)),rows=Math.max(1,Math.ceil(count/cols));
+ const grid={x:32,y:248,w:711,h:566},gap=count>12?6:12,tileW=(grid.w-gap*(cols-1))/cols,tileH=(grid.h-gap*(rows-1))/rows;
+ for(let start=0;start<urls.length;start+=6){
+  const batch=await Promise.all(urls.slice(start,start+6).map(loadImage));
+  batch.forEach((img,j)=>{const i=start+j;imageIn(img,grid.x+(i%cols)*(tileW+gap),grid.y+Math.floor(i/cols)*(tileH+gap),tileW,tileH);});
+ }
  if(!count){rect(grid.x,grid.y,grid.w,grid.h,paper);fit('Photos not provided',grid.x+235,grid.y+185,300,19,1,'#3A3F5C');}
- fit(videoStill?'VIDEO THUMBNAIL':'PROPERTY PHOTOS',32,638,710,12,1,mutedColor());
- rect(32,657,711,153,paper);rect(32,657,711,35,gray);fit('PRICE & AVAILABILITY',48,681,680,15,1,navy,true);
- const price=formatPropertyPrice(p);fit(price,48,724,678,price.length>65?18:25,2,navy,true);
- fit(present(p.availability)?`Availability: ${p.availability}`:'Availability: please confirm with property manager',48,785,680,14,1,ink);
- fit('PROPERTY DETAILS',804,49,430,25,1,'white',true);
- rect(804,67,64,2,gray);
- // Project and location already appear in the heading; use the row budget for other facts.
- const facts=onePagerFacts(p).filter(([label])=>label!=='Project'&&label!=='Location');let y=91;
+ fit(videoStill?'VIDEO THUMBNAIL':'PROPERTY PHOTOS',32,835,710,12,1,mutedColor());
+ const pricing=onePagerPricing(p);
+ fit('PRICE & AVAILABILITY',804,64,428,15,1,navy,true);
+ const priceHeight=fit(pricing.amount,804,105,428,pricing.amount.length>25?23:30,2,navy,true);
+ let priceY=105+priceHeight+4;
+ // Secondary rates, qualifiers and charges are quieter but remain print-readable.
+ for(const note of pricing.notes){
+  if(priceY>310)break;
+  priceY+=fit(note,804,priceY,428,13,3,'#596078')+4;
+ }
+ priceY+=fit(present(p.availability)?`Availability: ${p.availability}`:'Availability: please confirm with property manager',804,priceY+2,428,13,2,'#596078');
+ const detailTop=Math.max(200,priceY+36);
+ fit('PROPERTY DETAILS',804,detailTop,428,21,1,navy,true);rect(804,detailTop+12,64,2,gray);
+ // Price, location and availability already have dedicated positions.
+ const facts=onePagerFacts(p).filter(([label])=>!['Project','Location','Availability'].includes(label));let y=detailTop+28;
  const grouped=/^(?:Features|Highlights|Additional details|Inclusions|Amenities|Design \/ layout|Sale terms|Building specifications|Payment terms|Other specifications)$/;
  function wrap(value:string,width:number,size:number){
   ctx.font=`400 ${size}px ${fontFamily}`;let line='';const lines:string[]=[];
   for(const word of clean(value).split(' ')){const trial=line?`${line} ${word}`:word;if(line&&ctx.measureText(trial).width>width){lines.push(line);line=word;}else line=trial;}if(line)lines.push(line);return lines;
  }
- const layout=(size:number)=>facts.map(([label,value])=>{const block=grouped.test(label)||value.length>75;const lines=block?value.split(';').filter(v=>v.trim()).flatMap(v=>wrap('• '+v.trim(),400,size)):wrap(value,244,size);return {label,value,block,lines,height:block?32+lines.length*size*1.25:Math.max(36,14+lines.length*size*1.25)};});
- let size=20,entries=layout(size);
- while(size>16&&entries.reduce((n,r)=>n+r.height+5,0)>760){size--;entries=layout(size);}
- let omitted=0;const overflow:string[]=[];
+ const layout=(size:number)=>facts.map(([label,value])=>{const block=grouped.test(label)||value.length>75;const lines=block?value.split(';').filter(v=>v.trim()).flatMap(v=>wrap('• '+v.trim(),400,size)):wrap(value,244,size);return {label,value,block,lines,height:block?32+lines.length*size*1.25:Math.max(31,10+lines.length*size*1.25)};});
+ let size=22,entries=layout(size);
+ while(size>14&&entries.reduce((n,r)=>n+r.height+5,0)>(838-y)){size--;entries=layout(size);}
+ let omitted=0;
  for(const entry of entries){
   const {label,block}=entry;let lines=entry.lines;let height=entry.height;
   if(y+height>851){
    const available=Math.floor((851-y-(block?32:14))/(size*1.25));
-   if(available<1){omitted++;overflow.push(entry.label,...entry.lines);continue;}
-   overflow.push(entry.label+' (continued)',...lines.slice(available));
+   if(available<1){omitted++;continue;}
    lines=lines.slice(0,available);height=block?32+lines.length*size*1.25:14+lines.length*size*1.25;omitted++;
   }
   ctx.save();ctx.shadowColor='rgba(28,37,119,0.08)';ctx.shadowBlur=8;ctx.shadowOffsetY=2;
@@ -245,43 +276,20 @@ export async function createListingOnePager(p:OnePagerProperty){
  }
  const visible=entries;
  if(!visible.length){rect(804,y,428,88,'white');fit('Please ask the property manager for specifications.',820,y+29,393,17,2);}
- if(omitted)fit('More property details on the next page.',804,858,335,10,1,ink);
+ if(omitted)fit('Additional details available upon request.',804,858,335,10,1,ink);
  fit('YOUR VISION. OUR EXPERTISE.',32,858,710,14,1,navy,true);
- const footer=(page:number)=>{
+ const footer=()=>{
   // A restrained curve inspired by the official sweep, below all content.
   ctx.fillStyle=silverLine;ctx.beginPath();ctx.moveTo(0,868);ctx.quadraticCurveTo(W*.55,895,W,866);ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.closePath();ctx.fill();
   ctx.fillStyle=navyGradient;ctx.beginPath();ctx.moveTo(0,875);ctx.quadraticCurveTo(W*.55,900,W,874);ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.closePath();ctx.fill();
-  fit(`${page} / ${pageCount}`,1160,858,70,12,1,ink);
+
  };
  const capture=async()=>{
-  const blob=await new Promise<Blob>((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('Could not generate PDF page.')),'image/jpeg',0.94));
+  const blob=await new Promise<Blob>((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('Could not generate PDF page.')),'image/jpeg',0.90));
   return new Uint8Array(await blob.arrayBuffer());
  };
- const continuedLines=overflow.flatMap(line=>wrap(line,560,17));
- const detailPages=Math.ceil(continuedLines.length/52);pageCount+=detailPages;
- footer(1);const pages=[await capture()];
- for(let start=0;start<continuedLines.length;start+=52){
-  rect(0,0,W,H,'white');ctx.fillStyle=navyGradient;ctx.fillRect(0,0,W,10);ctx.fillStyle=silverLine;ctx.fillRect(0,10,W,3);
-  imageIn(logo,64,43,190,62,'white');fit(project||p.title,320,66,880,25,2,navy,true);fit('PROPERTY DETAILS · CONTINUED',320,112,880,14,1,ink);
-  continuedLines.slice(start,start+52).forEach((line,i)=>fit(line,32+Math.floor(i/26)*610,175+(i%26)*24,560,17,1,ink));
-  fit('YOUR VISION. OUR EXPERTISE.',32,858,710,14,1,navy,true);footer(pages.length+1);pages.push(await capture());
- }
- // Load six at a time so large albums do not decode every original at once.
- for(let start=4;start<urls.length;start+=6){
-  const images=await Promise.all(urls.slice(start,start+6).map(loadImage));
-  rect(0,0,W,H,'white');ctx.fillStyle=navyGradient;ctx.fillRect(0,0,W,10);ctx.fillStyle=silverLine;ctx.fillRect(0,10,W,3);
-  imageIn(logo,64,43,190,62,'white');
-  fit(project||p.title,320,66,880,25,2,navy,true);
-  fit(`PROPERTY GALLERY · Photos ${start+1}–${start+images.length} of ${urls.length}`,320,112,880,14,1,ink);
-  const columns=images.length<=2?images.length:3,rows=Math.ceil(images.length/columns);
-  const gap=16,tileW=(1199-gap*(columns-1))/columns,tileH=(650-gap*(rows-1))/rows;
-  images.forEach((img,i)=>{
-   const x=32+(i%columns)*(tileW+gap),y=160+Math.floor(i/columns)*(tileH+gap);
-   imageIn(img,x,y,tileW,tileH-24);fit(`PHOTO ${start+i+1}`,x,y+tileH-5,tileW,12,1,ink);
-  });
-  fit('YOUR VISION. OUR EXPERTISE.',32,858,710,14,1,navy,true);footer(pages.length+1);pages.push(await capture());
- }
- const pdf=photoPagesPdf(pages,canvas.width,canvas.height);
+ footer();
+ const pdf=singlePagePdf(await capture(),canvas.width,canvas.height);
  return {bytes:pdf,filename:`CBD-${(project||p.title).normalize('NFKD').replace(/[^a-zA-Z0-9]+/g,'-').slice(0,70)}.pdf`};
 }
 function mutedColor(){return '#3A3F5C';}

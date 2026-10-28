@@ -36,3 +36,14 @@ test('highlights are excluded while unit specifications and following terms rema
  assert.ok(JSON.stringify(facts).includes('Exclusive Listing'));
  assert.doesNotMatch(JSON.stringify(facts),/Premium kitchen|Highlights/);
 });
+
+test('alternate feature headings and unsectioned house specifications are retained',()=>{
+ const f=api.onePagerFacts({title:'Home',type:'House and Lot',location:'Makati',rawText:'Unit / Property Features:\n• Swimming pool\n• Landscaped garden\n• Spacious den\nProperty Highlights:\n• Best investment in the city\nSale Terms:\n• Clean title'});
+ const text=JSON.stringify(f);for(const term of ['Swimming pool','Landscaped garden','Spacious den','Clean title'])assert.ok(text.includes(term));assert.doesNotMatch(text,/Best investment/);
+});
+
+test('PDF highlights main amount and preserves qualifier, CUSA, VAT and taxes',()=>{
+ const p=api.onePagerPricing({transaction:'For Lease',priceLabel:'₱1,300/sqm/month + VAT',area:100,rawText:'For Lease\nCUSA: ₱189/sqm/month + VAT\nTaxes: for lessee account\nCommission: 3%'});
+ assert.equal(p.amount,'₱130,000');assert.match(p.notes.join(' '),/VAT/);assert.match(p.notes.join(' '),/189/);assert.match(p.notes.join(' '),/lessee account/);assert.doesNotMatch(p.notes.join(' '),/Commission/);
+ const sale=api.onePagerPricing({transaction:'For Sale',priceLabel:'₱58,000,000 Gross'});assert.equal(sale.amount,'₱58,000,000');assert.match(sale.notes.join(' '),/Gross/);
+});
