@@ -3,6 +3,7 @@ import {ListingRates} from "./listing-rates";
 import {editedPrice} from "../lib/edited-price";
 import {InventoryCounts} from "./inventory-counts";
 import {InventoryDownload} from "./inventory-download";
+import {WorkspaceBrand} from "./workspace-brand";
 import {AssistWithAI} from "./assist-with-ai";
 import {expandAreaLabels} from "../lib/property-area-labels";
 import {propertyPostTemplate, templateExtractionText} from "../lib/property-post-template";
@@ -12619,6 +12620,8 @@ export default function Home() {
         onToggleSamples={toggleSamples}
       />
       <main className="content">
+        <WorkspaceBrand name={view==='business'?'Business Services':navItems.find(item=>item.key===view)?.label||'Workspace'}/>
+        <div className="workspace-surface">
         {view==='business'&&<Suspense fallback={<p>Opening Business Services…</p>}><BusinessWorkspace/></Suspense>}
         {linkedListingId && !detail && listingLoadState !== "loading" && (
           <div className="listing-link-notice" role="status">
@@ -12759,6 +12762,7 @@ export default function Home() {
             onRestored={() => window.location.reload()}
           />
         )}
+        </div>
       </main>
       {detail && (
         <DetailModal

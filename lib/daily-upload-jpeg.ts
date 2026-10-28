@@ -38,6 +38,6 @@ export async function dailyUploadJpeg(rows:Row[],date:string,scope:string,endDat
  y+=120;text(`Unique total = Sale + Lease − Both: ${sale} + ${lease} − ${both} = ${unique}. Both is included in Sale and Lease.`,70,y,22,gray);
  text('Management listings are grouped separately and excluded from individual manager counts.',70,y+36,22,gray);
  text('Based on original upload date and records available to your profile. Sample and deleted listings excluded.',70,y+72,21,gray);
- const bottom=canvas.height;ctx.fillStyle='#C9CCD6';ctx.beginPath();ctx.moveTo(0,bottom-28);ctx.quadraticCurveTo(800,bottom,1600,bottom-32);ctx.lineTo(1600,bottom);ctx.lineTo(0,bottom);ctx.fill();ctx.fillStyle=navy;ctx.beginPath();ctx.moveTo(0,bottom-18);ctx.quadraticCurveTo(800,bottom+6,1600,bottom-22);ctx.lineTo(1600,bottom);ctx.lineTo(0,bottom);ctx.fill();
+ const bottom=canvas.height;const sweep=await new Promise<HTMLImageElement>((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=()=>reject(Error('Unable to load report artwork. Please retry.'));image.src='/cbd-official-sweep.png';});ctx.drawImage(sweep,0,bottom-58,1600,58);
  return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error('Unable to create the JPEG report.')),'image/jpeg',0.95));
 }

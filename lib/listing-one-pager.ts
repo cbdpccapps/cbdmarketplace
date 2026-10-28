@@ -200,7 +200,7 @@ export async function createListingOnePager(p:OnePagerProperty){
   try{urls.push(await videoThumbnail(p.videoUrl||p.image));videoStill=true;}catch{throw Error('The video thumbnail is not ready. Please retry or add a listing photo.');}
  }
  const fontFamily=await loadBrandFonts();
- const logo=await loadImage('/cbd-logo-blue.png');
+ const [logo,officialSweep]=await Promise.all([loadImage('/cbd-logo-blue.png'),loadImage('/cbd-official-sweep.png')]);
 
  const canvas=document.createElement('canvas');canvas.width=2526;canvas.height=1786;
  const context=canvas.getContext('2d');if(!context)throw Error('PDF generation is not supported in this browser.');const ctx=context;
@@ -284,10 +284,7 @@ export async function createListingOnePager(p:OnePagerProperty){
  if(omitted)fit('Additional details available upon request.',804,858,335,10,1,ink);
  fit('YOUR VISION. OUR EXPERTISE.',32,858,710,14,1,navy,true);
  const footer=()=>{
-  // A restrained curve inspired by the official sweep, below all content.
-  ctx.fillStyle=silverLine;ctx.beginPath();ctx.moveTo(0,868);ctx.quadraticCurveTo(W*.55,895,W,866);ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.closePath();ctx.fill();
-  ctx.fillStyle=navyGradient;ctx.beginPath();ctx.moveTo(0,875);ctx.quadraticCurveTo(W*.55,900,W,874);ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.closePath();ctx.fill();
-
+  ctx.drawImage(officialSweep,0,861,W,32);
  };
  const capture=async()=>{
   const blob=await new Promise<Blob>((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('Could not generate PDF page.')),'image/jpeg',0.90));
