@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import "./cbd-brand.css";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -15,9 +16,6 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "CBD Property Marketplace",
   description: "Internal property inventory and intelligent client matching for CBD Property Consultancy Corp.",
-  other: {
-    "codex-preview": "development",
-  },
   icons: {
     icon: { url: "/cbd-favicon.png", type: "image/png" },
     shortcut: "/cbd-favicon.png",

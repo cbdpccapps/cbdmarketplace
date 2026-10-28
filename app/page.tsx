@@ -74,7 +74,8 @@ import {
   X,
 } from "lucide-react";
 import { strFromU8, unzipSync } from "fflate";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+const BusinessWorkspace=lazy(()=>import('./business-workspace'));
 import { listingLink, listingLinkTarget } from "../lib/listing-links";
 import { listingUnitOptions } from "../lib/unit-options";
 import { detectProjectName, matchesListingScope } from "../lib/property-project";
@@ -85,6 +86,7 @@ import {useMarketPeriod} from "./use-market-period";
 import {marketDashboard, reportSelection} from "../lib/market-demand";
 
 type View =
+  | "business"
   | "home"
   | "dashboard"
   | "add"
@@ -2080,6 +2082,8 @@ function Sidebar({
               </button>
             );
           })}
+          <p className="nav-label secondary">Business department</p>
+          <button className={view === 'business' ? 'active' : ''} onClick={()=>{setView('business');setOpen(false);}}><Clipboard size={18}/><span>Business Services</span></button>
           <p className="nav-label secondary">Manage</p>
           {navItems.slice(7).map((item) => {
             const Icon = item.icon;
@@ -12615,6 +12619,7 @@ export default function Home() {
         onToggleSamples={toggleSamples}
       />
       <main className="content">
+        {view==='business'&&<Suspense fallback={<p>Opening Business Services…</p>}><BusinessWorkspace/></Suspense>}
         {linkedListingId && !detail && listingLoadState !== "loading" && (
           <div className="listing-link-notice" role="status">
             <p>{listingLoadState === "error" ? "Unable to load this listing. Please refresh to try again." : "This listing is unavailable or you do not have access to it."}</p>

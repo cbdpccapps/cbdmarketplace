@@ -5,6 +5,7 @@ import {detectProjectName} from './property-project';
 import {videoThumbnail} from './video-thumbnail';
 import {listingRates} from './listing-rates';
 import {clientPrice,clientAvailability} from './client-copy';
+import {pdfPhotoLayout} from './pdf-photo-layout';
 
 // Fonts load only for PDF generation; the inventory page does not fetch them.
 let brandFonts: Promise<string> | undefined;
@@ -203,7 +204,7 @@ export async function createListingOnePager(p:OnePagerProperty){
 
  const canvas=document.createElement('canvas');canvas.width=2526;canvas.height=1786;
  const context=canvas.getContext('2d');if(!context)throw Error('PDF generation is not supported in this browser.');const ctx=context;
- // Landscape A4, drawn at approximately 216 dpi; all image tiles have equal dimensions.
+ // Landscape A4, drawn at approximately 216 dpi.
  ctx.scale(2,2);const W=1263,H=893;
  const navy='#1C2577',gray='#C9CCD6',paper='#F4F5F8',ink='#3A3F5C';
  ctx.fillStyle='white';ctx.fillRect(0,0,W,H);ctx.fillStyle=paper;ctx.fillRect(775,0,W-775,H);
@@ -231,12 +232,15 @@ export async function createListingOnePager(p:OnePagerProperty){
  const location=onePagerFacts(p).find(([label])=>label==='Location')?.[1]||'Location available upon request';
  fit(location,32,218,706,16,2,ink);
  if(project)fit(p.title,32,186,706,15,1,ink);
- const count=urls.length,cols=count<=4?(count===1?1:2):Math.ceil(Math.sqrt(count*.9)),rows=Math.max(1,Math.ceil(count/cols));
- const grid={x:32,y:248,w:711,h:566},gap=count>12?6:12,tileW=(grid.w-gap*(cols-1))/cols,tileH=(grid.h-gap*(rows-1))/rows;
+ const count=urls.length,grid={x:32,y:248,w:711,h:566};
+ // Keep bounded-size copies, rather than retaining every full-resolution image.
+ const photoTiles:HTMLCanvasElement[]=[];
  for(let start=0;start<urls.length;start+=6){
   const batch=await Promise.all(urls.slice(start,start+6).map(loadImage));
-  batch.forEach((img,j)=>{const i=start+j;imageIn(img,grid.x+(i%cols)*(tileW+gap),grid.y+Math.floor(i/cols)*(tileH+gap),tileW,tileH);});
+  batch.forEach(img=>{const copy=document.createElement('canvas'),scale=Math.min(1,1200/Math.max(img.naturalWidth,img.naturalHeight));copy.width=Math.max(1,Math.round(img.naturalWidth*scale));copy.height=Math.max(1,Math.round(img.naturalHeight*scale));const c=copy.getContext('2d');if(!c)throw Error('Unable to prepare photo');c.drawImage(img,0,0,copy.width,copy.height);photoTiles.push(copy);});
  }
+ for(const tile of pdfPhotoLayout(photoTiles,grid.w,grid.h,count>12?6:10))ctx.drawImage(photoTiles[tile.index],grid.x+tile.x,grid.y+tile.y,tile.width,tile.height);
+ photoTiles.forEach(photo=>{photo.width=0;photo.height=0;});
  if(!count){rect(grid.x,grid.y,grid.w,grid.h,paper);fit('Photos not provided',grid.x+235,grid.y+185,300,19,1,'#3A3F5C');}
  fit(videoStill?'VIDEO THUMBNAIL':'PROPERTY PHOTOS',32,835,710,12,1,mutedColor());
  const pricing=onePagerPricing(p);
@@ -294,3 +298,4 @@ export async function createListingOnePager(p:OnePagerProperty){
  return {bytes:pdf,filename:`CBD-${(project||p.title).normalize('NFKD').replace(/[^a-zA-Z0-9]+/g,'-').slice(0,70)}.pdf`};
 }
 function mutedColor(){return '#3A3F5C';}
+
