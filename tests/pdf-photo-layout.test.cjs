@@ -7,3 +7,24 @@ test('mixed orientations use proportional, separate rows and fit one page',()=>{
   for(const a of tiles)for(const b of tiles){if(a.index>=b.index)continue;assert.ok(a.x+a.width<=b.x+.001||b.x+b.width<=a.x+.001||a.y+a.height<=b.y+.001||b.y+b.height<=a.y+.001);if(a.y===b.y)assert.equal(sizes[a.index].width>=sizes[a.index].height,sizes[b.index].width>=sizes[b.index].height);}
  }
 });
+test('a portrait never dominates a strip of landscape thumbnails',()=>{
+ const photos=[...Array.from({length:8},()=>({width:1600,height:900})),{width:900,height:1600}];
+ for(const preserve of [false,true]){
+  const tiles=pdfPhotoLayout(photos,711,566,10,preserve);
+  const heights=tiles.map(t=>t.height);
+  assert.ok(Math.max(...heights)/Math.min(...heights)<=1.01);
+  assert.ok(Math.min(...heights)>100,'All nine photos should be large enough to see');
+ }
+});
+test('all photo counts and orientation mixes fit, keep every photo and preserve editing order',()=>{
+ for(let count=1;count<=80;count++)for(const mix of ['landscape','portrait','square','onePortrait','oneLandscape','mixed'])for(const preserve of [false,true]){
+  const sizes=Array.from({length:count},(_,i)=>{let r=mix==='landscape'?16/9:mix==='portrait'?9/16:mix==='square'?1:mix==='onePortrait'?(i===count-1?9/16:16/9):mix==='oneLandscape'?(i===0?16/9:9/16):[16/9,9/16,1,4/3,3/4][i%5];return {width:900*r,height:900};});
+  const tiles=pdfPhotoLayout(sizes,711,566,6,preserve);
+  assert.equal(tiles.length,count,`${count} ${mix}`);
+  assert.equal(new Set(tiles.map(t=>t.index)).size,count);
+  if(preserve)assert.deepEqual(tiles.map(t=>t.index),sizes.map((_,i)=>i));
+  for(const t of tiles){assert.ok(t.width>0&&t.height>0);assert.ok(t.x>=-.001&&t.y>=0&&t.x+t.width<=711.001&&t.y+t.height<=566.001);assert.ok(Math.abs(t.width/t.height-sizes[t.index].width/sizes[t.index].height)<.001);}
+  assert.ok(Math.max(...tiles.map(t=>t.height))/Math.min(...tiles.map(t=>t.height))<=1.01);
+  for(let i=0;i<tiles.length;i++)for(let j=i+1;j<tiles.length;j++){const a=tiles[i],b=tiles[j];assert.ok(a.x+a.width<=b.x+.001||b.x+b.width<=a.x+.001||a.y+a.height<=b.y+.001||b.y+b.height<=a.y+.001);}
+ }
+});
