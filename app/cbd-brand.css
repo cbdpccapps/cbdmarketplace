@@ -94,3 +94,6 @@ body{font-family:'CBD Poppins',Arial,Helvetica,sans-serif;background:#fff;color:
 .service-hero .btn{background:linear-gradient(135deg,#1C2577,#141B5E);color:white;border:1px solid #1C2577;border-radius:9px;text-shadow:none;box-shadow:0 3px 8px #141b5e18}
 @media(max-width:650px){.service-hero{padding:6px 0 30px;gap:18px}.service-hero:after{height:9px}}
 .workflow-edge-choice{cursor:pointer;outline:none}.workflow-edge-choice:hover rect,.workflow-edge-choice:focus-visible rect{fill:#ECEFFB;stroke-width:2.5}.diagram-dragging .workflow-edge-choice{cursor:grabbing}
+/* Service cards use the same full-width, bottom-anchored brand footer. */
+.service-library-grid article,.service-start-grid article{position:relative;overflow:hidden;padding-bottom:60px}
+.service-library-grid article::after,.service-start-grid article::after{position:absolute;left:0;bottom:0;width:100%;height:28px;margin:0;pointer-events:none}
