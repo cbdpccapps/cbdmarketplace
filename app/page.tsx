@@ -1,4 +1,5 @@
 "use client";
+import {DuplicateProvider,DuplicateNotice} from './duplicate-review';
 import {ListingRates} from "./listing-rates";
 import {editedPrice} from "../lib/edited-price";
 import {InventoryCounts} from "./inventory-counts";
@@ -3281,6 +3282,7 @@ function AddProperty({
 
   return (
     <div className="page add-page" onPaste={handlePhotoPaste}>
+      <DuplicateNotice record={{...(draft||organizeProperty(combinedRaw)),rawText:combinedRaw,manager:listingManager,owner:currentOwner,price:moneyValue((draft||organizeProperty(combinedRaw)).priceLabel),image:photos[0]?.url}} onMerged={()=>{setPasteStatus("Managers and selected details merged. Your draft and photos are kept here until you choose to clear them.");}}/>
       <PageTitle
         eyebrow="AI listing assistant"
         title={step === 1 ? "Add a raw property" : "Review extracted property"}
@@ -4562,6 +4564,7 @@ function PropertyCard({
         )}
       </div>
       <div className="property-content">
+        <DuplicateNotice record={property} compact/>
         {marketHighlight && <div className="market-top-label"><Star size={14} fill="currentColor" />{marketHighlight}</div>}
         <div className="property-head">
           <span>{property.type}</span>
@@ -12588,7 +12591,7 @@ export default function Home() {
   if (!profile) return <ProfileAccess onAuthenticated={setProfile} />;
 
   return (
-    <div className="app-shell">
+    <DuplicateProvider value={{records:properties,owner:currentOwner,refresh:async()=>{const r=await fetch("/api/listings",{cache:"no-store"});if(!r.ok)throw Error("Unable to refresh listings");const data=await r.json();setProperties(data.listings.map(normalizePropertyRecord));}}}><div className="app-shell">
       <Header
         onSearch={query => {
           setInventorySearch(previous => ({ query, revision: previous.revision + 1 }));
@@ -12817,6 +12820,6 @@ export default function Home() {
           {toast}
         </div>
       )}
-    </div>
+    </div></DuplicateProvider>
   );
 }

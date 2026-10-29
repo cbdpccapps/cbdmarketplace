@@ -1,11 +1,11 @@
 /* Shared glass material for actionable controls. Media surfaces and invisible
    PDF link hit areas keep their original rendering and hit geometry. */
-:root{--glass-face:linear-gradient(165deg,#ffffffed 0%,#ffffff99 32%,#e0e7f48f 55%,#ffffffd9 100%);--glass-rim:#ffffffed;--glass-ink:#18235e;--glass-shadow:inset 0 1.5px 1px #fff,inset 0 -1.5px 2px #a1aec580,inset 1px 0 1px #ffffffd9,inset -1px 0 2px #ffffffa6,0 3px 8px #15244720,0 0 0 1px #8090b52b}
+:root{--glass-face:linear-gradient(165deg,#ffffff45 0%,#ffffff0a 32%,#b8ccef18 55%,#ffffff30 100%);--glass-rim:#ffffffed;--glass-ink:#18235e;--glass-shadow:inset 0 1.5px 1px #fff,inset 0 -1.5px 2px #a1aec580,inset 1px 0 1px #ffffffd9,inset -1px 0 2px #ffffffa6,0 3px 8px #15244720,0 0 0 1px #8090b52b}
 :is(button,a.btn,input[type=button],input[type=submit]):not(.reader-link):not([role=switch]):not(:has(img,video,canvas)):not(.market-sale-photo):not(.listing-carousel-dots button){
- background:radial-gradient(ellipse at 20% 0%,var(--glass-glow,#ffffffbf),transparent 65%),var(--glass-face)!important;
+ background:radial-gradient(ellipse at 20% 0%,var(--glass-glow,#ffffff40),transparent 65%),var(--glass-face)!important;
  border:1px solid var(--glass-rim)!important;border-radius:14px!important;
  box-shadow:var(--glass-shadow)!important;color:var(--glass-ink)!important;
- -webkit-backdrop-filter:blur(10px) saturate(150%);backdrop-filter:blur(10px) saturate(150%);
+ -webkit-backdrop-filter:blur(8px) saturate(170%);backdrop-filter:blur(8px) saturate(170%);
  text-shadow:0 1px 0 #ffffff90;
  transition:background-color .16s ease,box-shadow .16s ease,filter .16s ease;
 }
@@ -36,3 +36,6 @@
 
 .privacy-toggle.private{--glass-ink:#79411d;--glass-face:linear-gradient(160deg,#fff8ef,#f2ddbead 55%,#fff8ef)}
 .privacy-toggle.shared{--glass-ink:#185c42;--glass-face:linear-gradient(160deg,#f4fff9,#c7e6d9ad 55%,#f4fff9)}
+
+/* Clear glass over photographs: light passes through the face; the rim carries the shape. */
+.listing-carousel-arrow,.photo-lock{--glass-face:linear-gradient(145deg,#ffffff38,#ffffff0a 55%,#ffffff28);--glass-glow:#ffffff30;text-shadow:0 1px 3px #fff!important;--glass-ink:#10205b}
