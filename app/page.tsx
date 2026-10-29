@@ -1,5 +1,5 @@
 "use client";
-import {DuplicateProvider,DuplicateNotice} from './duplicate-review';
+import {DuplicateProvider,DuplicateNotice,DuplicateInventoryCheck} from './duplicate-review';
 import {ListingRates} from "./listing-rates";
 import {editedPrice} from "../lib/edited-price";
 import {InventoryCounts} from "./inventory-counts";
@@ -4853,6 +4853,7 @@ function Marketplace({
       />
       <InventoryCounts properties={properties} currentOwner={currentOwner}/>
       <InventoryDownload/>
+      <DuplicateInventoryCheck/>
       <p className="market-highlight-legend"><Star size={15} /> Gold cards identify the overall top 5 and Top 1 sale for {rankingRange.start} to {rankingRange.end}. Change the calendar on Home to update these highlights.</p>
       <div className="market-tabs">
         <button

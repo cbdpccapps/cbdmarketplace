@@ -1,6 +1,6 @@
 /* Shared glass material for actionable controls. Media surfaces and invisible
    PDF link hit areas keep their original rendering and hit geometry. */
-:root{--glass-face:linear-gradient(165deg,#ffffff45 0%,#ffffff0a 32%,#b8ccef18 55%,#ffffff30 100%);--glass-rim:#ffffffed;--glass-ink:#18235e;--glass-shadow:inset 0 1.5px 1px #fff,inset 0 -1.5px 2px #a1aec580,inset 1px 0 1px #ffffffd9,inset -1px 0 2px #ffffffa6,0 3px 8px #15244720,0 0 0 1px #8090b52b}
+:root{--glass-face:linear-gradient(165deg,#ffffff45 0%,#ffffff0a 32%,#b8ccef18 55%,#ffffff30 100%);--glass-rim:#ffffff24;--glass-ink:#18235e;--glass-shadow:inset 0 1px 1px #ffffff38,inset 0 -1px 2px #7b8ba52b,0 3px 8px #15244720}
 :is(button,a.btn,input[type=button],input[type=submit]):not(.reader-link):not([role=switch]):not(:has(img,video,canvas)):not(.market-sale-photo):not(.listing-carousel-dots button){
  background:radial-gradient(ellipse at 20% 0%,var(--glass-glow,#ffffff40),transparent 65%),var(--glass-face)!important;
  border:1px solid var(--glass-rim)!important;border-radius:14px!important;
@@ -11,12 +11,12 @@
 }
 :is(button,a.btn):is(.primary,.active,[aria-selected=true],[aria-pressed=true]),.home-search-main button,.service-hero .btn{
  --glass-face:linear-gradient(160deg,#6479b9dc 0%,#273b86ed 43%,#172862f5 65%,#344b92e8 100%);
- --glass-rim:#b9caf2b3;--glass-ink:#fff;--glass-glow:#ffffff26;
- --glass-shadow:inset 0 1.5px 1px #e3ecffb3,inset 0 -1.5px 2px #07143bc9,inset 1px 0 1px #cbdcfa70,0 4px 10px #14234f38,0 0 0 1px #35497830;
+ --glass-rim:#b9caf226;--glass-ink:#fff;--glass-glow:#ffffff26;
+ --glass-shadow:inset 0 1px 1px #e3ecff38,inset 0 -1px 2px #07143b60,0 4px 10px #14234f38;
  text-shadow:0 1px 2px #07143b80!important;
 }
 :is(button,a.btn):is(.danger,.danger-button,.delete-button,.delete-record),.listing-video-grid button{
- --glass-face:linear-gradient(160deg,#fff8f8ed,#f7cdd594 55%,#fff0f2ed);--glass-ink:#98253a;--glass-rim:#fff0f3;
+ --glass-face:linear-gradient(160deg,#fff8f8ed,#f7cdd594 55%,#fff0f2ed);--glass-ink:#98253a;--glass-rim:#fff0f324;
 }
 @media(hover:hover){:is(button,a.btn):not(:disabled):not(.reader-link):not(:has(img,video,canvas)):not([role=switch]):hover{filter:brightness(1.055);box-shadow:var(--glass-shadow),0 5px 14px #22396624!important}}
 :is(button,a.btn,input[type=button],input[type=submit]):focus-visible{outline:3px solid #456ac5!important;outline-offset:3px}
@@ -39,3 +39,12 @@
 
 /* Clear glass over photographs: light passes through the face; the rim carries the shape. */
 .listing-carousel-arrow,.photo-lock{--glass-face:linear-gradient(145deg,#ffffff38,#ffffff0a 55%,#ffffff28);--glass-glow:#ffffff30;text-shadow:0 1px 3px #fff!important;--glass-ink:#10205b}
+
+/* A continuous translucent workspace surface with restrained edge reflections. */
+.sidebar{background:linear-gradient(145deg,#ffffff70,#e4eaf340 55%,#ffffff38);-webkit-backdrop-filter:blur(16px) saturate(150%);backdrop-filter:blur(16px) saturate(150%);border-right:1px solid #8c9bb21c;box-shadow:5px 0 22px #25365c08}
+.sidebar-help,.sidebar-sample{background:linear-gradient(150deg,#ffffff40,#dbe5fa24);border-color:#8090b51c}
+.market-tabs button span,.market-tabs button.active span{background:transparent;box-shadow:none;color:inherit}
+/* The PDF icon and label share one content-sized button, including card footers. */
+.one-pager-action button.one-pager-compact{display:inline-flex;align-items:center;justify-content:center;gap:4px;width:auto;min-width:52px;height:28px;padding:0 8px;line-height:1;white-space:nowrap;flex-shrink:0}
+.one-pager-compact svg{flex-shrink:0}
+@media(prefers-reduced-transparency:reduce){.sidebar{background:#f7f9fc;backdrop-filter:none}.sidebar-help{background:#f3f5fa}}

@@ -1,9 +1,12 @@
 "use client";
-import {useState} from 'react';
-import {FileDown,LoaderCircle} from 'lucide-react';
+import {useState,lazy,Suspense} from 'react';
+import {createPortal} from 'react-dom';
+const OnePagerEditor=lazy(()=>import('./one-pager-editor'));
+import {FileDown,LoaderCircle,Pencil} from 'lucide-react';
 import type {OnePagerProperty} from '../lib/listing-one-pager';
 
 export function OnePagerButton({property,compact=false}:{property:OnePagerProperty;compact?:boolean}){
+ const [editing,setEditing]=useState(false);
  const [busy,setBusy]=useState(false),[error,setError]=useState('');
  async function download(){
   if(busy)return;setBusy(true);setError('');
@@ -17,6 +20,8 @@ export function OnePagerButton({property,compact=false}:{property:OnePagerProper
   <button type="button" className={compact?'one-pager-compact':'btn secondary'} onClick={download} disabled={busy} aria-label={busy?'Preparing listing PDF':'Download listing PDF with all photos'} title="Download listing PDF with all photos">
    {busy?<LoaderCircle size={compact?14:16}/>:<FileDown size={compact?14:16}/>} {busy?'Preparing…':compact?'PDF':'Download PDF'}
   </button>
+  <button type="button" className={compact?'one-pager-compact':'btn secondary'} onClick={()=>setEditing(true)} aria-label="Edit PDF template" title="Edit photos and details before downloading"><Pencil size={14}/> Edit PDF</button>
+  {editing&&createPortal(<Suspense fallback={<div className="pdf-editor-backdrop" role="status">Loading PDF editor…</div>}><OnePagerEditor property={property} onClose={()=>setEditing(false)}/></Suspense>,document.body)}
   {error&&<span className="one-pager-error" role="alert">{error}</span>}
  </span>;
 }

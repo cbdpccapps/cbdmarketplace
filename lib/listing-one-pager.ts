@@ -186,7 +186,8 @@ export function photoPagesPdf(pages:Uint8Array[],width:number,height:number){
  const bytes=new Uint8Array(length);let cursor=0;for(const chunk of chunks){bytes.set(chunk,cursor);cursor+=chunk.length;}return bytes;
 }
 
-export async function createListingOnePager(p:OnePagerProperty){
+export type OnePagerOverrides={title:string;project:string;location:string;transaction:string;amount:string;notes:string[];availability:string;facts:[string,string][];photos:string[]};
+export async function onePagerPhotoUrls(p:OnePagerProperty){
  let photos:Photo[]=[];
  if(!p.sample&&!p.source){
   const response=await fetch(`/api/photos?viewListingId=${p.id}`,{signal:AbortSignal.timeout(15000)});
@@ -195,10 +196,15 @@ export async function createListingOnePager(p:OnePagerProperty){
  }
  const urls=[...new Set(photos.map(x=>x.url))];
  if(!urls.length&&p.image&&!p.image.startsWith('/api/videos?'))urls.push(p.image);
- let videoStill=false;
+
  if(!urls.length&&(p.videoUrl||p.image.startsWith('/api/videos?'))){
-  try{urls.push(await videoThumbnail(p.videoUrl||p.image));videoStill=true;}catch{throw Error('The video thumbnail is not ready. Please retry or add a listing photo.');}
+  try{urls.push(await videoThumbnail(p.videoUrl||p.image));}catch{throw Error('The video thumbnail is not ready. Please retry or add a listing photo.');}
  }
+ return urls;
+}
+export async function createListingOnePager(p:OnePagerProperty,custom?:OnePagerOverrides){
+ const urls=custom?custom.photos:await onePagerPhotoUrls(p);
+ const videoStill=!custom&&!!(p.videoUrl||p.image?.startsWith('/api/videos?'))&&urls[0]?.startsWith('data:');
  const fontFamily=await loadBrandFonts();
  const [logo,officialSweep]=await Promise.all([loadImage('/cbd-logo-blue.png'),loadImage('/cbd-official-sweep.png')]);
 
@@ -227,11 +233,11 @@ export async function createListingOnePager(p:OnePagerProperty){
   const iw=image.naturalWidth*scale,ih=image.naturalHeight*scale;ctx.drawImage(image,x+(w-iw)/2,y+(h-ih)/2,iw,ih);
  }
  imageIn(logo,64,43,190,62,'white');
- fit(listingTransactionLabel(p),460,55,280,17,1,navy,true);
- const project=onePagerProject(p);fit(project||p.title,32,150,706,29,project?1:2,navy,true);
- const location=onePagerFacts(p).find(([label])=>label==='Location')?.[1]||'Location available upon request';
+ fit(custom?.transaction??listingTransactionLabel(p),460,55,280,17,1,navy,true);
+ const project=custom?.project??onePagerProject(p);fit(project||(custom?.title??p.title),32,150,706,29,project?1:2,navy,true);
+ const location=custom?custom.location:onePagerFacts(p).find(([label])=>label==='Location')?.[1]||'Location available upon request';
  fit(location,32,218,706,16,2,ink);
- if(project)fit(p.title,32,186,706,15,1,ink);
+ if(project)fit(custom?.title??p.title,32,186,706,15,1,ink);
  const count=urls.length,grid={x:32,y:248,w:711,h:566};
  // Keep bounded-size copies, rather than retaining every full-resolution image.
  const photoTiles:HTMLCanvasElement[]=[];
@@ -239,24 +245,25 @@ export async function createListingOnePager(p:OnePagerProperty){
   const batch=await Promise.all(urls.slice(start,start+6).map(loadImage));
   batch.forEach(img=>{const copy=document.createElement('canvas'),scale=Math.min(1,1200/Math.max(img.naturalWidth,img.naturalHeight));copy.width=Math.max(1,Math.round(img.naturalWidth*scale));copy.height=Math.max(1,Math.round(img.naturalHeight*scale));const c=copy.getContext('2d');if(!c)throw Error('Unable to prepare photo');c.drawImage(img,0,0,copy.width,copy.height);photoTiles.push(copy);});
  }
- for(const tile of pdfPhotoLayout(photoTiles,grid.w,grid.h,count>12?6:10))ctx.drawImage(photoTiles[tile.index],grid.x+tile.x,grid.y+tile.y,tile.width,tile.height);
+ for(const tile of pdfPhotoLayout(photoTiles,grid.w,grid.h,count>12?6:10,!!custom))ctx.drawImage(photoTiles[tile.index],grid.x+tile.x,grid.y+tile.y,tile.width,tile.height);
  photoTiles.forEach(photo=>{photo.width=0;photo.height=0;});
  if(!count){rect(grid.x,grid.y,grid.w,grid.h,paper);fit('Photos not provided',grid.x+235,grid.y+185,300,19,1,'#3A3F5C');}
  fit(videoStill?'VIDEO THUMBNAIL':'PROPERTY PHOTOS',32,835,710,12,1,mutedColor());
- const pricing=onePagerPricing(p);
+ const pricing=custom?{amount:custom.amount,notes:custom.notes}:onePagerPricing(p);
  fit('PRICE & AVAILABILITY',804,64,428,15,1,navy,true);
  const priceHeight=fit(pricing.amount,804,105,428,pricing.amount.length>25?23:30,2,navy,true);
  let priceY=105+priceHeight+4;
  // Secondary rates, qualifiers and charges are quieter but remain print-readable.
+ let pricingOmitted=0;
  for(const note of pricing.notes){
-  if(priceY>310)break;
+  if(priceY>310){pricingOmitted++;continue;}
   priceY+=fit(note,804,priceY,428,13,3,'#596078')+4;
  }
- if(clientAvailability(p.availability))priceY+=fit(`Availability: ${clientAvailability(p.availability)}`,804,priceY+2,428,13,2,'#596078');
+ if(custom?custom.availability:clientAvailability(p.availability))priceY+=fit(`Availability: ${custom?custom.availability:clientAvailability(p.availability)}`,804,priceY+2,428,13,2,'#596078');
  const detailTop=Math.max(200,priceY+36);
  fit('PROPERTY DETAILS',804,detailTop,428,21,1,navy,true);rect(804,detailTop+12,64,2,gray);
  // Price, location and availability already have dedicated positions.
- const facts=onePagerFacts(p).filter(([label])=>!['Project','Location','Availability'].includes(label));let y=detailTop+28;
+ const facts=custom?custom.facts:onePagerFacts(p).filter(([label])=>!['Project','Location','Availability'].includes(label));let y=detailTop+28;
  const grouped=/^(?:Features|Highlights|Additional details|Inclusions|Amenities|Design \/ layout|Sale terms|Building specifications|Payment terms|Other specifications)$/;
  function wrap(value:string,width:number,size:number){
   ctx.font=`400 ${size}px ${fontFamily}`;let line='';const lines:string[]=[];
@@ -265,7 +272,7 @@ export async function createListingOnePager(p:OnePagerProperty){
  const layout=(size:number)=>facts.map(([label,value])=>{const block=grouped.test(label)||value.length>75;const lines=block?value.split(';').filter(v=>v.trim()).flatMap(v=>wrap('• '+v.trim(),400,size)):wrap(value,244,size);return {label,value,block,lines,height:block?32+lines.length*size*1.25:Math.max(31,10+lines.length*size*1.25)};});
  let size=22,entries=layout(size);
  while(size>14&&entries.reduce((n,r)=>n+r.height+5,0)>(838-y)){size--;entries=layout(size);}
- let omitted=0;
+ let omitted=pricingOmitted;
  for(const entry of entries){
   const {label,block}=entry;let lines=entry.lines;let height=entry.height;
   if(y+height>851){
@@ -292,7 +299,7 @@ export async function createListingOnePager(p:OnePagerProperty){
  };
  footer();
  const pdf=singlePagePdf(await capture(),canvas.width,canvas.height);
- return {bytes:pdf,filename:`CBD-${(project||p.title).normalize('NFKD').replace(/[^a-zA-Z0-9]+/g,'-').slice(0,70)}.pdf`};
+ return {bytes:pdf,preview:canvas.toDataURL('image/jpeg',.85),omitted,filename:`CBD-${(project||p.title).normalize('NFKD').replace(/[^a-zA-Z0-9]+/g,'-').slice(0,70)}.pdf`};
 }
 function mutedColor(){return '#3A3F5C';}
 

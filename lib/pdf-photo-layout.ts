@@ -1,10 +1,10 @@
 type Size={width:number;height:number};
 type Tile={index:number;x:number;y:number;width:number;height:number};
 /** Justified, orientation-grouped rows without cropping or letterboxing. */
-export function pdfPhotoLayout(images:Size[],width:number,height:number,gap=7):Tile[]{
+export function pdfPhotoLayout(images:Size[],width:number,height:number,gap=7,preserveOrder=false):Tile[]{
  if(!images.length)return [];
  const ratios=images.map(i=>Math.max(.05,i.width/Math.max(1,i.height)));
- const landscape=ratios.flatMap((r,i)=>r>=1?[i]:[]),portrait=ratios.flatMap((r,i)=>r<1?[i]:[]);
+ const landscape=preserveOrder?ratios.map((_,i)=>i):ratios.flatMap((r,i)=>r>=1?[i]:[]),portrait=preserveOrder?[]:ratios.flatMap((r,i)=>r<1?[i]:[]);
  function rows(group:number[],maxColumns:number){
   if(!group.length)return [];
   const count=Math.ceil(group.length/maxColumns),base=Math.floor(group.length/count),extra=group.length%count;
