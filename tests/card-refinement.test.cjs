@@ -16,3 +16,8 @@ test('sale and lease prices stay separate and per-sqm totals are not multiplied 
  assert.deepEqual(api.inventoryPrices(p,'For Lease'),[80000]);assert.deepEqual(api.inventoryPrices(p,'For Sale'),[15000000]);
  assert.deepEqual(api.inventoryPrices({transaction:'For Lease',priceLabel:'₱1000/sqm/month',area:100},'For Lease'),[100000]);
 });
+
+test('card titles separate bedroom, type, project, location and specifications',()=>{
+ const title=api.propertyCardTitle({title:'FOR SALE | East Gallery Place',type:'Condominium Unit',projectName:'East Gallery Place',location:'East Gallery Place, BGC, Taguig',beds:3,area:207,furnishing:'Fully furnished',floorLevel:'43rd Floor',parking:2});
+ assert.equal(title,'3-Bedroom | Condominium Unit | East Gallery Place | BGC, Taguig | 207 sqm | Fully furnished | 43rd Floor | 2 Parking');
+});

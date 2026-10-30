@@ -1,4 +1,5 @@
 "use client";
+import {BufferedSearchInput,useSettledValue} from './responsive-input';
 import {DuplicateProvider,DuplicateNotice,DuplicateInventoryCheck} from './duplicate-review';
 import {ListingRates} from "./listing-rates";
 import {editedPrice} from "../lib/edited-price";
@@ -76,7 +77,7 @@ import {
   X,
 } from "lucide-react";
 import { strFromU8, unzipSync } from "fflate";
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, memo, Suspense, useEffect, useMemo, useRef, useState } from "react";
 const BusinessWorkspace=lazy(()=>import('./business-workspace'));
 import { listingLink, listingLinkTarget } from "../lib/listing-links";
 import { listingUnitOptions } from "../lib/unit-options";
@@ -538,7 +539,12 @@ function requirementBudgetValue(requirement: Requirement) {
   return rawBudgets.length ? Math.max(...rawBudgets) : undefined;
 }
 
+const searchDocumentCache=new WeakMap<Property,string>();
 function propertySearchDocument(property: Property) {
+  const cached=searchDocumentCache.get(property);if(cached!==undefined)return cached;
+  const document=buildPropertySearchDocument(property);searchDocumentCache.set(property,document);return document;
+}
+function buildPropertySearchDocument(property: Property) {
   const privateOrNonSearchableFields = new Set([
     "image",
     "sourceUrl",
@@ -625,7 +631,17 @@ function propertySearchCategory(property: Property) {
   return type || (property.category === "Residential" ? "Residential Condominium" : property.category);
 }
 
+const searchScoreCache=new WeakMap<Property,Map<string,number>>();
 function propertySearchScore(property: Property, query: string, related = false) {
+  let scores=searchScoreCache.get(property);
+  if(!scores){scores=new Map();searchScoreCache.set(property,scores);}
+  const key=`${related?1:0}:${query}`;
+  if(scores.has(key))return scores.get(key)!;
+  const score=calculatePropertySearchScore(property,query,related);
+  if(scores.size>=8)scores.delete(scores.keys().next().value!);
+  scores.set(key,score);return score;
+}
+function calculatePropertySearchScore(property: Property, query: string, related = false) {
   const intent = propertySearchIntent(query);
   const actualCategory = propertySearchCategory(property);
   if (intent.category) {
@@ -3126,11 +3142,14 @@ function AddProperty({
   }
 
   const [templateEdit, setTemplateEdit] = useState<{source:string;text:string}|null>(null);
-  const generatedTemplate = useMemo(()=>combinedRaw?propertyPostTemplate(organizeProperty(combinedRaw),listingTransactionLabel({rawText:combinedRaw}),combinedRaw):"",[combinedRaw]);
+  const previewRaw=useSettledValue(combinedRaw);
+  const previewDraft=useMemo(()=>organizeProperty(previewRaw),[previewRaw]);
+  const generatedTemplate = useMemo(()=>previewRaw?propertyPostTemplate(previewDraft,listingTransactionLabel({rawText:previewRaw}),previewRaw):"",[previewRaw,previewDraft]);
   const templateText = templateEdit?.source===combinedRaw ? templateEdit.text : generatedTemplate;
   function useTemplate(){
-    const extracted=organizeProperty(templateExtractionText(templateText));
-    setDraft({...extracted,approvedTemplate:templateText,description:templateText});
+    const approved=templateEdit?.source===combinedRaw?templateEdit.text:previewRaw===combinedRaw?generatedTemplate:propertyPostTemplate(organizeProperty(combinedRaw),listingTransactionLabel({rawText:combinedRaw}),combinedRaw);
+    const extracted=organizeProperty(templateExtractionText(approved));
+    setDraft({...extracted,approvedTemplate:approved,description:approved});
     setStep(2);
   }
   const [step, setStep] = useState<1 | 2>(1);
@@ -3151,6 +3170,7 @@ function AddProperty({
   const [relationship, setRelationship] = useState("Direct to Owner");
   const [listingManager, setListingManager] = useState(currentOwner);
   const [draft, setDraft] = useState<PropertyDraft | null>(null);
+  const duplicateDraft=useMemo(()=>({... (draft||previewDraft),rawText:previewRaw,manager:listingManager,owner:currentOwner,price:moneyValue((draft||previewDraft).priceLabel),image:photos[0]?.url}),[draft,previewDraft,previewRaw,listingManager,currentOwner,photos]);
   const [sensitive, setSensitive] = useState<SensitiveListingDetails>({
     ownerContact: "",
     ownerContactPrivate: true,
@@ -3282,7 +3302,7 @@ function AddProperty({
 
   return (
     <div className="page add-page" onPaste={handlePhotoPaste}>
-      <DuplicateNotice record={{...(draft||organizeProperty(combinedRaw)),rawText:combinedRaw,manager:listingManager,owner:currentOwner,price:moneyValue((draft||organizeProperty(combinedRaw)).priceLabel),image:photos[0]?.url}} onMerged={()=>{setPasteStatus("Managers and selected details merged. Your draft and photos are kept here until you choose to clear them.");}}/>
+      <DuplicateNotice record={duplicateDraft} onMerged={()=>{setPasteStatus("Managers and selected details merged. Your draft and photos are kept here until you choose to clear them.");}}/>
       <PageTitle
         eyebrow="AI listing assistant"
         title={step === 1 ? "Add a raw property" : "Review extracted property"}
@@ -4475,7 +4495,8 @@ function CopyListingLink({ property, className = "" }: { property: Property; cla
   </span>;
 }
 
-function PropertyCard({
+const PropertyCard = memo(PropertyCardView);
+function PropertyCardView({
   onProjectNameSave,
   property,
   marketHighlight,
@@ -4896,9 +4917,9 @@ function Marketplace({
         <div className="filter-top">
           <label className="search-field">
             <Search size={18} />
-            <input
+            <BufferedSearchInput
               value={query}
-              onChange={(event) => setQuery(event.target.value)}
+              onValue={setQuery}
               placeholder="Search 2BR, BGC, title, building or any keyword…"
             />
           </label>

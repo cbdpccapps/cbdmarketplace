@@ -7,9 +7,11 @@ export function propertyCardTitle(p:{title:string;type?:string;location?:string;
  const multi=listingUnitOptions(p);
  const beds=multi?.label==='Multiple unit options'?multi.details.replaceAll(' · ',' / '):p.beds?`${p.beds}-Bedroom`:'';
  const type=valid(p.type)||'Property';
- const place=[project,valid(p.location)].filter((v,i,a)=>v&&(!i||!a[0]?.toLowerCase().includes(v.toLowerCase()))).join(', ');
+ // Project, location and specifications each occupy their own readable segment.
+ const locationParts=(valid(p.location)||'').split(',').map(v=>v.trim()).filter(v=>v&&v.toLowerCase()!==project?.toLowerCase());
+ const place=[project,locationParts.join(', ')].filter(Boolean).join(' | ');
  const heading=p.title.normalize('NFKC').replace(/^for\s+(?:sale|lease|rent)(?:\s*[/&]\s*(?:for\s+)?(?:sale|lease|rent))?\s*[|:–—-]\s*/i,'').split(/[|;\n]/)[0].trim();
- const main=project?`${beds?beds+' ':''}${type} at ${place}`:heading.length<=150?heading:`${beds?beds+' ':''}${type}${valid(p.location)?' in '+p.location:''}`;
+ const main=project?`${beds?beds+' | ':''}${type} | ${place}`:heading.length<=150?heading.replace(/\s+[–—]\s+|\s+(?:at|in)\s+(?=[A-Z])/g,' | '):[beds,type,valid(p.location)].filter(Boolean).join(' | ');
  const extras:string[]=[];
  if(p.area&&p.area>0&&!multi)extras.push(`${p.area.toLocaleString('en-US')} sqm`);
  const furnishing=valid(p.furnishing);if(furnishing&&furnishing.length<=40&&!main.toLowerCase().includes(furnishing.toLowerCase()))extras.push(furnishing);

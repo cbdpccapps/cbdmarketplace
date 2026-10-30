@@ -1603,3 +1603,22 @@ html, body, .app-shell, .content { background: #fff; }
 .marketplace-page .property-photo { height:150px; }
 .inventory-download {display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:16px 18px;margin:14px 0;border:1px solid #dce1ec;border-radius:12px;background:#fff;}
 .inventory-download>div {flex:1;min-width:240px;}.inventory-download small{display:block;margin-top:5px;color:#66708a;font-size:11px}.inventory-download select{padding:9px;border:1px solid #dce1ec;border-radius:7px;background:white}.inventory-download [role=alert]{color:#b42318;width:100%}
+
+/* Equal-height report cards: content grows; score, evidence and sweep stay below it. */
+.market-overall-grid,.priority-cards{align-items:stretch}
+.market-small-card{display:flex;flex-direction:column;min-width:0}
+.market-small-card .rank-carousel-photo{flex:0 0 145px;height:145px}
+.market-small-card .rank-carousel-photo>.market-rank-number{position:absolute;top:10px;left:10px;z-index:3;pointer-events:none}
+.market-small-card .market-rank-open{display:flex;flex-direction:column;align-items:stretch;gap:12px;padding:12px;flex:1;min-width:0}
+.market-small-card .market-rank-copy{display:flex;flex-direction:column;gap:6px;flex:1;padding:0}
+.market-small-card .market-rank-score{padding:0;text-align:left;line-height:1.3}
+.market-small-card .market-proof{margin:4px 12px 10px;min-height:34px}
+.market-small-card .market-rank-copy small{line-height:1.4}
+.market-rank-copy strong{font-weight:700;word-break:normal;overflow-wrap:anywhere}
+.market-rank-row .market-rank-open{display:grid;grid-template-columns:24px minmax(0,1fr) auto;align-items:start}
+.market-rank-row .market-rank-number{position:static}
+@media(max-width:480px){
+ .market-small-card .market-rank-open{display:flex;grid-template-columns:none;padding:12px}
+ .market-small-card .rank-carousel-photo{flex-basis:175px;height:175px}
+ .market-small-card .market-rank-copy,.market-small-card .market-rank-score{padding:0}
+}

@@ -10,7 +10,7 @@ const ast = ts.createSourceFile('page.tsx', source, ts.ScriptTarget.Latest, true
 const names = new Set(['recordTime', 'newestFirst', 'propertySearchStopWords', 'writtenSearchNumbers',
   'normalizePropertySearch', 'propertySearchEditDistance', 'propertySearchTokenMatches',
   'propertySearchTokenQuality', 'numericMatches', 'propertyBedroomCount', 'propertyBathroomCount',
-  'propertySearchIntent', 'propertySearchCategory', 'splitPropertySearchResults', 'propertySearchDocument', 'propertySearchScore', 'propertyMatchesSearch', 'sortPropertiesBySearchRelevance']);
+  'searchScoreCache', 'searchDocumentCache', 'buildPropertySearchDocument', 'calculatePropertySearchScore', 'propertySearchIntent', 'propertySearchCategory', 'splitPropertySearchResults', 'propertySearchDocument', 'propertySearchScore', 'propertyMatchesSearch', 'sortPropertiesBySearchRelevance']);
 const helpers = ast.statements.filter((statement) =>
   names.has(statement.name?.text) || (ts.isVariableStatement(statement) &&
     statement.declarationList.declarations.some((declaration) => names.has(declaration.name.getText(ast)))))
@@ -78,4 +78,12 @@ test('property types stay distinct even when descriptions mention alternate uses
  assert.equal(matches({...office,type:'Office Space',category:'Commercial'},'commercial space bgc'),false);
  assert.equal(matches({...commercial,type:'Commercial Lot',category:'Lot Only'},'commercial space bgc'),false);
  assert.equal(matches({...commercial,type:'Commercial Lot',category:'Lot Only'},'commercial lot bgc'),true);
+});
+
+test('edited listing objects refresh the search cache',()=>{
+ const original={...infinity,title:'Park West',rawText:''};
+ assert.equal(matches(original,'infinity'),false);
+ const edited={...original,title:'Infinity Tower'};
+ assert.equal(matches(edited,'infinity'),true);
+ assert.equal(matches(original,'infinity'),false);
 });
