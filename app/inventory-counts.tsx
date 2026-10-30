@@ -1,5 +1,6 @@
 "use client";
 import {useEffect,useMemo,useState} from 'react';
+import {managerNames} from '../lib/listing-managers';
 import {listingTransactions} from '../lib/listing-transactions';
 type Listing={id?:number;location?:string;owner:string;createdAt?:string;sample?:boolean;locked?:boolean;manager?:string;management?:boolean;transaction?:string;title?:string;rawText?:string};
 const dayFormat=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Manila',year:'numeric',month:'2-digit',day:'2-digit'});
@@ -22,8 +23,8 @@ export function InventoryCounts({properties,currentOwner}:{properties:Listing[];
   const rows=properties.filter(p=>!p.sample&&(!p.locked||p.owner===currentOwner));
   const added=rows.filter(p=>{const day=p.createdAt?listingDay(p.createdAt):'';return !!day&&!invalidRange&&day>=date&&day<=endDate;});
   const key=(name:string)=>(name||'Unassigned').trim().replace(/\s+/g,' ').toLowerCase();
-  const managers=[...new Map(rows.filter(p=>!p.management).map(p=>[key(p.manager||''),(p.manager||'Unassigned').trim()])).entries()].sort((a,b)=>a[1].localeCompare(b[1]));
-  const scoped=manager?added.filter(p=>manager==='__management__'?p.management:!p.management&&key(p.manager||'')===manager):added;
+  const managers=[...new Map(rows.filter(p=>!p.management).flatMap(p=>(managerNames(p.manager).length?managerNames(p.manager):['Unassigned']).map(name=>[key(name),name] as [string,string]))).entries()].sort((a,b)=>a[1].localeCompare(b[1]));
+  const scoped=manager?added.filter(p=>manager==='__management__'?p.management:!p.management&&(managerNames(p.manager).length?managerNames(p.manager):['Unassigned']).some(name=>key(name)===manager)):added;
   const split=(items:Listing[])=>({sale:items.filter(p=>listingTransactions(p).includes('For Sale')).length,lease:items.filter(p=>listingTransactions(p).includes('For Lease')).length});
   return {scoped,total:rows.length,new:added.length,managers,selected:split(scoped.filter(p=>!p.management)),management:split(scoped.filter(p=>p.management))};
  },[properties,currentOwner,date,endDate,invalidRange,manager]);

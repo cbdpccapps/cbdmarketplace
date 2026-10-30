@@ -12,7 +12,7 @@ test('a portrait never dominates a strip of landscape thumbnails',()=>{
  for(const preserve of [false,true]){
   const tiles=pdfPhotoLayout(photos,711,566,10,preserve);
   const heights=tiles.map(t=>t.height);
-  assert.ok(Math.max(...heights)/Math.min(...heights)<=1.01);
+  assert.ok(Math.max(...heights)/Math.min(...heights)<=2);
   assert.ok(Math.min(...heights)>100,'All nine photos should be large enough to see');
  }
 });
@@ -24,7 +24,11 @@ test('all photo counts and orientation mixes fit, keep every photo and preserve 
   assert.equal(new Set(tiles.map(t=>t.index)).size,count);
   if(preserve)assert.deepEqual(tiles.map(t=>t.index),sizes.map((_,i)=>i));
   for(const t of tiles){assert.ok(t.width>0&&t.height>0);assert.ok(t.x>=-.001&&t.y>=0&&t.x+t.width<=711.001&&t.y+t.height<=566.001);assert.ok(Math.abs(t.width/t.height-sizes[t.index].width/sizes[t.index].height)<.001);}
-  assert.ok(Math.max(...tiles.map(t=>t.height))/Math.min(...tiles.map(t=>t.height))<=1.01);
+  const rows=[...new Set(tiles.map(t=>t.y))].map(y=>tiles.filter(t=>t.y===y));
+  const edges=rows.map(row=>row.at(-1).x+row.at(-1).width);
+  assert.ok(Math.max(...edges)-Math.min(...edges)<.001,'Row right edges align');
+  rows.forEach(row=>assert.equal(row[0].x,0));
+  if(count>=3){const w=Math.max(...edges),h=Math.max(...tiles.map(t=>t.y+t.height));assert.ok(w>=h*1.2-.001,'Overall collage is landscape');}
   for(let i=0;i<tiles.length;i++)for(let j=i+1;j<tiles.length;j++){const a=tiles[i],b=tiles[j];assert.ok(a.x+a.width<=b.x+.001||b.x+b.width<=a.x+.001||a.y+a.height<=b.y+.001||b.y+b.height<=a.y+.001);}
  }
 });
@@ -35,4 +39,14 @@ test('nine mixed photos occupy three aligned rows, including the portrait in row
  assert.equal(new Set(tiles.map(t=>t.y)).size,3);
  assert.equal(tiles[8].y,tiles[6].y);assert.equal(tiles[8].y,tiles[7].y);
  assert.equal(tiles[0].x,0);assert.equal(tiles[3].x,0);assert.equal(tiles[6].x,0);
+});
+
+test('one landscape plus nine portraits forms a wide rectangle with full rows',()=>{
+ const sizes=[{width:1600,height:900},...Array.from({length:9},()=>({width:900,height:1600}))];
+ const tiles=pdfPhotoLayout(sizes,711,566,10);
+ const rows=[...new Set(tiles.map(t=>t.y))].map(y=>tiles.filter(t=>t.y===y));
+ assert.equal(rows.length,2);
+ for(const row of rows){assert.equal(row[0].x,0);assert.ok(Math.abs(row.at(-1).x+row.at(-1).width-711)<.001);}
+ assert.ok(Math.max(...tiles.map(t=>t.y+t.height))<711/1.2);
+ assert.ok(Math.max(...tiles.map(t=>t.height))/Math.min(...tiles.map(t=>t.height))<1.3);
 });

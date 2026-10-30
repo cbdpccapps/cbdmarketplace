@@ -1,4 +1,7 @@
 "use client";
+import {ManagerInput} from './manager-input';
+import {SelectedPdfDownload} from './selected-pdf-download';
+import {managerNames,hasManager} from '../lib/listing-managers';
 import {BufferedSearchInput,useSettledValue} from './responsive-input';
 import {DuplicateProvider,DuplicateNotice,DuplicateInventoryCheck} from './duplicate-review';
 import {ListingRates} from "./listing-rates";
@@ -77,7 +80,7 @@ import {
   X,
 } from "lucide-react";
 import { strFromU8, unzipSync } from "fflate";
-import { lazy, memo, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 const BusinessWorkspace=lazy(()=>import('./business-workspace'));
 import { listingLink, listingLinkTarget } from "../lib/listing-links";
 import { listingUnitOptions } from "../lib/unit-options";
@@ -4445,16 +4448,6 @@ function ProjectNameEditor({ property, onSave }: { property: Property; onSave: (
   </div>;
 }
 
-function ManagerInput({ value, onChange, options }: { value: string; onChange: (name: string) => void; options: string[] }) {
-  return <div className="manager-picker">
-    <select aria-label="Choose a frequently used listing manager" value={options.includes(value) ? value : ""} onChange={(event) => onChange(event.target.value)}>
-      <option value="">Choose a manager or type below</option>
-      {options.map((name) => <option key={name} value={name}>{name}</option>)}
-    </select>
-    <input aria-label="Listing manager name" value={value} onChange={(event) => onChange(event.target.value)} placeholder="Type manager name" />
-  </div>;
-}
-
 function ListingScopeFilter({ value, onChange }: { value: string; onChange: (value: string) => void }) {
   return <label><span>Listing source</span><select value={value} onChange={(event) => onChange(event.target.value)}>
     <option value="all">All listings</option>
@@ -4511,6 +4504,8 @@ function PropertyCardView({
   onOwnerProfile,
   selected,
   onSelect,
+  pdfSelected,
+  onPdfSelect,
 }: {
   onProjectNameSave?: (id: number, name: string) => Promise<void>;
   property: Property;
@@ -4524,6 +4519,8 @@ function PropertyCardView({
   onOpen: (property: Property) => void;
   onEdit?: (property: Property) => void;
   onOwnerProfile?: (name: string) => void;
+  pdfSelected?: boolean;
+  onPdfSelect?: (id:number)=>void;
   selected?: boolean;
   onSelect?: (id: number) => void;
 }) {
@@ -4534,6 +4531,7 @@ function PropertyCardView({
     <article
       className={`property-card ${list ? "list" : ""} ${property.source ? "external" : ""} ${marketHighlight ? "market-top-card" : ""}`}
     >
+      {onPdfSelect&&<label className="pdf-card-select"><input type="checkbox" checked={!!pdfSelected} onChange={()=>onPdfSelect(property.id)} aria-label={`Select listing ${property.id} for PDF`}/><span>{pdfSelected?"Selected for PDF":"Select for combined PDF"}</span></label>}
       <div className="property-photo">
         <ListingPhotoCarousel property={property} onOpen={() => onOpen(property)} />
         <span
@@ -4659,16 +4657,16 @@ function PropertyCardView({
               </label>
             )}
         </div>
-        {property.manager && (
-          <button
+        {managerNames(property.manager).map(manager => (
+          <button key={manager}
             className="manager-chip"
-            onClick={() => onOwnerProfile?.(property.manager!)}
+            onClick={() => onOwnerProfile?.(manager)}
           >
             <ShieldCheck size={13} /> Managed by{" "}
-            <strong>{property.manager}</strong>
+            <strong>{manager}</strong>
             <ChevronRight size={12} />
           </button>
-        )}
+        ))}
         <div className="property-foot">
           {property.source ? (
             <span className="owner-mini">
@@ -4767,6 +4765,11 @@ function Marketplace({
   onAdd: () => void;
   showSamples: boolean;
 }) {
+  const [selectionMode,setSelectionMode]=useState(false);
+  const [pdfIds,setPdfIds]=useState<Set<number>>(()=>new Set());
+  const togglePdf=useCallback((id:number)=>setPdfIds(previous=>{const next=new Set(previous);if(next.has(id))next.delete(id);else next.add(id);return next;}),[]);
+  const eligibleForPdf=(p:Property)=>!p.source&&!p.sample&&(!p.locked||p.owner===currentOwner);
+  const selectedForPdf=properties.filter(p=>pdfIds.has(p.id)&&eligibleForPdf(p));
   const [rankingPeriod]=useMarketPeriod();
   const rankingRange=reportSelection(rankingPeriod).range;
   const highlighted=useMemo(()=>{
@@ -4875,6 +4878,10 @@ function Marketplace({
       <InventoryCounts properties={properties} currentOwner={currentOwner}/>
       <InventoryDownload/>
       <DuplicateInventoryCheck/>
+      <section className="listing-pdf-selection" aria-label="Combined listing PDF">
+        <button type="button" className="btn secondary" aria-pressed={selectionMode} onClick={()=>{setSelectionMode(v=>!v);setPdfIds(new Set());}}>{selectionMode?'Close selection':'Select listings for PDF'}</button>
+        {selectionMode&&<><strong>{selectedForPdf.length} selected</strong><button type="button" className="btn secondary" onClick={()=>setPdfIds(previous=>new Set([...previous,...filtered.slice(0,visibleCount).filter(eligibleForPdf).map(p=>p.id)]))}>Select shown listings</button><button type="button" className="btn secondary" disabled={!pdfIds.size} onClick={()=>setPdfIds(new Set())}>Clear selection</button><SelectedPdfDownload properties={selectedForPdf}/><small>One property per page, combined into one branded PDF. Selection is kept when you change search filters.</small></>}
+      </section>
       <p className="market-highlight-legend"><Star size={15} /> Gold cards identify the overall top 5 and Top 1 sale for {rankingRange.start} to {rankingRange.end}. Change the calendar on Home to update these highlights.</p>
       <div className="market-tabs">
         <button
@@ -5066,6 +5073,8 @@ function Marketplace({
             <PropertyCard
               key={property.id}
               property={property}
+              pdfSelected={pdfIds.has(property.id)}
+              onPdfSelect={selectionMode&&eligibleForPdf(property)?togglePdf:undefined}
               marketHighlight={highlighted.get(property.id)}
               currentOwner={currentOwner}
               list={list}
@@ -5111,6 +5120,8 @@ function Marketplace({
             <PropertyCard
               key={property.id}
               property={property}
+              pdfSelected={pdfIds.has(property.id)}
+              onPdfSelect={selectionMode&&eligibleForPdf(property)?togglePdf:undefined}
               marketHighlight={highlighted.get(property.id)}
               currentOwner={currentOwner}
               list={list}
@@ -8065,7 +8076,7 @@ function UsersProfiles({
         .toUpperCase(),
       color:
         staff.find((member) => member.name === profile.name)?.color ?? "blue",
-      listings: profile.listings,
+      listings: properties.filter(property=>property.owner===profile.name||hasManager(property.manager,profile.name)).length,
       requirements: requirementsData.filter(
         (requirement) => requirement.owner === profile.name,
       ).length,
@@ -8093,13 +8104,13 @@ function UsersProfiles({
       });
       names.add(currentOwner);
     }
-    properties.forEach((property) => {
-      if (property.manager && !names.has(property.manager)) {
-        names.add(property.manager);
+    properties.forEach((property) => managerNames(property.manager).forEach(manager => {
+      if (manager && !names.has(manager)) {
+        names.add(manager);
         combined.push({
-          name: property.manager,
+          name: manager,
           role: "Listing manager",
-          initials: property.manager
+          initials: manager
             .split(/\s+/)
             .map((part) => part[0])
             .join("")
@@ -8108,16 +8119,16 @@ function UsersProfiles({
           color: "green",
           listings: properties.filter(
             (item) =>
-              item.manager === property.manager ||
-              item.owner === property.manager,
+              hasManager(item.manager,manager) ||
+              item.owner === manager,
           ).length,
           requirements: requirementsData.filter(
-            (requirement) => requirement.owner === property.manager,
+            (requirement) => requirement.owner === manager,
           ).length,
           matches: 0,
         });
       }
-    });
+    }));
     return combined;
   }, [profiles, properties, requirementsData, currentOwner]);
   const [selected, setSelected] = useState(targetOwner || currentOwner);
@@ -8125,7 +8136,7 @@ function UsersProfiles({
   const visible = newestFirst(
     properties.filter(
       (property) =>
-        (property.owner === selected || property.manager === selected) &&
+        (property.owner === selected || hasManager(property.manager,selected)) &&
         (!property.locked || property.owner === currentOwner),
     ),
   );
@@ -8133,7 +8144,7 @@ function UsersProfiles({
     requirementsData.filter((requirement) => requirement.owner === selected),
   );
   const selectedTotal = properties.filter(
-    (property) => property.owner === selected || property.manager === selected,
+    (property) => property.owner === selected || hasManager(property.manager,selected),
   ).length;
   return (
     <div className="page users-page">
@@ -11738,13 +11749,13 @@ function DetailModal({
                 {property.owner === currentOwner && <em>You</em>}
                 <ChevronRight size={15} />
               </button>
-              {property.manager && (
-                <button
+              {managerNames(property.manager).map(manager => (
+                <button key={manager}
                   className="detail-owner owner-link"
-                  onClick={() => onOwnerProfile(property.manager!)}
+                  onClick={() => onOwnerProfile(manager)}
                 >
                   <div className="avatar green">
-                    {property.manager
+                    {manager
                       .split(/\s+/)
                       .map((part) => part[0])
                       .join("")
@@ -11753,11 +11764,11 @@ function DetailModal({
                   </div>
                   <span>
                     <small>Listing manager</small>
-                    <strong>{property.manager}</strong>
+                    <strong>{manager}</strong>
                   </span>
                   <ChevronRight size={15} />
                 </button>
-              )}
+              ))}
             </div>
           </div>
           <footer>

@@ -298,8 +298,8 @@ export async function createListingOnePager(p:OnePagerProperty,custom?:OnePagerO
   return new Uint8Array(await blob.arrayBuffer());
  };
  footer();
- const pdf=singlePagePdf(await capture(),canvas.width,canvas.height);
- return {bytes:pdf,preview:canvas.toDataURL('image/jpeg',.85),omitted,filename:`CBD-${(project||p.title).normalize('NFKD').replace(/[^a-zA-Z0-9]+/g,'-').slice(0,70)}.pdf`};
+ const jpeg=await capture(),pdf=singlePagePdf(jpeg,canvas.width,canvas.height);
+ return {bytes:pdf,jpeg,width:canvas.width,height:canvas.height,preview:canvas.toDataURL('image/jpeg',.85),omitted,filename:`CBD-${(project||p.title).normalize('NFKD').replace(/[^a-zA-Z0-9]+/g,'-').slice(0,70)}.pdf`};
 }
 function mutedColor(){return '#3A3F5C';}
 

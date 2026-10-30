@@ -16,7 +16,7 @@ export function moneyValue(value: string) {
 }
 export function frequentManagers(properties: { manager?: string }[], names: string[]) {
   const entries = new Map<string, { name: string; count: number }>();
-  for (const name of [...properties.map((p) => p.manager || ''), ...names]) {
+  for (const name of [...properties.map((p) => p.manager || ''), ...names].flatMap(value=>value.split(/[;\n]+/))) {
     const clean = name.trim().replace(/\s+/g, ' ');
     if (!clean || clean === 'Not provided') continue;
     const key = clean.toLocaleLowerCase();
