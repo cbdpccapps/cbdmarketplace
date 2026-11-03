@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict'),{buildSync}=require('esbuild');
-const code=buildSync({stdin:{contents:"export * from './lib/card-title'; export * from './lib/inventory-range';",resolveDir:process.cwd()},bundle:true,write:false,platform:'node',format:'cjs'}).outputFiles[0].text;
+const code=buildSync({stdin:{contents:"export * from './lib/card-title'; export * from './lib/card-location'; export * from './lib/inventory-range';",resolveDir:process.cwd()},bundle:true,write:false,platform:'node',format:'cjs'}).outputFiles[0].text;
 const m={exports:{}};new Function('module','exports',code)(m,m.exports);const api=m.exports;
 test('description pasted into title is not repeated in cards',()=>{
  const title=api.propertyCardTitle({title:'3-UNIT MULTI-LEVEL RESIDENTIAL PROPERTY – ARARO STREET, MAKATI CITY | 2 Ensuite Bedrooms; Clean Title; Agent Name',type:'Residential Property',location:'Makati City'});
@@ -19,5 +19,32 @@ test('sale and lease prices stay separate and per-sqm totals are not multiplied 
 
 test('card titles separate bedroom, type, project, location and specifications',()=>{
  const title=api.propertyCardTitle({title:'FOR SALE | East Gallery Place',type:'Condominium Unit',projectName:'East Gallery Place',location:'East Gallery Place, BGC, Taguig',beds:3,area:207,furnishing:'Fully furnished',floorLevel:'43rd Floor',parking:2});
- assert.equal(title,'3-Bedroom | Condominium Unit | East Gallery Place | BGC, Taguig | 207 sqm | Fully furnished | 43rd Floor | 2 Parking');
+ assert.equal(title,'3-Bedroom | Condominium Unit | East Gallery Place | BGC | 207 sqm | Fully furnished | 43rd Floor | 2 Parking');
+});
+
+
+test('card locations omit streets, repeat project names and regional suffixes',()=>{
+ const cases=[
+  [{projectName:'One Serendra',location:'One Serendra, 11th Avenue, Bonifacio Global City, Taguig, Metro Manila'},'BGC'],
+  [{projectName:'One Antonio Residences',location:'One Antonio Residences, 2 Sacred Heart Street, San Antonio, Makati City'},'Makati'],
+  [{location:'123 Makati Avenue, Manila'},'Manila'],
+  [{location:'123 Main Street, Quezon City, Metro Manila'},'Quezon City'],
+  [{location:'Park District, Metro Manila'},'Park District'],
+  [{location:'Not provided',title:'FOR SALE | Lot'},''],
+  [{location:'Not provided',title:'Office in BGC'},'BGC'],
+ ];
+ for(const [property,expected] of cases)assert.equal(api.shortCardLocation(property),expected);
+});
+
+test('titles retain project and main location without changing stored full addresses',()=>{
+ for(const [project,location,city] of [
+  ['One Serendra','One Serendra, 11th Avenue, Bonifacio Global City, Taguig','BGC'],
+  ['One Antonio Residences','One Antonio Residences, 2 Sacred Heart Street, San Antonio, Makati City','Makati']
+ ]){
+  const property=Object.freeze({title:'FOR SALE | 2BR Condo',type:'Condominium Unit',projectName:project,location,beds:2,area:80});
+  const title=api.propertyCardTitle(property);
+  assert.ok(title.includes(project+' | '+city));
+  assert.doesNotMatch(title,/Avenue|Street|San Antonio|Taguig/);
+  assert.equal(property.location,location);
+ }
 });

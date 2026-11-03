@@ -1,5 +1,6 @@
 "use client";
 import {createContext,useContext,useEffect,useMemo,useState} from 'react';
+import {useSettledValue} from './responsive-input';
 import {ManagerInput} from './manager-input';
 import {managerNames} from '../lib/listing-managers';
 import {createPortal} from 'react-dom';
@@ -14,7 +15,9 @@ export function DuplicateNotice({record,compact=false,onMerged,reviewMatches}:{r
  const ctx=useContext(Context),[open,setOpen]=useState(false),[target,setTarget]=useState<DuplicateRecord|null>(null),[chosen,setChosen]=useState<string[]>([]),[append,setAppend]=useState(false),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[photoMatches,setPhotoMatches]=useState<number[]>([]);
  const [additionalManagers,setAdditionalManagers]=useState('');
  const managerOptions=useMemo(()=>managerNames(...ctx.records.map(p=>p.manager)),[ctx.records]);
- const textMatches=useMemo(()=>reviewMatches||possibleDuplicates(record,ctx.records),[record,ctx.records,reviewMatches]);
+ // New drafts can change on every form keystroke; scan after the user pauses.
+ const settledRecord=useSettledValue(record,250),scanRecord=record.id?record:settledRecord;
+ const textMatches=useMemo(()=>reviewMatches||possibleDuplicates(scanRecord,ctx.records),[scanRecord,ctx.records,reviewMatches]);
  const matches=useMemo(()=>{const list=[...textMatches];for(const id of photoMatches){if(list.some(m=>m.record.id===id))continue;const item=ctx.records.find(p=>p.id===id);if(item){const evidence=duplicateEvidence(record,item);if(evidence.score>=2)list.push({record:item,score:evidence.score+6,reasons:[...evidence.reasons,'Very similar cover photo']});}}return list.slice(0,8);},[textMatches,photoMatches,ctx.records,record]);
  useEffect(()=>{if(reviewMatches||!record.image)return;let alive=true;const timer=setTimeout(async()=>{const source=await photoHash(record.image!);if(!source||!alive)return;const candidates=ctx.records.filter(p=>p.id!==record.id&&p.image&&duplicateEvidence(record,p).score>=2).slice(0,12),ids:number[]=[];for(const item of candidates){if(!alive)return;const h=await photoHash(item.image!);if(h&&source.reduce((n,v,i)=>n+Number(v!==h[i]),0)<=3)ids.push(item.id!);}if(alive)setPhotoMatches(ids);},1000);return()=>{alive=false;clearTimeout(timer);};},[record.image,record.id,record.projectName,record.area,ctx.records,reviewMatches]);
  useEffect(()=>{if(!open)return;const key=(e:KeyboardEvent)=>{if(e.key==='Escape'&&!busy)setOpen(false);};window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key);},[open,busy]);

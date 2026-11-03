@@ -1,4 +1,5 @@
 "use client";
+import {shortCardLocation} from '../lib/card-location';
 import {ManagerInput} from './manager-input';
 import {SelectedPdfDownload} from './selected-pdf-download';
 import {managerNames,hasManager} from '../lib/listing-managers';
@@ -2346,7 +2347,7 @@ function WorkspaceHome({
                   </button>
                   <p>
                     <MapPin size={13} />
-                    {property.location}
+                    {shortCardLocation(property)}
                   </p>
                   <ProjectName property={property} />
                   <strong>{formatPropertyPrice(property)}</strong>
@@ -2434,7 +2435,7 @@ function WorkspaceHome({
                   </button>
                   <p>
                     <MapPin size={13} />
-                    {property.location}
+                    {shortCardLocation(property)}
                   </p>
                   <ProjectName property={property} />
                   <strong>{formatPropertyPrice(property)}</strong>
@@ -2887,10 +2888,10 @@ function Dashboard({
                 >
                   <PropertyCover property={property} />
                   <span className="recent-main">
-                    <strong>{property.title}</strong>
+                    <strong>{propertyCardTitle(property)}</strong>
                     <small>
                       <MapPin size={12} />
-                      {property.location}
+                      {shortCardLocation(property)}
                     </small>
                   </span>
                   <span className="recent-type">{property.type}</span>
@@ -2927,7 +2928,7 @@ function Dashboard({
                   <AlertCircle size={17} />
                 </div>
                 <span>
-                  <strong>{property.title}</strong>
+                  <strong>{propertyCardTitle(property)}</strong>
                   <small>Missing listing information</small>
                 </span>
                 <em>
@@ -4594,7 +4595,7 @@ function PropertyCardView({
         <h3 onClick={() => onOpen(property)}>{propertyCardTitle(property)}</h3>
         <p className="location">
           <MapPin size={14} />
-          {property.location}
+          {shortCardLocation(property)}
         </p>
         {canLock && !property.sample && onProjectNameSave ? <ProjectNameEditor property={property} onSave={onProjectNameSave} /> : <ProjectName property={property} />}
         {dualOffer && <div className="dual-offer-indicator" aria-label="Available for both sale and lease"><span>For Sale</span><b>+</b><span>For Lease</span></div>}
@@ -5774,8 +5775,9 @@ function projectSuggestions(properties: Property[]) {
 }
 function PreferredProjectsPicker({value,options,onChange}:{value:string[];options:string[];onChange:(value:string[])=>void}) {
   const [name,setName] = useState("");
+  const available = useMemo(() => options.filter(p=>!value.some(v=>samePreferredProject(p,v))), [options,value]);
   const add = (text:string) => { if(text.trim()) onChange(cleanPreferredProjects([...value,text])); setName(""); };
-  return <div className="preferred-project-picker"><strong>Preferred projects / buildings (any of these)</strong><p>Leave empty for any project. Matches must be in one of the selected projects.</p><div className="preferred-project-controls"><select aria-label="Choose saved project" value="" onChange={e=>add(e.target.value)}><option value="">Choose a saved project · most used first</option>{options.filter(p=>!value.some(v=>samePreferredProject(p,v))).map(p=><option key={p}>{p}</option>)}</select><input aria-label="Type preferred project" placeholder="Type another project name" value={name} onChange={e=>setName(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();add(name);}}}/><button type="button" className="btn secondary" disabled={!name.trim()} onClick={()=>add(name)}>Add project</button></div><div className="preferred-project-tags">{value.map(p=><button type="button" key={p} onClick={()=>onChange(value.filter(v=>v!==p))} aria-label={`Remove ${p}`}>{p} ×</button>)}</div></div>;
+  return <div className="preferred-project-picker"><strong>Preferred projects / buildings (any of these)</strong><p>Leave empty for any project. Matches must be in one of the selected projects.</p><div className="preferred-project-controls"><select aria-label="Choose saved project" value="" onChange={e=>add(e.target.value)}><option value="">Choose a saved project · most used first</option>{available.map(p=><option key={p}>{p}</option>)}</select><input aria-label="Type preferred project" placeholder="Type another project name" value={name} onChange={e=>setName(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();add(name);}}}/><button type="button" className="btn secondary" disabled={!name.trim()} onClick={()=>add(name)}>Add project</button></div><div className="preferred-project-tags">{value.map(p=><button type="button" key={p} onClick={()=>onChange(value.filter(v=>v!==p))} aria-label={`Remove ${p}`}>{p} ×</button>)}</div></div>;
 }
 function changedBedroomRange(current:RequirementDraft,key:string,value:unknown) {
   const min = key === "bedrooms" ? value == null ? null : Number(value) : current.bedrooms;
@@ -7028,6 +7030,11 @@ function ClientRequirements({
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("All statuses");
   const [sort, setSort] = useState("Newest first");
+  const projectOptions = useMemo(() => projectSuggestions(properties), [properties]);
+  const locationOptions = useMemo(() => properties.map(p => p.location), [properties]);
+  const matchCounts = useMemo(() => new Map(requirementsData.map(requirement => [
+    requirement.id, rankedRequirementMatches(properties, requirement).filter(match => match.score >= 70).length,
+  ])), [properties, requirementsData]);
   const scopedRequirements = useMemo(() => {
     const normalized = query.trim().toLowerCase();
     const base =
@@ -7057,15 +7064,7 @@ function ClientRequirements({
           : requirement.status === statusFilter),
     );
     if (sort === "Most matches")
-      return [...filtered].sort(
-        (a, b) =>
-          rankedRequirementMatches(properties, b).filter(
-            (match) => match.score >= 70,
-          ).length -
-          rankedRequirementMatches(properties, a).filter(
-            (match) => match.score >= 70,
-          ).length,
-      );
+      return [...filtered].sort((a,b) => (matchCounts.get(b.id) || 0) - (matchCounts.get(a.id) || 0));
     return newestFirst(filtered);
   }, [
     scope,
@@ -7074,7 +7073,7 @@ function ClientRequirements({
     query,
     statusFilter,
     sort,
-    properties,
+    matchCounts,
   ]);
   function updateDraft<K extends keyof RequirementDraft>(
     key: K,
@@ -7272,7 +7271,7 @@ function ClientRequirements({
                     onChange={(value) => updateDraft("type", value)}
                   />
                 </label>
-                <PreferredLocations value={draft.location} onChange={v=>updateDraft("location",v)} options={properties.map(p=>p.location)}/>
+                <PreferredLocations value={draft.location} onChange={v=>updateDraft("location",v)} options={locationOptions}/>
                 <label>
                   <span>Size requirement</span>
                   <input
@@ -7329,7 +7328,7 @@ function ClientRequirements({
                   />
                 </label>
               </div>
-              <RequirementNeedFields values={draft} onChange={updateDraft} projectOptions={projectSuggestions(properties)} />
+              <RequirementNeedFields values={draft} onChange={updateDraft} projectOptions={projectOptions} />
               <div
                 className={`management-control requirement-management ${management ? "active" : ""}`}
               >
@@ -7422,9 +7421,9 @@ function ClientRequirements({
       <div className="requirement-toolbar">
         <label className="search-field">
           <Search size={17} />
-          <input
+          <BufferedSearchInput
             value={query}
-            onChange={(event) => setQuery(event.target.value)}
+            onValue={setQuery}
             placeholder="Search client or requirement…"
           />
         </label>
@@ -7449,6 +7448,17 @@ function ClientRequirements({
           </select>
         </div>
       </div>
+      <RequirementResults scopedRequirements={scopedRequirements} matchCounts={matchCounts} currentOwner={currentOwner} scope={scope} onEdit={onEdit} onDelete={onDelete} onOpen={onOpen} onStatusChange={onStatusChange} onOwnerProfile={onOwnerProfile} onViewMatches={onViewMatches}/>
+
+    </div>
+  );
+}
+
+const RequirementResults = memo(function RequirementResults({scopedRequirements,matchCounts,currentOwner,scope,onEdit,onDelete,onOpen,onStatusChange,onOwnerProfile,onViewMatches}:{
+  scopedRequirements:Requirement[];matchCounts:Map<number,number>;currentOwner:string;scope:"mine"|"all";
+  onEdit:(r:Requirement)=>void;onDelete:(id:number)=>Promise<void>;onOpen:(r:Requirement)=>void;
+  onStatusChange:(id:number,status:string)=>Promise<void>;onOwnerProfile:(name:string)=>void;onViewMatches:(r:Requirement)=>void;
+}) { return <>
       <div className="requirements-grid">
         {scopedRequirements.map((requirement) => (
           <article className="requirement-card" key={requirement.id}>
@@ -7622,9 +7632,7 @@ function ClientRequirements({
                 <Sparkles size={15} />
                 <strong>
                   {
-                    rankedRequirementMatches(properties, requirement).filter(
-                      (match) => match.score >= 70,
-                    ).length
+                    matchCounts.get(requirement.id) || 0
                   }
                 </strong>{" "}
                 matched listings
@@ -7655,9 +7663,7 @@ function ClientRequirements({
           <p>Add a requirement, or switch to all company requirements.</p>
         </div>
       )}
-    </div>
-  );
-}
+</>;});
 
 function MatchedListings({
   properties,
@@ -7684,6 +7690,7 @@ function MatchedListings({
     requirementsData.find((item) => item.id === activeRequirementId) ??
     requirementsData.find((item) => item.status !== "Paused") ??
     requirementsData[0];
+  const matches = useMemo(() => requirement ? rankedRequirementMatches(properties, requirement).slice(0,24) : [], [properties, requirement]);
   if (!properties.length || !requirement) {
     return (
       <div className="page matches-page">
@@ -7702,10 +7709,6 @@ function MatchedListings({
       </div>
     );
   }
-  const matches = rankedRequirementMatches(properties, requirement).slice(
-    0,
-    24,
-  );
   const areaLabel =
     requirement.minArea || requirement.maxArea
       ? `${requirement.minArea ?? "—"}–${requirement.maxArea ?? "—"} sqm`
@@ -7878,10 +7881,10 @@ function MatchedListings({
                   Sample only
                 </span>
               )}
-              <h3>{property.title}</h3>
+              <h3>{propertyCardTitle(property)}</h3>
               <p>
                 <MapPin size={13} />
-                {property.location}
+                {shortCardLocation(property)}
               </p>
               <div>
                 <strong>{formatPropertyPrice(property)}</strong>
@@ -8229,10 +8232,10 @@ function UsersProfiles({
                   <PropertyCover property={property} />
                   <div>
                     <span>{listingTransactionLabel(property)}</span>
-                    <h3>{property.title}</h3>
+                    <h3>{propertyCardTitle(property)}</h3>
                     <p>
                       <MapPin size={13} />
-                      {property.location}
+                      {shortCardLocation(property)}
                     </p>
                     <strong>{formatPropertyPrice(property)}</strong>
                     <small>
@@ -11880,8 +11883,8 @@ function ProposalModal({
                         ? `MANAGEMENT OPTION ${index + 1}`
                         : `OPTION ${index + 1}`}
                   </em>
-                  <strong>{property.title}</strong>
-                  <small>{property.location}</small>
+                  <strong>{propertyCardTitle(property)}</strong>
+                  <small>{shortCardLocation(property)}</small>
                 </span>
                 <b>
                   {formatPropertyPrice(property)}
@@ -12114,9 +12117,9 @@ export default function Home() {
     realRequirements.find((item) => item.id === activeRequirementId) ??
     realRequirements.find((item) => item.status !== "Paused") ??
     realRequirements[0];
-  const sidebarMatchCount = activeRealRequirement
+  const sidebarMatchCount = useMemo(() => activeRealRequirement
     ? rankedRequirementMatches(realProperties, activeRealRequirement).length
-    : 0;
+    : 0, [realProperties, activeRealRequirement]);
   const notifications = [
     ...realRequirements
       .filter((item) => item.hot && item.status !== "Closed")
