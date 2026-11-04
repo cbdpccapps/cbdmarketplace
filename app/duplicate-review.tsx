@@ -31,12 +31,12 @@ function DuplicateListingCard({record,label,retained=false}:{record:DuplicateRec
    <dl><div><dt>Project</dt><dd>{record.projectName||'Not provided'}</dd></div><div><dt>Location</dt><dd>{shortCardLocation(record)||'Not provided'}</dd></div><div><dt>Unit size</dt><dd>{property.area?`${property.area.toLocaleString('en-US')} sqm`:'Not provided'}</dd></div><div><dt>Bedrooms</dt><dd>{property.beds??'Not provided'}</dd></div>{record.floorLevel&&<div><dt>Floor</dt><dd>{record.floorLevel}</dd></div>}</dl>
    <div className="duplicate-comparison-managers"><small>{record.management?'Management listing':'Listing managers'}</small><strong>{managers.length?managers.join(' · '):'Not specified'}</strong></div>
    {record.rawText&&<details className="duplicate-comparison-raw"><summary>Original raw details</summary><p>{record.rawText}</p></details>}
-   {record.id&&<a className="duplicate-comparison-open" href={`/?listing=${record.id}`} target="_blank" rel="noreferrer">Open listing ↗</a>}
+   {record.id&&<a className="btn secondary duplicate-comparison-open" href={`/?listing=${record.id}`} target="_blank" rel="noreferrer">View listing card ↗</a>}
   </div>
  </article>;
 }
 function DuplicateComparison({source,candidate,retained=false}:{source:DuplicateRecord;candidate:DuplicateRecord;retained?:boolean}){
- return <div className="duplicate-comparison"><DuplicateListingCard record={source} label="This listing"/><DuplicateListingCard record={candidate} label="Possible duplicate listing" retained={retained}/></div>;
+ return <div className="duplicate-comparison"><DuplicateListingCard record={source} label={source.id?"Your clicked listing":"Your new listing"}/><DuplicateListingCard record={candidate} label="Possible duplicate" retained={retained}/></div>;
 }
 export function DuplicateNotice({record,compact=false,onMerged,reviewMatches}:{record:DuplicateRecord;compact?:boolean;onMerged?:()=>void;reviewMatches?:ReturnType<typeof possibleDuplicates>}){
  const ctx=useContext(Context),[open,setOpen]=useState(false),[target,setTarget]=useState<DuplicateRecord|null>(null),[chosen,setChosen]=useState<string[]>([]),[append,setAppend]=useState(false),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[photoMatches,setPhotoMatches]=useState<number[]>([]);
