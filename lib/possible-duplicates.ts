@@ -1,4 +1,4 @@
-export type DuplicateRecord={id?:number;title?:string;rawText?:string;projectName?:string;location?:string;area?:number|string;price?:number;priceLabel?:string;beds?:number|string;manager?:string;image?:string;owner?:string};
+export type DuplicateRecord={id?:number;title?:string;rawText?:string;projectName?:string;location?:string;area?:number|string;price?:number;priceLabel?:string;beds?:number|string;manager?:string;image?:string;owner?:string;type?:string;transaction?:string;management?:boolean;status?:string;videoUrl?:string;baths?:number;parking?:number;furnishing?:string;floorLevel?:string};
 const clean=(s:unknown)=>String(s||'').normalize('NFKC').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 const valid=(s:unknown)=>clean(s)&&!['not provided','unknown','n a'].includes(clean(s));
 const numeric=(s:unknown)=>Number(String(s||'').replace(/,/g,'').match(/\d+(?:\.\d+)?/)?.[0]||0);
