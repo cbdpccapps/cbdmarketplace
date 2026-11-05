@@ -1,3 +1,4 @@
+import {managerNames} from './listing-managers';
 export type DuplicateRecord={id?:number;title?:string;rawText?:string;projectName?:string;location?:string;area?:number|string;price?:number;priceLabel?:string;beds?:number|string;manager?:string;image?:string;owner?:string;type?:string;transaction?:string;management?:boolean;status?:string;videoUrl?:string;baths?:number;parking?:number;furnishing?:string;floorLevel?:string};
 const clean=(s:unknown)=>String(s||'').normalize('NFKC').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 const valid=(s:unknown)=>clean(s)&&!['not provided','unknown','n a'].includes(clean(s));
@@ -29,4 +30,4 @@ export function duplicateEvidence(a:DuplicateRecord,b:DuplicateRecord){
  return {score,reasons};
 }
 export function possibleDuplicates(a:DuplicateRecord,records:DuplicateRecord[]){return records.map(record=>({record,...duplicateEvidence(a,record)})).filter(m=>m.score>=6&&m.reasons.length>=2).sort((a,b)=>b.score-a.score).slice(0,8);}
-export function mergeManagers(...values:unknown[]){const names=new Map<string,string>();for(const value of values)for(const name of String(value||'').split(/[;\n]+/)){const text=name.trim();if(text)names.set(text.toLowerCase(),text);}return [...names.values()].join('; ');}
+export function mergeManagers(...values:unknown[]){return managerNames(...values).join('; ');}

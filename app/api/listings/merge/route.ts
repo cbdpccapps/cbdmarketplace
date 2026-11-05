@@ -12,7 +12,7 @@ export async function POST(request:Request){try{
  const [source]=sourceId?await db.select().from(listings).where(and(eq(listings.id,sourceId),eq(listings.ownerId,profile.id))):[];
  if(sourceId&&!source)return Response.json({error:'You must own both listings to merge them.'},{status:403});
  if(body.additionalManagers!==undefined&&(typeof body.additionalManagers!=='string'||body.additionalManagers.length>2000))return Response.json({error:'Invalid additional manager names.'},{status:400});
- const incoming:Record<string,any>=source||body.draft||{},updates:Record<string,unknown>={listingManager:mergeManagers(target.listingManager,source?source.listingManager:incoming.manager,body.additionalManagers)};
+ const incoming:Record<string,any>=source||body.draft||{},updates:Record<string,unknown>={listingManager:mergeManagers(target.listingManager?.trim()||target.ownerName,source?(source.listingManager?.trim()||source.ownerName):incoming.manager,body.additionalManagers)};
  if(String(updates.listingManager).length>2000)return Response.json({error:'Manager names are too long.'},{status:400});
  for(const key of fields)if(Array.isArray(body.fields)&&body.fields.includes(key)&&incoming[key]!=null){const value=incoming[key];if(['price','area','beds','baths','parking'].includes(key)){const parsed=typeof value==='number'?value:Number(String(value).replace(/,/g,'').match(/^-?\d+(?:\.\d+)?/)?.[0]);if(!Number.isFinite(parsed)||parsed<0)return Response.json({error:'Invalid numeric detail.'},{status:400});updates[key]=parsed;}else updates[key]=String(value).slice(0,key==='description'?20000:500);}
  if(body.appendRaw&&incoming.rawText)updates.rawText=[target.rawText,String(incoming.rawText).slice(0,50000)].filter(Boolean).join('\n\nAdditional supplied details:\n');
