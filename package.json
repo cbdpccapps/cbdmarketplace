@@ -14,7 +14,7 @@
     "validate:artifact": "bash scripts/validate-artifact.sh",
     "source:embed": "node scripts/embed-source-archive.mjs",
     "lint": "bash scripts/sites-env.sh -- eslint . --ignore-pattern dist --ignore-pattern .next",
-    "db:generate": "bash scripts/sites-env.sh -- drizzle-kit generate"
+    "db:generate": "node node_modules/drizzle-kit/bin.cjs generate"
   },
   "dependencies": {
     "drizzle-orm": "0.45.2",

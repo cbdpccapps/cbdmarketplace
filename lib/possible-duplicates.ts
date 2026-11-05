@@ -1,5 +1,5 @@
 import {managerNames} from './listing-managers';
-export type DuplicateRecord={id?:number;title?:string;rawText?:string;projectName?:string;location?:string;area?:number|string;price?:number;priceLabel?:string;beds?:number|string;manager?:string;image?:string;owner?:string;type?:string;transaction?:string;management?:boolean;status?:string;videoUrl?:string;baths?:number;parking?:number;furnishing?:string;floorLevel?:string};
+export type DuplicateRecord={id?:number;sample?:boolean;source?:string;title?:string;rawText?:string;projectName?:string;location?:string;area?:number|string;price?:number;priceLabel?:string;beds?:number|string;manager?:string;image?:string;owner?:string;type?:string;transaction?:string;management?:boolean;status?:string;videoUrl?:string;baths?:number;parking?:number;furnishing?:string;floorLevel?:string};
 const clean=(s:unknown)=>String(s||'').normalize('NFKC').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 const valid=(s:unknown)=>clean(s)&&!['not provided','unknown','n a'].includes(clean(s));
 const numeric=(s:unknown)=>Number(String(s||'').replace(/,/g,'').match(/\d+(?:\.\d+)?/)?.[0]||0);
@@ -29,5 +29,5 @@ export function duplicateEvidence(a:DuplicateRecord,b:DuplicateRecord){
  if(valid(a.image)&&a.image===b.image){score+=6;reasons.push('Same photo reference');}
  return {score,reasons};
 }
-export function possibleDuplicates(a:DuplicateRecord,records:DuplicateRecord[]){return records.map(record=>({record,...duplicateEvidence(a,record)})).filter(m=>m.score>=6&&m.reasons.length>=2).sort((a,b)=>b.score-a.score).slice(0,8);}
+export function possibleDuplicates(a:DuplicateRecord,records:DuplicateRecord[]){return records.map(record=>({record,...duplicateEvidence(a,record)})).filter(m=>m.score>=6&&m.reasons.length>=2).sort((a,b)=>b.score-a.score);}
 export function mergeManagers(...values:unknown[]){return managerNames(...values).join('; ');}

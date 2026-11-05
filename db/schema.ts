@@ -250,3 +250,10 @@ export const requirementPhotos = sqliteTable(
     index("requirement_photos_requirement_idx").on(table.requirementId),
   ],
 );
+
+export const duplicateDismissals = sqliteTable('duplicate_dismissals', {
+  id: integer('id').primaryKey({autoIncrement:true}),
+  profileId: integer('profile_id').references(()=>profiles.id,{onDelete:'cascade'}),
+  firstId: integer('first_id').references(()=>listings.id,{onDelete:'cascade'}),
+  secondId: integer('second_id').references(()=>listings.id,{onDelete:'cascade'}),
+}, table=>[uniqueIndex('duplicate_dismissals_pair_idx').on(table.profileId,table.firstId,table.secondId)]);
