@@ -4449,6 +4449,30 @@ function ProjectNameEditor({ property, onSave }: { property: Property; onSave: (
   </div>;
 }
 
+function AddressEditor({ property, onSave }: { property: Property; onSave: (id: number, name: string) => Promise<void> }) {
+  const [editing, setEditing] = useState(false);
+  const [value, setValue] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  return <div className="project-name-editor">
+    <p className="location"><MapPin size={14} />{property.location || "Address not provided"}</p>
+    {!editing ? <button type="button" onClick={() => { setValue((property.location === "Not provided" ? "" : property.location)); setError(""); setEditing(true); }}>
+      <Pencil size={12} />{(property.location === "Not provided" ? "" : property.location) ? "Edit address" : "Add address"}
+    </button> : <div>
+      <input aria-label="Address" maxLength={500} value={value} onChange={(event) => setValue(event.target.value)} placeholder="Street, barangay, city / full property address" />
+      <button type="button" disabled={saving} onClick={async () => {
+        setSaving(true); setError("");
+        try { await onSave(property.id, value); setEditing(false); }
+        catch (error) { setError(error instanceof Error ? error.message : "Unable to save address"); }
+        finally { setSaving(false); }
+      }}>{saving ? "Saving…" : "Save"}</button>
+      <button type="button" disabled={saving} onClick={() => setEditing(false)}>Cancel</button>
+      <small>This updates the listing address / location.</small>
+      {error && <p role="alert">{error}</p>}
+    </div>}
+  </div>;
+}
+
 function ListingScopeFilter({ value, onChange }: { value: string; onChange: (value: string) => void }) {
   return <label><span>Listing source</span><select value={value} onChange={(event) => onChange(event.target.value)}>
     <option value="all">All listings</option>
@@ -4492,6 +4516,7 @@ function CopyListingLink({ property, className = "" }: { property: Property; cla
 const PropertyCard = memo(PropertyCardView);
 function PropertyCardView({
   onProjectNameSave,
+  onAddressSave,
   property,
   marketHighlight,
   currentOwner,
@@ -4509,6 +4534,7 @@ function PropertyCardView({
   onPdfSelect,
 }: {
   onProjectNameSave?: (id: number, name: string) => Promise<void>;
+  onAddressSave?: (id: number, name: string) => Promise<void>;
   property: Property;
   marketHighlight?: string;
   currentOwner: string;
@@ -4593,10 +4619,7 @@ function PropertyCardView({
           )}
         </div>
         <h3 onClick={() => onOpen(property)}>{propertyCardTitle(property)}</h3>
-        <p className="location">
-          <MapPin size={14} />
-          {shortCardLocation(property)}
-        </p>
+        {canLock && !property.sample && onAddressSave ? <AddressEditor property={property} onSave={onAddressSave}/> : <p className="location"><MapPin size={14}/>{property.location || shortCardLocation(property)}</p>}
         {canLock && !property.sample && onProjectNameSave ? <ProjectNameEditor property={property} onSave={onProjectNameSave} /> : <ProjectName property={property} />}
         {dualOffer && <div className="dual-offer-indicator" aria-label="Available for both sale and lease"><span>For Sale</span><b>+</b><span>For Lease</span></div>}
         {unitOptions && <div className="unit-options-indicator"><strong>{unitOptions.label}</strong><span>{unitOptions.details}</span></div>}
@@ -4738,6 +4761,7 @@ function PropertyCardView({
 function Marketplace({
   initialQuery = "",
   onProjectNameSave,
+  onAddressSave,
   properties,
   currentOwner,
   initialTab,
@@ -4753,6 +4777,7 @@ function Marketplace({
 }: {
   initialQuery?: string;
   onProjectNameSave: (id: number, name: string) => Promise<void>;
+  onAddressSave: (id: number, name: string) => Promise<void>;
   properties: Property[];
   currentOwner: string;
   initialTab: "inventory" | "mine";
@@ -5084,7 +5109,7 @@ function Marketplace({
               onDelete={onDelete}
               onCopy={onCopy}
               onOpen={onOpen}
-              onProjectNameSave={onProjectNameSave}
+              onProjectNameSave={onProjectNameSave} onAddressSave={onAddressSave}
               onEdit={onEdit}
               onOwnerProfile={onOwnerProfile}
             />
@@ -5131,7 +5156,7 @@ function Marketplace({
               onDelete={onDelete}
               onCopy={onCopy}
               onOpen={onOpen}
-              onProjectNameSave={onProjectNameSave}
+              onProjectNameSave={onProjectNameSave} onAddressSave={onAddressSave}
               onEdit={onEdit}
               onOwnerProfile={onOwnerProfile}
             />
@@ -12726,6 +12751,14 @@ export default function Home() {
               setProperties((items) => items.map((item) => item.id === id ? { ...item, projectName: payload.projectName } : item));
               setDetail((item) => item?.id === id ? { ...item, projectName: payload.projectName } : item);
               notify("Project name saved");
+            }}
+            onAddressSave={async (id, location) => {
+              const response = await fetch("/api/listings", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ id, action: "address", changes: { location } }) });
+              const payload = await response.json();
+              if (!response.ok) throw new Error(payload.error || "Unable to save address");
+              setProperties((items) => items.map((item) => item.id === id ? { ...item, location: payload.location } : item));
+              setDetail((item) => item?.id === id ? { ...item, location: payload.location } : item);
+              notify("Address saved");
             }}
             properties={visibleProperties}
             currentOwner={currentOwner}

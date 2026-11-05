@@ -282,6 +282,15 @@ export async function PATCH(request: Request) {
         { status: 403 },
       );
 
+    if (payload.action === "address") {
+      const location = payload.changes?.location;
+      if (typeof location !== "string" || location.trim().length > 500)
+        return Response.json({error:"Enter an address of up to 500 characters."},{status:400});
+      const address = location.trim() || "Not provided";
+      await db.update(listings).set({location:address}).where(and(eq(listings.id,id),eq(listings.ownerId,profile.id)));
+      return Response.json({id,location:address});
+    }
+
     if (payload.action === "project-name") {
       const projectName = payload.changes?.projectName;
       if (typeof projectName !== "string" || projectName.trim().length > 120)
