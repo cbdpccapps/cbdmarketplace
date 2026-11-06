@@ -4,7 +4,7 @@ import {ManagerInput} from './manager-input';
 import {SelectedPdfDownload} from './selected-pdf-download';
 import {managerNames,hasManager} from '../lib/listing-managers';
 import {BufferedSearchInput,useSettledValue} from './responsive-input';
-import {DuplicateProvider,DuplicateNotice,DuplicateInventoryCheck} from './duplicate-review';
+import {DuplicateProvider,DuplicateNotice,DuplicateInventoryCheck,SelectedListingMerge} from './duplicate-review';
 import {ListingRates} from "./listing-rates";
 import {editedPrice} from "../lib/edited-price";
 import {InventoryCounts} from "./inventory-counts";
@@ -4530,6 +4530,8 @@ function PropertyCardView({
   onOwnerProfile,
   selected,
   onSelect,
+  mergeSelected,
+  onMergeSelect,
   pdfSelected,
   onPdfSelect,
 }: {
@@ -4546,6 +4548,8 @@ function PropertyCardView({
   onOpen: (property: Property) => void;
   onEdit?: (property: Property) => void;
   onOwnerProfile?: (name: string) => void;
+  mergeSelected?: boolean;
+  onMergeSelect?: (id:number)=>void;
   pdfSelected?: boolean;
   onPdfSelect?: (id:number)=>void;
   selected?: boolean;
@@ -4558,6 +4562,7 @@ function PropertyCardView({
     <article
       className={`property-card ${list ? "list" : ""} ${property.source ? "external" : ""} ${marketHighlight ? "market-top-card" : ""}`}
     >
+      {onMergeSelect&&<label className="pdf-card-select"><input type="checkbox" checked={!!mergeSelected} onChange={()=>onMergeSelect(property.id)} aria-label={`Select listing ${property.id} for merge`}/><span>{mergeSelected?'Selected for merge':'Select for merge'}</span></label>}
       {onPdfSelect&&<label className="pdf-card-select"><input type="checkbox" checked={!!pdfSelected} onChange={()=>onPdfSelect(property.id)} aria-label={`Select listing ${property.id} for PDF`}/><span>{pdfSelected?"Selected for PDF":"Select for combined PDF"}</span></label>}
       <div className="property-photo">
         <ListingPhotoCarousel property={property} onOpen={() => onOpen(property)} />
@@ -4791,6 +4796,11 @@ function Marketplace({
   onAdd: () => void;
   showSamples: boolean;
 }) {
+  const [mergeMode,setMergeMode]=useState(false);
+  const [mergeIds,setMergeIds]=useState<Set<number>>(()=>new Set());
+  const [mergeSelectionError,setMergeSelectionError]=useState('');
+  const selectedForMerge=properties.filter(p=>mergeIds.has(p.id)&&!p.source&&!p.sample&&p.owner===currentOwner);
+  const toggleMerge=(id:number)=>{setMergeSelectionError('');if(!mergeIds.has(id)&&selectedForMerge.length>=2){setMergeSelectionError('Select two listings at a time. Deselect one to choose another.');return;}setMergeIds(previous=>{const next=new Set(previous);if(next.has(id))next.delete(id);else next.add(id);return next;});};
   const [selectionMode,setSelectionMode]=useState(false);
   const [pdfIds,setPdfIds]=useState<Set<number>>(()=>new Set());
   const togglePdf=useCallback((id:number)=>setPdfIds(previous=>{const next=new Set(previous);if(next.has(id))next.delete(id);else next.add(id);return next;}),[]);
@@ -4904,8 +4914,9 @@ function Marketplace({
       <InventoryCounts properties={properties} currentOwner={currentOwner}/>
       <InventoryDownload/>
       <DuplicateInventoryCheck/>
+      <section className="listing-pdf-selection" aria-label="Merge selected listings"><button type="button" className="btn secondary" aria-pressed={mergeMode} onClick={()=>{setMergeMode(v=>!v);setMergeIds(new Set());setMergeSelectionError('');setSelectionMode(false);}}> {mergeMode?'Close merge selection':'Select listings to merge'}</button>{mergeMode&&<><strong>{selectedForMerge.length} / 2 selected</strong><small>Select two of your listing cards, then choose which listing to keep. Selection stays when you change filters.</small><button type="button" className="btn secondary" onClick={()=>{setMergeIds(new Set());setMergeSelectionError('');}}>Clear selection</button>{mergeSelectionError&&<p role="status">{mergeSelectionError}</p>}<SelectedListingMerge records={selectedForMerge} onMerged={()=>{setMergeIds(new Set());setMergeSelectionError('');}}/></>}</section>
       <section className="listing-pdf-selection" aria-label="Combined listing PDF">
-        <button type="button" className="btn secondary" aria-pressed={selectionMode} onClick={()=>{setSelectionMode(v=>!v);setPdfIds(new Set());}}>{selectionMode?'Close selection':'Select listings for PDF'}</button>
+        <button type="button" className="btn secondary" aria-pressed={selectionMode} onClick={()=>{setSelectionMode(v=>!v);setPdfIds(new Set());setMergeMode(false);}}>{selectionMode?'Close selection':'Select listings for PDF'}</button>
         {selectionMode&&<><strong>{selectedForPdf.length} selected</strong><button type="button" className="btn secondary" onClick={()=>setPdfIds(previous=>new Set([...previous,...filtered.slice(0,visibleCount).filter(eligibleForPdf).map(p=>p.id)]))}>Select shown listings</button><button type="button" className="btn secondary" disabled={!pdfIds.size} onClick={()=>setPdfIds(new Set())}>Clear selection</button><SelectedPdfDownload properties={selectedForPdf}/><small>One property per page, combined into one branded PDF. Selection is kept when you change search filters.</small></>}
       </section>
       <p className="market-highlight-legend"><Star size={15} /> Gold cards identify the overall top 5 and Top 1 sale for {rankingRange.start} to {rankingRange.end}. Change the calendar on Home to update these highlights.</p>
@@ -5099,6 +5110,8 @@ function Marketplace({
             <PropertyCard
               key={property.id}
               property={property}
+              mergeSelected={mergeIds.has(property.id)}
+              onMergeSelect={mergeMode&&!property.source&&!property.sample&&property.owner===currentOwner?toggleMerge:undefined}
               pdfSelected={pdfIds.has(property.id)}
               onPdfSelect={selectionMode&&eligibleForPdf(property)?togglePdf:undefined}
               marketHighlight={highlighted.get(property.id)}
@@ -5146,6 +5159,8 @@ function Marketplace({
             <PropertyCard
               key={property.id}
               property={property}
+              mergeSelected={mergeIds.has(property.id)}
+              onMergeSelect={mergeMode&&!property.source&&!property.sample&&property.owner===currentOwner?toggleMerge:undefined}
               pdfSelected={pdfIds.has(property.id)}
               onPdfSelect={selectionMode&&eligibleForPdf(property)?togglePdf:undefined}
               marketHighlight={highlighted.get(property.id)}
