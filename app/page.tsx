@@ -1,4 +1,5 @@
 "use client";
+import {matchesLocationFilter,listingLocationFilters} from "../lib/location-filter";
 import {shortCardLocation} from '../lib/card-location';
 import {ManagerInput} from './manager-input';
 import {SelectedPdfDownload} from './selected-pdf-download';
@@ -2233,11 +2234,7 @@ function WorkspaceHome({
   const [minimumPrice, setMinimumPrice] = useState("");
   const [listingScope, setListingScope] = useState("all");
   const [maximumPrice, setMaximumPrice] = useState("");
-  const locationOptions = Array.from(
-    new Set(properties.map((property) => marketLocation(property.location))),
-  )
-    .filter(Boolean)
-    .sort();
+  const locationOptions = listingLocationFilters(properties);
   const typeOptions = Array.from(
     new Set(
       properties
@@ -2253,7 +2250,7 @@ function WorkspaceHome({
         matchesListingTransaction(property, transaction) &&
         (category === "All categories" || property.category === category) &&
         (location === "All locations" ||
-          marketLocation(property.location) === location) &&
+          matchesLocationFilter(property,location)) &&
         (propertyType === "All property types" ||
           property.type === propertyType) &&
         (!residentialFilters(category) || beds === "Any" ||
@@ -4799,6 +4796,7 @@ function Marketplace({
   onAdd: () => void;
   showSamples: boolean;
 }) {
+  const filterLocations=useMemo(()=>listingLocationFilters(properties),[properties]);
   const [mergeMode,setMergeMode]=useState(false);
   const [mergeIds,setMergeIds]=useState<Set<number>>(()=>new Set());
   const [mergeSelectionError,setMergeSelectionError]=useState('');
@@ -4864,7 +4862,7 @@ function Marketplace({
         matchesListingTransaction(property, transaction) &&
         (category === "All categories" || property.category === category) &&
         (location === "All locations" ||
-          property.location.includes(location)) &&
+          matchesLocationFilter(property,location)) &&
         (!conditionOptions.length || furnishing === "Any furnishing" || property.furnishing.toLowerCase().replace(/[- ]/g, "") === furnishing.toLowerCase().replace(/[- ]/g, "")) &&
         (!bedrooms || (bedrooms==='5+' ? (property.beds||0)>=5 : property.beds===Number(bedrooms) || listingUnitOptions(property)?.details.split(' · ').includes(`${bedrooms}BR`))) &&
         (!bathrooms || (bathrooms==='5+' ? (property.baths||0)>=5 : property.baths===Number(bathrooms))) &&
@@ -5009,11 +5007,7 @@ function Marketplace({
               onChange={(event) => setLocation(event.target.value)}
             >
               <option>All locations</option>
-              <option>Bonifacio Global City</option>
-              <option>Pasay City</option>
-              <option>Tagaytay</option>
-              <option>Carmona</option>
-              <option>Parañaque</option>
+              {filterLocations.map(place=><option key={place} value={place}>{place}</option>)}
             </select>
           </label>
           {conditionOptions.length > 0 && <label>
