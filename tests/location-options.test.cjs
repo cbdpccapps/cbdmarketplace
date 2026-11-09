@@ -12,3 +12,9 @@ test('single addresses and nearby landmarks do not imply multiple locations',()=
  assert.equal(detect({location:'Makati | MAKATI'}),null);
  assert.equal(detect({}),null);
 });
+
+test('generic multiple addresses still show the indicator and explicit names replace the placeholder',()=>{
+ assert.equal(detect({location:'multiple'}).label,'Multiple locations');
+ assert.equal(detect({location:'Multiple Locations',rawText:'Locations: Makati, BGC'}).details,'Makati · BGC');
+ assert.equal(m.exports.cardAddress({location:'Makati | BGC'}),'Multiple locations — Makati · BGC');
+});

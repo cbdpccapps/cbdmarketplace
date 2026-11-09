@@ -84,7 +84,7 @@ import { strFromU8, unzipSync } from "fflate";
 import { lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 const BusinessWorkspace=lazy(()=>import('./business-workspace'));
 import { listingLink, listingLinkTarget } from "../lib/listing-links";
-import { listingLocationOptions } from "../lib/location-options";
+import { listingLocationOptions, cardAddress } from "../lib/location-options";
 import { listingUnitOptions } from "../lib/unit-options";
 import { detectProjectName, matchesListingScope } from "../lib/property-project";
 import { furnishingChoices, residentialFilters, moneyValue, frequentManagers } from "../lib/listing-fields";
@@ -4456,7 +4456,7 @@ function AddressEditor({ property, onSave }: { property: Property; onSave: (id: 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   return <div className="project-name-editor">
-    <p className="location"><MapPin size={14} />{property.location || "Address not provided"}</p>
+    <p className="location"><MapPin size={14} />{cardAddress(property)}</p>
     {!editing ? <button type="button" onClick={() => { setValue((property.location === "Not provided" ? "" : property.location)); setError(""); setEditing(true); }}>
       <Pencil size={12} />{(property.location === "Not provided" ? "" : property.location) ? "Edit address" : "Add address"}
     </button> : <div>
@@ -4626,7 +4626,7 @@ function PropertyCardView({
           )}
         </div>
         <h3 onClick={() => onOpen(property)}>{propertyCardTitle(property)}</h3>
-        {canLock && !property.sample && onAddressSave ? <AddressEditor property={property} onSave={onAddressSave}/> : <p className="location"><MapPin size={14}/>{property.location || shortCardLocation(property)}</p>}
+        {canLock && !property.sample && onAddressSave ? <AddressEditor property={property} onSave={onAddressSave}/> : <p className="location"><MapPin size={14}/>{cardAddress(property)}</p>}
         {canLock && !property.sample && onProjectNameSave ? <ProjectNameEditor property={property} onSave={onProjectNameSave} /> : <ProjectName property={property} />}
         {dualOffer && <div className="dual-offer-indicator" aria-label="Available for both sale and lease"><span>For Sale</span><b>+</b><span>For Lease</span></div>}
         {locationOptions && <div className="unit-options-indicator" aria-label="Multiple locations"><strong>{locationOptions.label}</strong><span>{locationOptions.details}</span></div>}

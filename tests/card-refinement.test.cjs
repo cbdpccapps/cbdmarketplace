@@ -48,3 +48,13 @@ test('titles retain project and main location without changing stored full addre
   assert.equal(property.location,location);
  }
 });
+
+test('repeated sizes and bedroom descriptions from imported titles appear once',()=>{
+ const title=api.propertyCardTitle({title:'152 SQM 152 SQM COMMERCIAL SPACE',type:'Commercial Space',location:'Pasay',area:152});
+ assert.equal((title.match(/152 sqm/gi)||[]).length,1);
+ const condo=api.propertyCardTitle({title:'2-BEDROOM CONDO',type:'2-BEDROOM CONDO',beds:2,projectName:'Sapphire Building',location:'BGC',area:42});
+ assert.equal((condo.match(/2-bedroom/gi)||[]).length,1);
+ const building=api.propertyCardTitle({title:'1,848.86 SQM 1,848.86 SQM 3-STOREY COMMERCIAL BUILDING',type:'Commercial Building',location:'Manila',area:1848.86});
+ assert.equal((building.match(/1,848.86 sqm/gi)||[]).length,1);
+ assert.doesNotMatch(api.propertyCardTitle({title:'Lot',furnishing:'Not applicable'}),/Not applicable/i);
+});
