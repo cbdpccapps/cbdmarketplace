@@ -84,6 +84,7 @@ import { strFromU8, unzipSync } from "fflate";
 import { lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 const BusinessWorkspace=lazy(()=>import('./business-workspace'));
 import { listingLink, listingLinkTarget } from "../lib/listing-links";
+import { listingLocationOptions } from "../lib/location-options";
 import { listingUnitOptions } from "../lib/unit-options";
 import { detectProjectName, matchesListingScope } from "../lib/property-project";
 import { furnishingChoices, residentialFilters, moneyValue, frequentManagers } from "../lib/listing-fields";
@@ -4467,7 +4468,7 @@ function AddressEditor({ property, onSave }: { property: Property; onSave: (id: 
         finally { setSaving(false); }
       }}>{saving ? "Saving…" : "Save"}</button>
       <button type="button" disabled={saving} onClick={() => setEditing(false)}>Cancel</button>
-      <small>This updates the listing address / location.</small>
+      <small>This updates the listing address / location. Separate multiple locations with | (for example: Makati | BGC).</small>
       {error && <p role="alert">{error}</p>}
     </div>}
   </div>;
@@ -4555,6 +4556,7 @@ function PropertyCardView({
   selected?: boolean;
   onSelect?: (id: number) => void;
 }) {
+  const locationOptions = useMemo(() => listingLocationOptions(property), [property.location, property.rawText]);
   const unitOptions = useMemo(() => listingUnitOptions(property), [property.rawText, property.type, property.title]);
   const dualOffer = listingTransactions(property).length === 2;
   const canLock = property.owner === currentOwner && !property.source;
@@ -4627,6 +4629,7 @@ function PropertyCardView({
         {canLock && !property.sample && onAddressSave ? <AddressEditor property={property} onSave={onAddressSave}/> : <p className="location"><MapPin size={14}/>{property.location || shortCardLocation(property)}</p>}
         {canLock && !property.sample && onProjectNameSave ? <ProjectNameEditor property={property} onSave={onProjectNameSave} /> : <ProjectName property={property} />}
         {dualOffer && <div className="dual-offer-indicator" aria-label="Available for both sale and lease"><span>For Sale</span><b>+</b><span>For Lease</span></div>}
+        {locationOptions && <div className="unit-options-indicator" aria-label="Multiple locations"><strong>{locationOptions.label}</strong><span>{locationOptions.details}</span></div>}
         {unitOptions && <div className="unit-options-indicator"><strong>{unitOptions.label}</strong><span>{unitOptions.details}</span></div>}
         <ListingRates property={property}/>
         <div className="property-specs">
