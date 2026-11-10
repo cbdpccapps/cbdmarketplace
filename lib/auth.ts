@@ -2,12 +2,13 @@ import { and, eq, gt, isNull, sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import { appSettings, listings, profiles, sessions } from "@/db/schema";
 import { getRuntimeEnv } from "@/lib/runtime-env";
+import { hasListingEditorAccess } from "./listing-permissions";
 
 const COOKIE_NAME = "cbd_profile_session";
 const SESSION_DAYS = 14;
 const PBKDF2_ITERATIONS = 10_000;
 
-export type ProfileSession = { id: number; name: string; isAdmin: boolean };
+export type ProfileSession = { id: number; name: string; isAdmin: boolean; canEditAllListings?: boolean };
 
 function bytesToHex(bytes: Uint8Array) {
   return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join(
@@ -92,7 +93,7 @@ export async function getSessionProfile(
       ),
     )
     .limit(1);
-  return row ?? null;
+  return row ? { ...row, isAdmin: row.isAdmin || hasListingEditorAccess(row.id, getRuntimeEnv().ADMIN_PROFILE_IDS), canEditAllListings: hasListingEditorAccess(row.id, getRuntimeEnv().LISTING_EDITOR_PROFILE_IDS) } : null;
 }
 
 export async function requireProfile(request: Request) {
@@ -243,5 +244,5 @@ export async function authenticateProfile(name: string, password: string) {
     ))
   )
     return null;
-  return { id: profile.id, name: profile.name, isAdmin: profile.isAdmin };
+  return { id: profile.id, name: profile.name, isAdmin: profile.isAdmin || hasListingEditorAccess(profile.id, getRuntimeEnv().ADMIN_PROFILE_IDS), canEditAllListings: hasListingEditorAccess(profile.id, getRuntimeEnv().LISTING_EDITOR_PROFILE_IDS) };
 }

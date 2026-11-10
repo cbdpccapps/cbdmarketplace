@@ -82,7 +82,7 @@ test('Claude connector is read-only, token-protected and keeps listing privacy',
   globalThis.connectorEnv = { MCP_ACCESS_TOKEN: 'short', MCP_PROFILE_NAME: 'Claude Viewer' };
   assert.equal((await send({ jsonrpc: '2.0', id: 1, method: 'ping' }, 'short')).status, 503);
 
-  globalThis.connectorEnv = { MCP_ACCESS_TOKEN: TOKEN, MCP_PROFILE_NAME: '  claude   VIEWER ' };
+  globalThis.connectorEnv = { MCP_ACCESS_TOKEN: TOKEN, MCP_PROFILE_NAME: '  claude   VIEWER ', LISTING_EDITOR_PROFILE_IDS: '1' };
   assert.equal((await send({ jsonrpc: '2.0', id: 1, method: 'ping' }, null)).status, 401);
   assert.equal((await send({ jsonrpc: '2.0', id: 1, method: 'ping' }, `${TOKEN}x`)).status, 401);
   assert.equal(api.GET().status, 405);

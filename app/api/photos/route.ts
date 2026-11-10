@@ -27,7 +27,7 @@ export async function GET(request: Request) {
         .limit(1);
       if (!listing)
         return Response.json({ error: "Listing not found." }, { status: 404 });
-      if (listing.locked && listing.ownerId !== profile.id)
+      if (listing.locked && listing.ownerId !== profile.id && !profile.canEditAllListings)
         return Response.json(
           { error: "This listing’s pictures are private." },
           { status: 403 },
@@ -60,7 +60,7 @@ export async function GET(request: Request) {
     try {
       const profile = await requireProfile(request);
       const db = getDb();
-      const [owned] = await db.select({ id: listings.id }).from(listings).where(and(eq(listings.id, listingId), eq(listings.ownerId, profile.id))).limit(1);
+      const [owned] = await db.select({ id: listings.id }).from(listings).where(and(eq(listings.id, listingId), (profile.canEditAllListings ? undefined : eq(listings.ownerId, profile.id)))).limit(1);
       if (!owned) return Response.json({ error: "Only the listing uploader can manage photos." }, { status: 403 });
       const photos = await db.select().from(listingPhotos).where(and(eq(listingPhotos.listingId, listingId),notLike(listingPhotos.mimeType,"video/%"))).orderBy(asc(listingPhotos.sortOrder), asc(listingPhotos.id));
       return Response.json({ photos: photos.map((photo) => ({ id: photo.id, url: `/api/photos?id=${photo.id}`, filename: photo.filename, category: photo.category, sortOrder: photo.sortOrder, isCover: photo.isCover })) });
@@ -74,7 +74,7 @@ export async function GET(request: Request) {
   const [row] = await getDb().select({ photo: listingPhotos, locked: listings.isLocked, ownerId: listings.ownerId }).from(listingPhotos).innerJoin(listings, eq(listingPhotos.listingId, listings.id)).where(eq(listingPhotos.id, id)).limit(1);
   if (!row) return new Response("Not found", { status: 404 });
   const profile = await getSessionProfile(request);
-  if (row.locked && profile?.id !== row.ownerId) return new Response("Private photo", { status: 403 });
+  if (row.locked && profile?.id !== row.ownerId && !profile?.canEditAllListings) return new Response("Private photo", { status: 403 });
   const headers={"content-type":row.photo.mimeType,"cache-control":row.locked?"private, no-store":"public, max-age=3600"};
   const bucket=getRuntimeEnv().BUCKET;
   if(url.searchParams.get('size')==='card'){
@@ -104,7 +104,7 @@ export async function POST(request: Request) {
     if (!Number.isInteger(listingId) || listingId <= 0) return Response.json({ error: "Invalid listing" }, { status: 400 });
 
     const db = getDb();
-    const [owned] = await db.select({ id: listings.id }).from(listings).where(and(eq(listings.id, listingId), eq(listings.ownerId, profile.id))).limit(1);
+    const [owned] = await db.select({ id: listings.id }).from(listings).where(and(eq(listings.id, listingId), (profile.canEditAllListings ? undefined : eq(listings.ownerId, profile.id)))).limit(1);
     if (!owned) return Response.json({ error: "Only the listing uploader can add photos." }, { status: 403 });
 
     const fileValue = form.get("photo");
@@ -173,7 +173,7 @@ export async function PATCH(request: Request) {
     const id = Number(payload.id);
     if (!Number.isInteger(id) || id <= 0) return Response.json({ error: "Invalid photo" }, { status: 400 });
     const db = getDb();
-    const [owned] = await db.select({ listingId: listingPhotos.listingId, mimeType:listingPhotos.mimeType }).from(listingPhotos).innerJoin(listings, eq(listingPhotos.listingId, listings.id)).where(and(eq(listingPhotos.id, id), eq(listings.ownerId, profile.id))).limit(1);
+    const [owned] = await db.select({ listingId: listingPhotos.listingId, mimeType:listingPhotos.mimeType }).from(listingPhotos).innerJoin(listings, eq(listingPhotos.listingId, listings.id)).where(and(eq(listingPhotos.id, id), (profile.canEditAllListings ? undefined : eq(listings.ownerId, profile.id)))).limit(1);
     if (!owned) return Response.json({ error: "Only the listing uploader can edit photos." }, { status: 403 });
     if (payload.isCover && owned.mimeType.startsWith("video/")) return Response.json({error:"Choose a photo as the cover."},{status:400});
     if (payload.isCover) await db.update(listingPhotos).set({ isCover: false }).where(eq(listingPhotos.listingId, owned.listingId));
@@ -196,7 +196,7 @@ export async function DELETE(request: Request) {
     const id = Number(payload.id);
     if (!Number.isInteger(id) || id <= 0) return Response.json({ error: "Invalid photo" }, { status: 400 });
     const db = getDb();
-    const [owned] = await db.select({ photo: listingPhotos }).from(listingPhotos).innerJoin(listings, eq(listingPhotos.listingId, listings.id)).where(and(eq(listingPhotos.id, id), eq(listings.ownerId, profile.id))).limit(1);
+    const [owned] = await db.select({ photo: listingPhotos }).from(listingPhotos).innerJoin(listings, eq(listingPhotos.listingId, listings.id)).where(and(eq(listingPhotos.id, id), (profile.canEditAllListings ? undefined : eq(listings.ownerId, profile.id)))).limit(1);
     if (!owned) return Response.json({ error: "Only the listing uploader can delete photos." }, { status: 403 });
     await getRuntimeEnv().BUCKET.delete(owned.photo.objectKey);
     await getRuntimeEnv().BUCKET.delete(thumbnailKey(owned.photo.objectKey));

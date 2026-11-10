@@ -121,6 +121,9 @@ const propertyCategories = [
 type PropertyCategory = (typeof propertyCategories)[number] | "Residential";
 
 type Property = {
+  uploadedBy?: string;
+  canEdit?: boolean;
+  canEditPrivate?: boolean;
   projectName?: string;
   id: number;
   title: string;
@@ -594,6 +597,7 @@ function buildPropertySearchDocument(property: Property) {
       property.foodUseAllowed === true ? "food restaurant cooking allowed" : "",
       property.availability,
       property.owner,
+      property.uploadedBy,
       property.manager,
       property.relationship,
       property.description,
@@ -2363,11 +2367,11 @@ function WorkspaceHome({
                   </div>
                 </div>
                 <footer>
-                  <button onClick={() => onOwnerProfile(property.owner)}>
+                  <button onClick={() => onOwnerProfile(property.uploadedBy || property.owner)}>
                     <UserRound size={13} />
                     <span>
                       <small>Uploaded by</small>
-                      {property.owner}
+                      {property.uploadedBy || property.owner}
                     </span>
                     <ChevronRight size={13} />
                   </button>
@@ -2451,11 +2455,11 @@ function WorkspaceHome({
                   </div>
                 </div>
                 <footer>
-                  <button onClick={() => onOwnerProfile(property.owner)}>
+                  <button onClick={() => onOwnerProfile(property.uploadedBy || property.owner)}>
                     <UserRound size={13} />
                     <span>
                       <small>Uploaded by</small>
-                      {property.owner}
+                      {property.uploadedBy || property.owner}
                     </span>
                     <ChevronRight size={13} />
                   </button>
@@ -2888,9 +2892,9 @@ function Dashboard({
                   </span>
                   <span className="recent-owner">
                     <i>
-                      {staff.find((s) => s.name === property.owner)?.initials}
+                      {staff.find((s) => s.name === (property.uploadedBy || property.owner))?.initials}
                     </i>
-                    {property.owner}
+                    {property.uploadedBy || property.owner}
                   </span>
                   {property.locked && <Lock size={14} className="lock-muted" />}
                 </button>
@@ -4546,6 +4550,7 @@ function PropertyCardView({
   const unitOptions = useMemo(() => listingUnitOptions(property), [property.rawText, property.type, property.title]);
   const dualOffer = listingTransactions(property).length === 2;
   const canLock = property.owner === currentOwner && !property.source;
+  const canEdit = (property.canEdit || property.owner === currentOwner) && !property.source;
   return (
     <article
       className={`property-card ${list ? "list" : ""} ${property.source ? "external" : ""} ${marketHighlight ? "market-top-card" : ""}`}
@@ -4612,8 +4617,8 @@ function PropertyCardView({
           )}
         </div>
         <h3 onClick={() => onOpen(property)}>{propertyCardTitle(property)}</h3>
-        {canLock && !property.sample && onAddressSave ? <AddressEditor property={property} onSave={onAddressSave}/> : <p className="location"><MapPin size={14}/>{cardAddress(property)}</p>}
-        {canLock && !property.sample && onProjectNameSave ? <ProjectNameEditor property={property} onSave={onProjectNameSave} /> : <ProjectName property={property} />}
+        {canEdit && !property.sample && onAddressSave ? <AddressEditor property={property} onSave={onAddressSave}/> : <p className="location"><MapPin size={14}/>{cardAddress(property)}</p>}
+        {canEdit && !property.sample && onProjectNameSave ? <ProjectNameEditor property={property} onSave={onProjectNameSave} /> : <ProjectName property={property} />}
         {dualOffer && <div className="dual-offer-indicator" aria-label="Available for both sale and lease"><span>For Sale</span><b>+</b><span>For Lease</span></div>}
         {locationOptions && <div className="unit-options-indicator" aria-label="Multiple locations"><strong>{locationOptions.label}</strong><span>{locationOptions.details}</span></div>}
         {unitOptions && <div className="unit-options-indicator"><strong>{unitOptions.label}</strong><span>{unitOptions.details}</span></div>}
@@ -4693,16 +4698,16 @@ function PropertyCardView({
           ) : (
             <button
               className="owner-mini owner-link"
-              onClick={() => onOwnerProfile?.(property.owner)}
-              title={`View ${property.owner}'s profile`}
+              onClick={() => onOwnerProfile?.(property.uploadedBy || property.owner)}
+              title={`View ${property.uploadedBy || property.owner}'s profile`}
             >
               <i>
-                {staff.find((member) => member.name === property.owner)
+                {staff.find((member) => member.name === (property.uploadedBy || property.owner))
                   ?.initials ?? "EX"}
               </i>
               <span>
                 <small>Uploaded by</small>
-                {property.owner}
+                {property.uploadedBy || property.owner}
               </span>
               <ChevronRight size={13} />
             </button>
@@ -4716,7 +4721,7 @@ function PropertyCardView({
                 {selected ? <Check size={14} /> : <Plus size={14} />}
               </button>
             )}
-            {canLock && !property.sample && onEdit && (
+            {canEdit && !property.sample && onEdit && (
               <button
                 className="edit-record-action"
                 onClick={() => onEdit(property)}
@@ -4794,7 +4799,7 @@ function Marketplace({
   const [selectionMode,setSelectionMode]=useState(false);
   const [pdfIds,setPdfIds]=useState<Set<number>>(()=>new Set());
   const togglePdf=useCallback((id:number)=>setPdfIds(previous=>{const next=new Set(previous);if(next.has(id))next.delete(id);else next.add(id);return next;}),[]);
-  const eligibleForPdf=(p:Property)=>!p.source&&!p.sample&&(!p.locked||p.owner===currentOwner);
+  const eligibleForPdf=(p:Property)=>!p.source&&!p.sample&&(!p.locked||p.owner===currentOwner||p.canEdit);
   const selectedForPdf=properties.filter(p=>pdfIds.has(p.id)&&eligibleForPdf(p));
   const [rankingPeriod]=useMarketPeriod();
   const rankingRange=reportSelection(rankingPeriod).range;
@@ -4822,7 +4827,7 @@ function Marketplace({
   const [bedrooms,setBedrooms]=useState("");
   const [bathrooms,setBathrooms]=useState("");
   const limits=useMemo(()=>{
-    const visible=properties.filter(p=>(!p.locked||p.owner===currentOwner)&&matchesListingTransaction(p,transaction)&&(category==="All categories"||p.category===category));
+    const visible=properties.filter(p=>(!p.locked||p.owner===currentOwner||p.canEdit)&&matchesListingTransaction(p,transaction)&&(category==="All categories"||p.category===category));
     return {area:Math.max(100,...visible.map(p=>p.area||0)),price:Math.max(100000,...visible.flatMap(p=>inventoryPrices(p,transaction)))};
   },[properties,currentOwner,transaction,category]);
   const conditionOptions = furnishingChoices(category);
@@ -4844,7 +4849,7 @@ function Marketplace({
                 : true,
           );
     let result = tabProperties.filter((property) => {
-      if (property.locked && property.owner !== currentOwner) return false;
+      if (property.locked && property.owner !== currentOwner && !property.canEdit) return false;
       return (
         matchesListingScope(property, listingScope, currentOwner) &&
         matchesListingTransaction(property, transaction) &&
@@ -8098,7 +8103,7 @@ function UsersProfiles({
         .toUpperCase(),
       color:
         staff.find((member) => member.name === profile.name)?.color ?? "blue",
-      listings: properties.filter(property=>property.owner===profile.name||hasManager(property.manager,profile.name)).length,
+      listings: properties.filter(property=>(property.owner===profile.name||property.uploadedBy===profile.name)||hasManager(property.manager,profile.name)).length,
       requirements: requirementsData.filter(
         (requirement) => requirement.owner === profile.name,
       ).length,
@@ -8158,15 +8163,15 @@ function UsersProfiles({
   const visible = newestFirst(
     properties.filter(
       (property) =>
-        (property.owner === selected || hasManager(property.manager,selected)) &&
-        (!property.locked || property.owner === currentOwner),
+        (property.owner === selected || property.uploadedBy === selected || hasManager(property.manager,selected)) &&
+        (!property.locked || property.owner === currentOwner || property.canEdit),
     ),
   );
   const visibleRequirements = newestFirst(
     requirementsData.filter((requirement) => requirement.owner === selected),
   );
   const selectedTotal = properties.filter(
-    (property) => property.owner === selected || hasManager(property.manager,selected),
+    (property) => property.owner === selected || property.uploadedBy === selected || hasManager(property.manager,selected),
   ).length;
   return (
     <div className="page users-page">
@@ -10145,7 +10150,7 @@ function EditListingModal({
         </button>
         <header className="edit-record-head">
           <div>
-            <span className="eyebrow">OWNER-ONLY EDITOR</span>
+            <span className="eyebrow">LISTING EDITOR</span>
             <h2>Edit property listing</h2>
             <p>
               Update the marketplace record, private details, and property
@@ -10162,6 +10167,8 @@ function EditListingModal({
           </button>
           <button
             className={tab === "private" ? "active" : ""}
+            disabled={property.canEditPrivate === false}
+            title={property.canEditPrivate === false ? "Private details remain controlled by the original uploader" : undefined}
             onClick={() => setTab("private")}
           >
             <Lock size={15} /> Private details
@@ -11758,15 +11765,15 @@ function DetailModal({
             <div className="detail-assignments">
               <button
                 className="detail-owner owner-link"
-                onClick={() => onOwnerProfile(property.owner)}
+                onClick={() => onOwnerProfile(property.uploadedBy || property.owner)}
               >
                 <div className="avatar blue">
-                  {staff.find((s) => s.name === property.owner)?.initials ??
+                  {staff.find((s) => s.name === (property.uploadedBy || property.owner))?.initials ??
                     "EX"}
                 </div>
                 <span>
                   <small>Uploaded by</small>
-                  <strong>{property.owner}</strong>
+                  <strong>{property.uploadedBy || property.owner}</strong>
                 </span>
                 {property.owner === currentOwner && <em>You</em>}
                 <ChevronRight size={15} />
@@ -11794,10 +11801,8 @@ function DetailModal({
             </div>
           </div>
           <footer>
-            {property.owner === currentOwner && !property.sample && (
-              <button
-                className="btn secondary"
-                onClick={() => onEdit(property)}
+            {(property.canEdit || property.owner === currentOwner) && !property.sample && (
+              <button className="btn secondary" onClick={() => onEdit(property)}
               >
                 <Pencil size={16} /> Edit listing
               </button>
@@ -12772,7 +12777,7 @@ export default function Home() {
           <ClientRequirements
             requirementsData={visibleRequirements}
             properties={visibleProperties.filter(
-              (property) => !property.locked || property.owner === currentOwner,
+              (property) => !property.locked || property.owner === currentOwner || property.canEdit,
             )}
             currentOwner={currentOwner}
             scope={requirementScope}
@@ -12790,7 +12795,7 @@ export default function Home() {
         {view === "matches" && (
           <MatchedListings
             properties={visibleProperties.filter(
-              (property) => !property.locked || property.owner === currentOwner,
+              (property) => !property.locked || property.owner === currentOwner || property.canEdit,
             )}
             requirementsData={visibleRequirements}
             activeRequirementId={activeRequirementId}

@@ -32,11 +32,11 @@ export async function GET(request: Request) {
         listingPhotos,
         eq(listingPhotos.id, sql`(select cover.id from listing_photos cover where cover.listing_id = ${listings.id} order by case when cover.mime_type like 'image/%' then 0 else 1 end, cover.is_cover desc, cover.id asc limit 1)`),
       )
-      .where(or(eq(listings.isLocked, false), eq(listings.ownerId, profile.id)))
+      .where(profile.canEditAllListings ? undefined : or(eq(listings.isLocked, false), eq(listings.ownerId, profile.id)))
       .orderBy(desc(listings.createdAt), desc(listings.id));
     return Response.json({
       listings: rows.map((row) =>
-        toProperty({ ...row.listing, photoId: row.photoId, photoMime:row.photoMime, videoId:row.videoId }, profile.id),
+        toProperty({ ...row.listing, photoId: row.photoId, photoMime:row.photoMime, videoId:row.videoId }, profile.id, profile.canEditAllListings),
       ),
     });
   } catch (error) {
@@ -192,16 +192,17 @@ export async function PATCH(request: Request) {
         return Response.json({ error: "Invalid listing status" }, { status: 400 });
       const [updated] = await db.update(listings)
         .set({ listingStatus: status })
-        .where(and(eq(listings.id, id), or(eq(listings.isLocked, false), eq(listings.ownerId, profile.id))))
+        .where(and(eq(listings.id, id), profile.canEditAllListings ? undefined : or(eq(listings.isLocked, false), eq(listings.ownerId, profile.id))))
         .returning({ id: listings.id });
       if (!updated)
         return Response.json({ error: "Listing unavailable." }, { status: 404 });
       return Response.json({ updated: true, status });
     }
+    const editScope = and(eq(listings.id, id), profile.canEditAllListings ? undefined : eq(listings.ownerId, profile.id));
     const [owned] = await db
-      .select({ id: listings.id })
+      .select({ id: listings.id, ownerId: listings.ownerId })
       .from(listings)
-      .where(and(eq(listings.id, id), eq(listings.ownerId, profile.id)))
+      .where(editScope)
       .limit(1);
     if (!owned)
       return Response.json(
@@ -214,7 +215,7 @@ export async function PATCH(request: Request) {
       if (typeof location !== "string" || location.trim().length > 500)
         return Response.json({error:"Enter an address of up to 500 characters."},{status:400});
       const address = location.trim() || "Not provided";
-      await db.update(listings).set({location:address}).where(and(eq(listings.id,id),eq(listings.ownerId,profile.id)));
+      await db.update(listings).set({location:address}).where(editScope);
       return Response.json({id,location:address});
     }
 
@@ -223,7 +224,7 @@ export async function PATCH(request: Request) {
       if (typeof projectName !== "string" || projectName.trim().length > 120)
         return Response.json({ error: "Enter a project name of up to 120 characters." }, { status: 400 });
       await db.update(listings).set({ projectName: projectName.trim() })
-        .where(and(eq(listings.id, id), eq(listings.ownerId, profile.id)));
+        .where(editScope);
       return Response.json({ id, projectName: projectName.trim() });
     }
 
@@ -314,18 +315,20 @@ export async function PATCH(request: Request) {
           availability: text("availability", "Not provided"),
           description: text("description"),
           rawText: text("rawText"),
+          ...(owned.ownerId === profile.id ? {
           ownerContact: text("ownerContact"),
           ownerContactPrivate: changes.ownerContactPrivate !== false,
           commissionInfo: text("commissionInfo"),
           commissionInfoPrivate: changes.commissionInfoPrivate !== false,
           internalNotes: text("internalNotes"),
           internalNotesPrivate: changes.internalNotesPrivate !== false,
+          } : {}),
           isManagement: Boolean(changes.management),
           listingRelationship: text("relationship", "Direct to Owner"),
           listingManager: text("manager", profile.name),
           missingCount,
         })
-        .where(and(eq(listings.id, id), eq(listings.ownerId, profile.id)))
+        .where(editScope)
         .returning();
       const [photo] = await db
         .select({ id: listingPhotos.id, mimeType:listingPhotos.mimeType })
@@ -337,6 +340,7 @@ export async function PATCH(request: Request) {
         listing: toProperty(
           { ...listing, photoId: photo?.id ?? null,photoMime:photo?.mimeType },
           profile.id,
+          profile.canEditAllListings,
         ),
       });
     }

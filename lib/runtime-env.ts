@@ -9,6 +9,9 @@ export type AppBindings = {
   MCP_ACCESS_TOKEN?: string;
   /** Profile name whose view of the marketplace the connector receives. */
   MCP_PROFILE_NAME?: string;
+  LISTING_EDITOR_PROFILE_IDS?: string;
+  ADMIN_PROFILE_IDS?: string;
+  LISTING_UPLOADER_LABELS?: string;
 };
 
 declare global {

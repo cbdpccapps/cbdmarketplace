@@ -5,8 +5,9 @@ marketplace listings. It cannot add, edit or delete anything.
 
 ## What it can see
 
-The connector acts as **one profile** (set by `MCP_PROFILE_NAME`) and sees what
-that profile sees on the website:
+The connector acts as **one profile** (set by `MCP_PROFILE_NAME`) with the
+following read-only visibility rules. Website editor/admin permissions do not
+broaden the connector's access:
 
 - all unlocked listings, plus that profile's own locked listings;
 - owner contact, commission and internal notes only where the uploader shared
@@ -25,6 +26,14 @@ website's own listings API, so the two can't drift apart.
 - `get_listing`: full details for one listing `id`.
 
 ## Switching it on
+
+Website-only access is separately configured using `LISTING_EDITOR_PROFILE_IDS`
+(comma-separated existing profile IDs) and `ADMIN_PROFILE_IDS` (additional admin
+profile IDs). `LISTING_UPLOADER_LABELS` maps profile IDs to public uploader labels
+as a JSON object. These runtime settings do not change record ownership or the
+connector's read-only tools. Other uploaders' private fields, listing deletion,
+and privacy controls retain their owner checks. Admin backup/restore retains its
+existing passphrase checks.
 
 It stays off (HTTP 503) until both runtime secrets are set in the Sites project.
 They must not be put in the source:

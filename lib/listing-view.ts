@@ -1,5 +1,7 @@
 import type { listings } from "@/db/schema";
 import { listingParkingSlots } from "./parking";
+import { listingUploaderLabel } from "./listing-permissions";
+import { getRuntimeEnv } from "@/lib/runtime-env";
 
 export type ListingViewRow = typeof listings.$inferSelect & {
   photoId: number | null;
@@ -13,7 +15,7 @@ export type ListingViewRow = typeof listings.$inferSelect & {
  * uploader marked them as shared. Used by the website and the Claude connector
  * so both always apply the same privacy rules.
  */
-export function toProperty(row: ListingViewRow, viewerProfileId: number) {
+export function toProperty(row: ListingViewRow, viewerProfileId: number, canEditAllListings = false) {
   const isOwner = row.ownerId === viewerProfileId;
   return {
     id: row.id,
@@ -53,6 +55,9 @@ export function toProperty(row: ListingViewRow, viewerProfileId: number) {
     }),
     createdAt: row.createdAt,
     owner: row.ownerName,
+    uploadedBy: listingUploaderLabel(row.ownerId, row.ownerName, getRuntimeEnv().LISTING_UPLOADER_LABELS),
+    canEdit: isOwner || canEditAllListings,
+    canEditPrivate: isOwner,
     locked: row.isLocked,
     management: row.isManagement,
     relationship: row.listingRelationship,
