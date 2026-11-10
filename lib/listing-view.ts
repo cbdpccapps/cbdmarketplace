@@ -1,4 +1,5 @@
 import type { listings } from "@/db/schema";
+import { listingParkingSlots } from "./parking";
 
 export type ListingViewRow = typeof listings.$inferSelect & {
   photoId: number | null;
@@ -27,7 +28,7 @@ export function toProperty(row: ListingViewRow, viewerProfileId: number) {
     area: row.area,
     beds: row.beds ?? undefined,
     baths: row.baths ?? undefined,
-    parking: row.parking,
+    parking: listingParkingSlots(row),
     furnishing: row.furnishing,
     intendedUse: row.intendedUse,
     ceilingHeight: row.ceilingHeight,

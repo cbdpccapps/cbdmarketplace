@@ -1,4 +1,5 @@
 import {listingTransactionLabel} from './listing-transactions';
+import {listingParkingSlots} from './parking';
 import {expandAreaLabels} from './property-area-labels';
 import {formatPropertyPrice} from './property-price';
 import {detectProjectName} from './property-project';
@@ -87,8 +88,8 @@ export function onePagerFacts(p:OnePagerProperty){
   add('Bedrooms',beds||(/\bstudio\b/i.test(p.title)?'Studio':''));
   add('Bathrooms',p.baths&&p.baths>0?p.baths:numeric('bathrooms?|toilet(?: and| &)? bath|T&B'));
  }
- if(p.parking>0)add('Parking',`${p.parking} slot${p.parking===1?'':'s'}`);
- else {const parking=numeric('parking(?: slots?| spaces?)?');if(parking)add('Parking',`${parking} slot(s)`);}
+ const parking=listingParkingSlots(p);
+ if(parking>0)add('Parking',`${parking} slot${parking===1?'':'s'}`);
  if(!/lot only|vacant lot|agricultural|island/i.test(kind))add('Condition',text(p.furnishing,'furnishing|furnished|condition|unit condition'));
  add('Floor level',text(p.floorLevel,'floor level|floor'));
  if(/warehouse/i.test(kind)){

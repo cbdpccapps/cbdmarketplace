@@ -4,6 +4,8 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import ts from 'typescript';
 import { detectProjectName } from '../lib/property-project.ts';
+import { extractParkingSlots } from '../lib/parking.ts';
+import { expandAreaLabels } from '../lib/property-area-labels.ts';
 import { furnishingChoices, residentialFilters, moneyValue, frequentManagers } from '../lib/listing-fields.ts';
 
 test('category-specific controls exclude irrelevant furnishing and bedroom filters', () => {
@@ -28,7 +30,7 @@ const ast = ts.createSourceFile('page.tsx', source, ts.ScriptTarget.Latest, true
 const names = new Set(['extractionLabels', 'propertyCategories', 'normalizeExtractionLabel', 'cleanExtractedValue', 'extractLabeledValues', 'pickExtracted', 'explicitMatch', 'organizeProperty']);
 const helpers = ast.statements.filter((statement) => names.has(statement.name?.text) || (ts.isVariableStatement(statement) && statement.declarationList.declarations.some((d) => names.has(d.name.getText(ast)))))
   .map((statement) => statement.getText(ast)).join('\n');
-const extract = vm.runInNewContext(ts.transpileModule(helpers + '\n;organizeProperty;', { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText, { detectProjectName });
+const extract = vm.runInNewContext(ts.transpileModule(helpers + '\n;organizeProperty;', { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText, { detectProjectName, extractParkingSlots, expandAreaLabels });
 test('extracts pasted bold labels, room counts, project and full price suffix', () => {
   const draft = extract('FOR SALE | 2BR CONDOMINIUM — ADMIRAL BAYSUITES, MANILA\n𝗙𝗹𝗼𝗼𝗿 𝗔𝗿𝗲𝗮: 96.5 sqm\nPrice: ₱27.5M\nBedrooms: 2\nBathrooms: 2\nParking: 1\nFully furnished');
   assert.equal(draft.projectName, 'Admiral Baysuites');

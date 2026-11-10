@@ -88,6 +88,7 @@ import { listingLink, listingLinkTarget } from "../lib/listing-links";
 import { listingLocationOptions, cardAddress } from "../lib/location-options";
 import { listingUnitOptions } from "../lib/unit-options";
 import { detectProjectName, matchesListingScope } from "../lib/property-project";
+import { extractParkingSlots } from "../lib/parking";
 import { furnishingChoices, residentialFilters, moneyValue, frequentManagers } from "../lib/listing-fields";
 import { MarketPriorities, ProjectInventoryDashboard } from "./market-priorities";
 import {formatPropertyPrice, propertyPrice} from "../lib/property-price";
@@ -1477,14 +1478,6 @@ function organizeProperty(raw: string): PropertyDraft {
     "浴室",
     "卫生间",
   );
-  const labeledParking = pick(
-    "parking slots",
-    "parking slot",
-    "parking",
-    "car parks",
-    "停车位",
-    "车位",
-  );
   const labeledFurnishing = pick(
     "furnishing",
     "furnished",
@@ -1553,13 +1546,7 @@ function organizeProperty(raw: string): PropertyDraft {
             raw,
             /(\d+\s*(?:bathrooms?|baths?|toilets?|t&b|浴室|卫生间))/i,
           ),
-    parking:
-      labeledParking !== "Not provided"
-        ? labeledParking
-        : explicitMatch(
-            raw,
-            /(\d+\s*(?:parking(?:\s*slots?)?|car\s*parks?|停车位|车位))/i,
-          ),
+    parking: extractParkingSlots(raw)?.toString() ?? "Not provided",
     furnishing:
       ["Lot Only", "Island"].includes(category) ? "Not applicable" : labeledFurnishing !== "Not provided"
         ? labeledFurnishing
