@@ -4836,7 +4836,6 @@ function Marketplace({
     const visible=properties.filter(p=>(!p.locked||p.owner===currentOwner)&&matchesListingTransaction(p,transaction)&&(category==="All categories"||p.category===category));
     return {area:Math.max(100,...visible.map(p=>p.area||0)),price:Math.max(100000,...visible.flatMap(p=>inventoryPrices(p,transaction)))};
   },[properties,currentOwner,transaction,category]);
-  const [areaRange, setAreaRange] = useState("Any size");
   const conditionOptions = furnishingChoices(category);
   const [list, setList] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -4867,8 +4866,7 @@ function Marketplace({
         (!bedrooms || (bedrooms==='5+' ? (property.beds||0)>=5 : property.beds===Number(bedrooms) || listingUnitOptions(property)?.details.split(' · ').includes(`${bedrooms}BR`))) &&
         (!bathrooms || (bathrooms==='5+' ? (property.baths||0)>=5 : property.baths===Number(bathrooms))) &&
         (!minArea || property.area>=Number(minArea)) && (!maxArea || (property.area>0&&property.area<=Number(maxArea))) &&
-        ((!minPrice&&!maxPrice)||inventoryPrices(property,transaction).some(price=>(!minPrice||price>=Number(minPrice))&&(!maxPrice||price<=Number(maxPrice)))) &&
-        (areaRange === "Any size" || (property.area > 0 && (areaRange === "Below 100 sqm" ? property.area < 100 : areaRange === "100–500 sqm" ? property.area >= 100 && property.area < 500 : areaRange === "500–1,500 sqm" ? property.area >= 500 && property.area < 1500 : property.area >= 1500)))
+        ((!minPrice&&!maxPrice)||inventoryPrices(property,transaction).some(price=>(!minPrice||price>=Number(minPrice))&&(!maxPrice||price<=Number(maxPrice))))
       );
     });
     if (sort === "Newest first")
@@ -4892,14 +4890,13 @@ function Marketplace({
     listingScope,
     minPrice,minArea,maxArea,bedrooms,bathrooms,
     maxPrice,
-    areaRange,
     sort,
     showSamples,
   ]);
 
   const { matches: filtered, suggestions } = useMemo(() => splitPropertySearchResults(candidates, query), [candidates, query]);
   const [visibleCount, setVisibleCount] = useState(24);
-  useEffect(() => setVisibleCount(24), [query, tab, transaction, category, location, furnishing, listingScope, minPrice,minArea,maxArea,bedrooms,bathrooms,maxPrice, areaRange, sort]);
+  useEffect(() => setVisibleCount(24), [query, tab, transaction, category, location, furnishing, listingScope, minPrice,minArea,maxArea,bedrooms,bathrooms,maxPrice, sort]);
 
   return (
     <div className="page marketplace-page">
@@ -4983,7 +4980,7 @@ function Marketplace({
             className={`filter-toggle ${filtersOpen ? "active" : ""}`}
             onClick={() => setFiltersOpen(!filtersOpen)}
           >
-            <SlidersHorizontal size={17} /> Filters <span>{[category !== "All categories", location !== "All locations", furnishing !== "Any furnishing", Boolean(maxPrice), areaRange !== "Any size", listingScope !== "all"].filter(Boolean).length}</span>
+            <SlidersHorizontal size={17} /> Filters <span>{[category !== "All categories", location !== "All locations", furnishing !== "Any furnishing", Boolean(minPrice || maxPrice), Boolean(minArea || maxArea), listingScope !== "all"].filter(Boolean).length}</span>
           </button>
         </div>
         <div className={`advanced-filters ${filtersOpen ? "show" : ""}`}>
@@ -5027,14 +5024,12 @@ function Marketplace({
             />
           </label>
           <label>
-            <span>{category === "Lot Only" || category === "Island" ? "Land area" : "Area range"}</span>
-            <select value={areaRange} onChange={(event) => setAreaRange(event.target.value)}>
-              <option>Any size</option>
-              <option>Below 100 sqm</option>
-              <option>100–500 sqm</option>
-              <option>500–1,500 sqm</option>
-              <option>1,500+ sqm</option>
-            </select>
+            <span>Min {category === "Lot Only" || category === "Island" ? "land area" : "area"} (sqm)</span>
+            <BufferedSearchInput type="number" min="0" step="any" value={minArea} onValue={setMinArea} placeholder="No minimum" />
+          </label>
+          <label>
+            <span>Max {category === "Lot Only" || category === "Island" ? "land area" : "area"} (sqm)</span>
+            <BufferedSearchInput type="number" min="0" step="any" value={maxArea} onValue={setMaxArea} placeholder="No maximum" />
           </label>
           <button
             className="clear-filters"
@@ -5046,7 +5041,6 @@ function Marketplace({
               setFurnishing("Any furnishing");
               setListingScope("all");
               setMaxPrice("");setMinPrice("");setMinArea("");setMaxArea("");setBedrooms("");setBathrooms("");
-              setAreaRange("Any size");
             }}
           >
             Clear all
@@ -5139,7 +5133,6 @@ function Marketplace({
               setLocation("All locations");
               setFurnishing("Any furnishing");
               setMaxPrice("");setMinPrice("");setMinArea("");setMaxArea("");setBedrooms("");setBathrooms("");
-              setAreaRange("Any size");
               setListingScope("all");
             }}
           >
