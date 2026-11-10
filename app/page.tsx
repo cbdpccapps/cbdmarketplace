@@ -648,6 +648,8 @@ function propertySearchScore(property: Property, query: string, related = false)
   scores.set(key,score);return score;
 }
 function calculatePropertySearchScore(property: Property, query: string, related = false) {
+  const listingNumber = query.trim().match(/^(?:#\s*|listing\s*(?:(?:number|no\.?|id)\s*)?#?\s*)(\d+)$/i);
+  if (listingNumber) return !related && property.id === Number(listingNumber[1]) ? 1000 : -1;
   const intent = propertySearchIntent(query);
   const actualCategory = propertySearchCategory(property);
   if (intent.category) {
@@ -4962,7 +4964,7 @@ function Marketplace({
             <BufferedSearchInput
               value={query}
               onValue={setQuery}
-              placeholder="Search 2BR, BGC, title, building or any keyword…"
+              placeholder="Search #515, 2BR, BGC, title or building…"
             />
           </label>
           <div className="segmented">

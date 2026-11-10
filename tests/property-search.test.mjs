@@ -26,6 +26,19 @@ const unrelated = { ...infinity, id: 2, title: '4-bedroom luxury house', locatio
   category: 'House and Lot', type: 'House', beds: 4,
   description: 'A home with a garden in the city. I recommend it.', date: '2026-09-23' };
 
+test('listing-number search matches the exact ID, not sizes or incidental text', () => {
+  const listing = { ...infinity, id: 515 };
+  const incidental = { ...unrelated, id: 1515, title: '515 sqm office', description: 'Near listing #515' };
+  for (const query of ['#515', ' # 515 ', 'listing 515', 'Listing #515', 'listing number 515', 'listing no. 515']) {
+    assert.equal(matches(listing, query), true, query);
+    assert.equal(matches(incidental, query), false, query);
+    assert.deepEqual(Array.from(split([incidental, listing], query).matches, p => p.id), [515]);
+    assert.equal(split([incidental, listing], query).suggestions.length, 0);
+  }
+  assert.equal(split([listing, incidental], '#999').matches.length, 0);
+  assert.equal(split([listing, incidental], '#999').suggestions.length, 0);
+});
+
 test('partial building names, case, punctuation, word order and typos find Infinity Tower', () => {
   for (const query of ['infinity', 'infin', 'INFINITY', 'infinity tower', 'tower infinity',
     'Infinity-Tower', 'infnity', 'infiinty', 'infinity towr', 'infinity tower bgc', '2BR infinity']) {
