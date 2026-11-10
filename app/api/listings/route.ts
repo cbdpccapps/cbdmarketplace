@@ -4,6 +4,7 @@ import { listingPhotos, listings } from "@/db/schema";
 import { requireProfile } from "@/lib/auth";
 import { logToGoogleSheets } from "@/lib/google-sheets";
 import { getRuntimeEnv, runInBackground } from "@/lib/runtime-env";
+import { toProperty } from "@/lib/listing-view";
 
 function stringValue(form: FormData, key: string, fallback = "") {
   const value = form.get(key);
@@ -19,80 +20,6 @@ function booleanValue(form: FormData, key: string, fallback = false) {
   const value = form.get(key);
   if (typeof value !== "string") return fallback;
   return value === "true" || value === "1" || value === "on";
-}
-
-function toProperty(
-  row: typeof listings.$inferSelect & { photoId: number | null; photoMime?: string | null; videoId?: number | null },
-  viewerProfileId: number,
-) {
-  const isOwner = row.ownerId === viewerProfileId;
-  return {
-    id: row.id,
-    title: row.title,
-    projectName: row.projectName,
-    location: row.location,
-    price: row.price,
-    priceLabel: row.priceLabel,
-    transaction: row.transaction,
-    category: row.category,
-    type: row.type,
-    area: row.area,
-    beds: row.beds ?? undefined,
-    baths: row.baths ?? undefined,
-    parking: row.parking,
-    furnishing: row.furnishing,
-    intendedUse: row.intendedUse,
-    ceilingHeight: row.ceilingHeight,
-    truckAccess: row.truckAccess,
-    loadingBays: row.loadingBays,
-    powerRequirement: row.powerRequirement,
-    officeComponent: row.officeComponent,
-    floodFree: row.floodFree,
-    workstations: row.workstations,
-    privateRooms: row.privateRooms,
-    meetingRooms: row.meetingRooms,
-    operatingHours: row.operatingHours,
-    backupPower: row.backupPower,
-    frontage: row.frontage,
-    floorLevel: row.floorLevel,
-    foodUseAllowed: row.foodUseAllowed,
-    availability: row.availability,
-    date: new Date(`${row.createdAt}Z`).toLocaleDateString("en-PH", {
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-    }),
-    createdAt: row.createdAt,
-    owner: row.ownerName,
-    locked: row.isLocked,
-    management: row.isManagement,
-    relationship: row.listingRelationship,
-    manager: row.listingManager || row.ownerName,
-    exportManager: row.listingManager || "",
-    status: row.listingStatus,
-    sample: row.isSample,
-    image: row.photoId ? `${row.photoMime?.startsWith("video/")?"/api/videos":"/api/photos"}?id=${row.photoId}` : row.coverUrl,
-    videoUrl: row.videoId ? `/api/videos?id=${row.videoId}` : "",
-    missing: row.missingCount || undefined,
-    description: row.description,
-    rawText: row.rawText,
-    ownerContact:
-      !row.ownerContactPrivate || isOwner ? row.ownerContact : undefined,
-    ownerContactPrivate:
-      isOwner || !row.ownerContactPrivate ? row.ownerContactPrivate : undefined,
-    commissionInfo:
-      !row.commissionInfoPrivate || isOwner ? row.commissionInfo : undefined,
-    commissionInfoPrivate:
-      isOwner || !row.commissionInfoPrivate
-        ? row.commissionInfoPrivate
-        : undefined,
-    internalNotes:
-      !row.internalNotesPrivate || isOwner ? row.internalNotes : undefined,
-    internalNotesPrivate:
-      isOwner || !row.internalNotesPrivate
-        ? row.internalNotesPrivate
-        : undefined,
-  };
 }
 
 export async function GET(request: Request) {

@@ -5,6 +5,10 @@ export type AppBindings = {
   APIFY_LISTING_IMPORT_ACTOR_ID?: string;
   GOOGLE_SHEETS_WEBHOOK_URL?: string;
   BACKUP_PASSPHRASE?: string;
+  /** Secret bearer token for the read-only Claude connector at /api/mcp. */
+  MCP_ACCESS_TOKEN?: string;
+  /** Profile name whose view of the marketplace the connector receives. */
+  MCP_PROFILE_NAME?: string;
 };
 
 declare global {
