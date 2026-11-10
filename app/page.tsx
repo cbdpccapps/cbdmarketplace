@@ -4613,7 +4613,7 @@ function PropertyCardView({
         <div className="property-head">
           <span>{property.type}</span>
           {property.relationship && (
-            <em className="record-tag">{property.relationship}</em>
+            <em className="record-tag relationship-tag" data-relationship={property.relationship.trim()}>{property.relationship}</em>
           )}
         </div>
         <h3 onClick={() => onOpen(property)}>{propertyCardTitle(property)}</h3>
@@ -11634,7 +11634,7 @@ function DetailModal({
               {property.category} · {property.type}
             </span>
             {property.relationship && (
-              <span className="record-tag detail-record-tag">
+              <span className="record-tag relationship-tag detail-record-tag" data-relationship={property.relationship.trim()}>
                 {property.relationship}
               </span>
             )}

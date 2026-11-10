@@ -908,6 +908,13 @@ body { font-size: 15px; }
 .property-head { gap: 7px; }
 .property-head .record-tag { margin-left: auto; }
 .detail-record-tag { margin: 0 0 7px 7px; vertical-align: middle; }
+.record-tag.relationship-tag { --relationship-ink: #475569; --relationship-fill: #f1f5f9; --relationship-border: #cbd5e1; color: var(--relationship-ink); background: var(--relationship-fill); border-color: var(--relationship-border); border-left: 3px solid var(--relationship-ink); gap: 5px; padding: 5px 7px; font-size: 9px; line-height: 1.2; max-width: 100%; }
+.relationship-tag::before { content: ""; width: 6px; height: 6px; flex: 0 0 6px; border-radius: 50%; background: currentColor; }
+.relationship-tag[data-relationship="Direct to Owner" i] { --relationship-ink: #166534; --relationship-fill: #dcfce7; --relationship-border: #86efac; }
+.relationship-tag[data-relationship="Exclusive Listing" i] { --relationship-ink: #6b21a8; --relationship-fill: #f3e8ff; --relationship-border: #d8b4fe; }
+.relationship-tag[data-relationship="Indirect Listing" i] { --relationship-ink: #9a3412; --relationship-fill: #ffedd5; --relationship-border: #fdba74; }
+.relationship-tag[data-relationship="Co-broker Listing" i] { --relationship-ink: #1e40af; --relationship-fill: #dbeafe; --relationship-border: #93c5fd; }
+.relationship-tag[data-relationship="Open Listing" i] { --relationship-ink: #0f5763; --relationship-fill: #cffafe; --relationship-border: #67e8f9; }
 .client-status-tag { color: #3f6385; background: #edf5fb; border-color: #d3e4f0; }
 .delete-record { color: #a34851 !important; }
 .btn.danger { color: #a43843; background: #fff3f4; border-color: #edcdd1; }
