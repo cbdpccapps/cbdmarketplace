@@ -254,7 +254,7 @@ export async function createListingOnePager(p:OnePagerProperty,custom?:OnePagerO
  if(!count){rect(grid.x,grid.y,grid.w,grid.h,paper);fit('Photos not provided',grid.x+235,grid.y+185,300,19,1,'#3A3F5C');}
  fit(videoStill?'VIDEO THUMBNAIL':'PROPERTY PHOTOS',32,835,710,12,1,mutedColor());
  const pricing=custom?{amount:custom.amount,notes:custom.notes}:onePagerPricing(p);
- const pricingLimit=!custom&&estimatedLeasePricing(p)?485:310;
+ const pricingLimit=pricing.notes.length>6?485:310;
  fit('PRICE & AVAILABILITY',804,64,428,15,1,navy,true);
  const priceHeight=fit(pricing.amount,804,105,428,pricing.amount.length>25?23:30,2,navy,true);
  let priceY=105+priceHeight+4;
