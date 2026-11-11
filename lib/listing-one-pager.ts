@@ -1,3 +1,4 @@
+import {estimatedLeasePricing} from './lease-estimate';
 import {listingTransactionLabel} from './listing-transactions';
 import {listingParkingSlots} from './parking';
 import {expandAreaLabels} from './property-area-labels';
@@ -144,6 +145,7 @@ export function onePagerFacts(p:OnePagerProperty){
 
 type Photo={url:string;isCover?:boolean};
 export function onePagerPricing(p:OnePagerProperty){
+ const estimated=estimatedLeasePricing(p);if(estimated)return estimated;
  const rates=listingRates(p).sort((a,b)=>Number(b.transaction===p.transaction)-Number(a.transaction===p.transaction));
  const primary=clientPrice(rates[0]?.label||formatPropertyPrice(p));
  const amount=primary.match(/^(?:₱|USD\s*|US\$|\$)\s*[\d,.]+(?:\s*[–-]\s*₱?[\d,.]+)?/)?.[0]||primary;
@@ -151,6 +153,7 @@ export function onePagerPricing(p:OnePagerProperty){
  const raw=(p.rawText||'').normalize('NFKC').split(/\r?\n/);
  for(let i=0;i<raw.length;i++){
   let line=raw[i].replace(/^[^\p{L}\p{N}₱$]+/u,'').trim();
+  if(/estimated totals include/i.test(line))continue;
   if(!/\b(?:CUSA|VAT|tax(?:es)?|RPT|association dues|monthly dues|service charge|maintenance fee|parking fee|transfer fee|documentary stamp|other charges)\b/i.test(line)||!safeDetail(line))continue;
   if(/:\s*$/.test(line))line+=' '+(raw[i+1]||'').replace(/^[^\p{L}\p{N}₱$]+/u,'').trim();
   // Price-qualified VAT already sits beneath the main price; don't duplicate it.
@@ -251,13 +254,14 @@ export async function createListingOnePager(p:OnePagerProperty,custom?:OnePagerO
  if(!count){rect(grid.x,grid.y,grid.w,grid.h,paper);fit('Photos not provided',grid.x+235,grid.y+185,300,19,1,'#3A3F5C');}
  fit(videoStill?'VIDEO THUMBNAIL':'PROPERTY PHOTOS',32,835,710,12,1,mutedColor());
  const pricing=custom?{amount:custom.amount,notes:custom.notes}:onePagerPricing(p);
+ const pricingLimit=!custom&&estimatedLeasePricing(p)?485:310;
  fit('PRICE & AVAILABILITY',804,64,428,15,1,navy,true);
  const priceHeight=fit(pricing.amount,804,105,428,pricing.amount.length>25?23:30,2,navy,true);
  let priceY=105+priceHeight+4;
  // Secondary rates, qualifiers and charges are quieter but remain print-readable.
  let pricingOmitted=0;
  for(const note of pricing.notes){
-  if(priceY>310){pricingOmitted++;continue;}
+  if(priceY>pricingLimit){pricingOmitted++;continue;}
   priceY+=fit(note,804,priceY,428,13,3,'#596078')+4;
  }
  if(custom?custom.availability:clientAvailability(p.availability))priceY+=fit(`Availability: ${custom?custom.availability:clientAvailability(p.availability)}`,804,priceY+2,428,13,2,'#596078');

@@ -47,3 +47,15 @@ test('PDF highlights main amount and preserves qualifier, CUSA, VAT and taxes',(
  assert.equal(p.amount,'₱130,000');assert.match(p.notes.join(' '),/VAT/);assert.match(p.notes.join(' '),/189/);assert.match(p.notes.join(' '),/lessee account/);assert.doesNotMatch(p.notes.join(' '),/Commission/);
  const sale=api.onePagerPricing({transaction:'For Sale',priceLabel:'₱58,000,000 Gross'});assert.equal(sale.amount,'₱58,000,000');assert.match(sale.notes.join(' '),/Gross/);
 });
+
+test('SM Aura PDF distinguishes basic rent from 12/7 and 24/7 estimated monthly costs',()=>{
+ const rawText='Semi-Fitted Rate: ₱1,200/sqm/month\nMonthly Basic Rent: ₱383,496\nCAMC: ₱200/sqm/month\nMonthly CAMC: ₱63,916\nParking Rental: ₱5,000/slot/month\nAir-Conditioning Charges\nRegular Operations (12/7): ₱130/sqm/month\n24/7 Operations: ₱200/sqm/month\n\nEstimated Monthly Cost\nRegular Operations: ₱488,957.40\n24/7 Operations: ₱511,328\n\nEstimated totals include basic rent, CAMC, and the applicable A/C charge. Excludes VAT, parking, electricity, and other applicable charges.\nCurrent Listing Indicates Lease Through December 2026\nPublished Rental Rate Is Negotiable';
+ const p={transaction:'For Lease',area:319.58,price:383496,priceLabel:'₱383,496 + VAT + CUSA',rawText};
+ const result=api.onePagerPricing(p),notes=result.notes.join('\n');
+ assert.equal(result.amount,'₱488,957.40');
+ for(const text of ['12/7','₱511,328','₱383,496','₱1,200/sqm/month','₱63,916','₱41,545.40','₱130/sqm','₱200/sqm','₱5,000/slot/month','Excludes VAT','December 2026','unconfirmed'])assert.ok(notes.includes(text),text);
+ assert.equal(383496+63916+Math.round(319.58*130*100)/100,488957.4);
+ assert.equal(383496+63916+63916,511328);
+ assert.equal(api.onePagerPricing({...p,price:400000,priceLabel:'₱400,000/month'}).amount,'₱400,000');
+ assert.notEqual(api.onePagerPricing({...p,transaction:'For Sale'}).amount,'₱488,957.40');
+});
