@@ -11,6 +11,9 @@ export type AppBindings = {
   MCP_PROFILE_NAME?: string;
   LISTING_EDITOR_PROFILE_IDS?: string;
   ADMIN_PROFILE_IDS?: string;
+  ADMIN_ACCESS_CODE?: string;
+  COMBINED_PROFILE_NAME?: string;
+  COMBINED_PROFILE_ALIAS?: string;
   LISTING_UPLOADER_LABELS?: string;
 };
 

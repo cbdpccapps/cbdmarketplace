@@ -12,7 +12,7 @@ export async function GET(request:Request){
   if(listingId){
    const profile=await requireProfile(request);
    const [listing]=await db.select().from(listings).where(eq(listings.id,listingId)).limit(1);
-   if(!listing || listing.isLocked && listing.ownerId!==profile.id && !profile.canEditAllListings)return Response.json({error:"Listing unavailable."},{status:404});
+   if(!listing || listing.isLocked && listing.ownerId!==profile.id && !profile.isAdmin)return Response.json({error:"Listing unavailable."},{status:404});
    const rows=await db.select().from(listingPhotos).where(and(eq(listingPhotos.listingId,listingId),isVideo)).orderBy(asc(listingPhotos.id));
    return Response.json({videos:rows.map(r=>({id:r.id,url:`/api/videos?id=${r.id}`,filename:r.filename,mimeType:r.mimeType}))});
   }
@@ -20,7 +20,7 @@ export async function GET(request:Request){
   const [row]=await db.select({media:listingPhotos,ownerId:listings.ownerId,locked:listings.isLocked}).from(listingPhotos).innerJoin(listings,eq(listingPhotos.listingId,listings.id)).where(and(eq(listingPhotos.id,id),isVideo)).limit(1);
   if(!row)return new Response("Not found",{status:404});
   const profile=await getSessionProfile(request);
-  if(row.locked && profile?.id!==row.ownerId && !profile?.canEditAllListings)return new Response("Private video",{status:403});
+  if(row.locked && profile?.id!==row.ownerId && !profile?.isAdmin)return new Response("Private video",{status:403});
   const bucket=getRuntimeEnv().BUCKET,meta=await bucket.head(row.media.objectKey);
   if(!meta)return new Response("Not found",{status:404});
   const range=videoRange(request.headers.get("range"),meta.size);

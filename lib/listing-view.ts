@@ -15,8 +15,8 @@ export type ListingViewRow = typeof listings.$inferSelect & {
  * uploader marked them as shared. Used by the website and the Claude connector
  * so both always apply the same privacy rules.
  */
-export function toProperty(row: ListingViewRow, viewerProfileId: number, canEditAllListings = false) {
-  const isOwner = row.ownerId === viewerProfileId;
+export function toProperty(row: ListingViewRow, viewerProfileId: number, canEditAllListings = false, isAdmin = false) {
+  const isOwner = row.ownerId === viewerProfileId || isAdmin;
   return {
     id: row.id,
     title: row.title,

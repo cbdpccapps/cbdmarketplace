@@ -27,7 +27,7 @@ export async function GET(request: Request) {
         .limit(1);
       if (!listing)
         return Response.json({ error: "Listing not found." }, { status: 404 });
-      if (listing.locked && listing.ownerId !== profile.id && !profile.canEditAllListings)
+      if (listing.locked && listing.ownerId !== profile.id && !profile.isAdmin)
         return Response.json(
           { error: "This listing’s pictures are private." },
           { status: 403 },
@@ -74,7 +74,7 @@ export async function GET(request: Request) {
   const [row] = await getDb().select({ photo: listingPhotos, locked: listings.isLocked, ownerId: listings.ownerId }).from(listingPhotos).innerJoin(listings, eq(listingPhotos.listingId, listings.id)).where(eq(listingPhotos.id, id)).limit(1);
   if (!row) return new Response("Not found", { status: 404 });
   const profile = await getSessionProfile(request);
-  if (row.locked && profile?.id !== row.ownerId && !profile?.canEditAllListings) return new Response("Private photo", { status: 403 });
+  if (row.locked && profile?.id !== row.ownerId && !profile?.isAdmin) return new Response("Private photo", { status: 403 });
   const headers={"content-type":row.photo.mimeType,"cache-control":row.locked?"private, no-store":"public, max-age=3600"};
   const bucket=getRuntimeEnv().BUCKET;
   if(url.searchParams.get('size')==='card'){

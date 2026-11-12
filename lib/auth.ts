@@ -93,7 +93,8 @@ export async function getSessionProfile(
       ),
     )
     .limit(1);
-  return row ? { ...row, isAdmin: row.isAdmin || hasListingEditorAccess(row.id, getRuntimeEnv().ADMIN_PROFILE_IDS), canEditAllListings: hasListingEditorAccess(row.id, getRuntimeEnv().LISTING_EDITOR_PROFILE_IDS) } : null;
+  const resolved = row ? await resolveCombinedProfile(row) : null;
+  return resolved ? { ...resolved, isAdmin: resolved.isAdmin || hasListingEditorAccess(resolved.id, getRuntimeEnv().ADMIN_PROFILE_IDS), canEditAllListings: resolved.isAdmin || hasListingEditorAccess(resolved.id, getRuntimeEnv().ADMIN_PROFILE_IDS) || hasListingEditorAccess(resolved.id, getRuntimeEnv().LISTING_EDITOR_PROFILE_IDS) } : null;
 }
 
 export async function requireProfile(request: Request) {
@@ -244,5 +245,39 @@ export async function authenticateProfile(name: string, password: string) {
     ))
   )
     return null;
-  return { id: profile.id, name: profile.name, isAdmin: profile.isAdmin || hasListingEditorAccess(profile.id, getRuntimeEnv().ADMIN_PROFILE_IDS), canEditAllListings: hasListingEditorAccess(profile.id, getRuntimeEnv().LISTING_EDITOR_PROFILE_IDS) };
+  const resolved = await resolveCombinedProfile(profile);
+  return { id: resolved.id, name: resolved.name, isAdmin: resolved.isAdmin || hasListingEditorAccess(resolved.id, getRuntimeEnv().ADMIN_PROFILE_IDS), canEditAllListings: resolved.isAdmin || hasListingEditorAccess(resolved.id, getRuntimeEnv().ADMIN_PROFILE_IDS) || hasListingEditorAccess(resolved.id, getRuntimeEnv().LISTING_EDITOR_PROFILE_IDS) };
+}
+
+// Keep the former Claude password as a login alias; existing records remain intact.
+async function resolveCombinedProfile<T extends ProfileSession>(profile: T): Promise<ProfileSession> {
+  const env = getRuntimeEnv();
+  if (!env.COMBINED_PROFILE_NAME || normalizeProfileName(profile.name) !== normalizeProfileName(env.COMBINED_PROFILE_ALIAS || '')) return profile;
+  const [target] = await getDb().select({id:profiles.id,name:profiles.name,isAdmin:profiles.isAdmin}).from(profiles).where(eq(profiles.normalizedName, normalizeProfileName(env.COMBINED_PROFILE_NAME))).limit(1);
+  return target || profile;
+}
+
+export async function openAdminAccount(code: string) {
+  const env = getRuntimeEnv(), configured = env.ADMIN_ACCESS_CODE;
+  if (!configured || code.length !== configured.length) return null;
+  let mismatch = 0;
+  for (let i=0;i<configured.length;i++) mismatch |= code.charCodeAt(i)^configured.charCodeAt(i);
+  if (mismatch) return null;
+  const db = getDb();
+  const [target] = await db.select().from(profiles).where(eq(profiles.normalizedName, normalizeProfileName(env.COMBINED_PROFILE_NAME || ''))).limit(1);
+  if (!target) throw new Error('Admin profile is not configured.');
+  const [alias] = await db.select().from(profiles).where(eq(profiles.normalizedName, normalizeProfileName(env.COMBINED_PROFILE_ALIAS || ''))).limit(1);
+  const raw = env.DB;
+  // Atomic, repeatable ownership transfer. Do not delete profiles or stored files.
+  const statements = [raw.prepare('UPDATE profiles SET is_admin = 1 WHERE id = ?').bind(target.id)];
+  if (alias && alias.id !== target.id) {
+    for (const table of ['listings','requirements']) statements.push(raw.prepare('UPDATE '+table+' SET owner_id = ?, owner_name = ? WHERE owner_id = ?').bind(target.id,target.name,alias.id));
+    for (const table of ['listing_photos','requirement_photos']) statements.push(raw.prepare('UPDATE '+table+' SET owner_id = ? WHERE owner_id = ?').bind(target.id,alias.id));
+    statements.push(raw.prepare('UPDATE sessions SET profile_id = ? WHERE profile_id = ?').bind(target.id,alias.id));
+    statements.push(raw.prepare('INSERT OR IGNORE INTO duplicate_dismissals (profile_id,first_id,second_id) SELECT ?,first_id,second_id FROM duplicate_dismissals WHERE profile_id = ?').bind(target.id,alias.id));
+    const serviceTable = await raw.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='business_service_cases'").first();
+    if (serviceTable) statements.push(raw.prepare('UPDATE business_service_cases SET owner_id = ? WHERE owner_id = ?').bind(target.id,alias.id));
+  }
+  await raw.batch(statements);
+  return {id:target.id,name:target.name,isAdmin:true,canEditAllListings:true};
 }

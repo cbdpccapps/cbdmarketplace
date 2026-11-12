@@ -12,7 +12,7 @@ export async function POST(request:Request){try{
  const ids=[body.firstId,body.secondId];
  if(ids.some(id=>!Number.isSafeInteger(id)||id<=0)||ids[0]===ids[1]||typeof body.dismissed!=='boolean')return Response.json({error:'Choose two different published listings.'},{status:400});
  ids.sort((a,b)=>a-b);const [firstId,secondId]=ids,db=getDb();
- const visible=await db.select({id:listings.id}).from(listings).where(and(inArray(listings.id,ids),or(eq(listings.isLocked,false),eq(listings.ownerId,profile.id))));
+ const visible=await db.select({id:listings.id}).from(listings).where(and(inArray(listings.id,ids),profile.isAdmin ? undefined : or(eq(listings.isLocked,false),eq(listings.ownerId,profile.id))));
  if(visible.length!==2)return Response.json({error:'One or both listings are unavailable.'},{status:403});
  if(body.dismissed)await db.insert(duplicateDismissals).values({profileId:profile.id,firstId,secondId}).onConflictDoNothing();
  else await db.delete(duplicateDismissals).where(and(eq(duplicateDismissals.profileId,profile.id),eq(duplicateDismissals.firstId,firstId),eq(duplicateDismissals.secondId,secondId)));

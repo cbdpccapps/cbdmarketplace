@@ -1714,7 +1714,7 @@ function ProfileAccess({
 }: {
   onAuthenticated: (profile: Profile) => void;
 }) {
-  const [mode, setMode] = useState<"login" | "create">("login");
+  const [mode, setMode] = useState<"login" | "create" | "admin">("login");
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -1726,11 +1726,11 @@ function ProfileAccess({
     setError("");
     try {
       const response = await fetch(
-        `/api/auth/${mode === "login" ? "login" : "register"}`,
+        `/api/auth/${mode === "admin" ? "admin" : mode === "login" ? "login" : "register"}`,
         {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ name, password }),
+          body: JSON.stringify(mode === "admin" ? { code: password } : { name, password }),
         },
       );
       const data = (await response.json()) as {
@@ -1770,7 +1770,7 @@ function ProfileAccess({
             <Database size={17} /> Shared company inventory across devices
           </li>
           <li>
-            <Lock size={17} /> Owner-only private listings and photos
+            <Lock size={17} /> Private listings visible only to uploader and admin
           </li>
         </ul>
       </section>
@@ -1780,10 +1780,10 @@ function ProfileAccess({
         </div>
         <span className="eyebrow">EMPLOYEE ACCESS</span>
         <h2>
-          {mode === "login" ? "Open your profile" : "Create your profile"}
+          {mode === "admin" ? "Open admin account" : mode === "login" ? "Open your profile" : "Create your profile"}
         </h2>
         <p>
-          {mode === "login"
+          {mode === "admin" ? "Enter the admin code to open the combined Jasper Olaybar / Claude account." : mode === "login"
             ? "Enter the profile name and password you created."
             : "Use your name and create a private password of at least 6 characters."}
         </p>
@@ -1807,8 +1807,9 @@ function ProfileAccess({
             Create profile
           </button>
         </div>
+        <button type="button" className="btn" onClick={() => { setMode("admin"); setPassword(""); setError(""); }}><ShieldCheck size={17} /> Admin account</button>
         <form onSubmit={submit}>
-          <label>
+          {mode !== "admin" && <label>
             Employee name
             <input
               value={name}
@@ -1817,16 +1818,16 @@ function ProfileAccess({
               autoComplete="username"
               required
             />
-          </label>
+          </label>}
           <label>
-            Password
+            {mode === "admin" ? "Admin code" : "Password"}
             <input
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               type="password"
-              placeholder="Enter your private password"
+              placeholder={mode === "admin" ? "Enter admin code" : "Enter your private password"}
               autoComplete={
-                mode === "login" ? "current-password" : "new-password"
+                mode !== "create" ? "current-password" : "new-password"
               }
               minLength={6}
               required
@@ -1843,9 +1844,9 @@ function ProfileAccess({
               <>
                 <RefreshCw size={17} className="spin" /> Please wait…
               </>
-            ) : mode === "login" ? (
+            ) : mode !== "create" ? (
               <>
-                <Unlock size={17} /> Sign in to profile
+                <Unlock size={17} /> {mode === "admin" ? "Open admin account" : "Sign in to profile"}
               </>
             ) : (
               <>
@@ -5057,7 +5058,7 @@ function Marketplace({
             ·{" "}
             {tab === "external"
               ? "Sourced suggestions are not saved to CBD inventory"
-              : "Locked listings from other owners are excluded"}
+              : "Private listings are visible only to their uploader and admin"}
           </small>
         </span>
         <div>
