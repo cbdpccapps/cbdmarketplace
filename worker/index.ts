@@ -1,5 +1,7 @@
 /** Cloudflare Worker entry point for the vinext-starter template. */
 import { handleImageOptimization, DEFAULT_DEVICE_SIZES, DEFAULT_IMAGE_SIZES } from "vinext/server/image-optimization";
+import studioAssets from 'virtual:cbd-studio-assets';
+import { getSessionProfile } from '../lib/auth';
 import handler from "vinext/server/app-router-entry";
 import { setRuntimeContext, setRuntimeEnv } from "../lib/runtime-env";
 
@@ -34,6 +36,16 @@ const worker = {
     setRuntimeEnv(env);
     setRuntimeContext(ctx);
     const url = new URL(request.url);
+
+    if (url.pathname === '/cbd-studio' || url.pathname.startsWith('/cbd-studio/')) {
+      if (!(await getSessionProfile(request))) return new Response(null, {status:302,headers:{location:'/', 'cache-control':'private, no-store'}});
+      const key=url.pathname === '/cbd-studio' || url.pathname === '/cbd-studio/' ? '/cbd-studio/index.html' : url.pathname;
+      const asset=studioAssets[key];
+      if(!asset) return new Response('Not found',{status:404});
+      if(request.method !== 'GET' && request.method !== 'HEAD') return new Response('Method not allowed',{status:405});
+      const bytes=Uint8Array.from(atob(asset.base64),c=>c.charCodeAt(0));
+      return new Response(request.method === 'HEAD' ? null : bytes,{headers:{'content-type':asset.type,'cache-control':'private, no-store','x-content-type-options':'nosniff'}});
+    }
 
     if (url.pathname === "/_vinext/image") {
       const allowedWidths = [...DEFAULT_DEVICE_SIZES, ...DEFAULT_IMAGE_SIZES];
