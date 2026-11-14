@@ -43,6 +43,7 @@ import {
   ChevronDown,
   ChevronRight,
   Clipboard,
+  Palette,
   Copy,
   Database,
   Download,
@@ -84,6 +85,7 @@ import {
 import { strFromU8, unzipSync } from "fflate";
 import { lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 const BusinessWorkspace=lazy(()=>import('./business-workspace'));
+const CbdStudioWorkspace=lazy(()=>import('./cbd-studio-workspace'));
 import { listingLink, listingLinkTarget } from "../lib/listing-links";
 import { listingLocationOptions, cardAddress } from "../lib/location-options";
 import { listingUnitOptions } from "../lib/unit-options";
@@ -97,6 +99,7 @@ import {marketDashboard, reportSelection} from "../lib/market-demand";
 
 type View =
   | "business"
+  | "studio"
   | "home"
   | "dashboard"
   | "add"
@@ -2102,6 +2105,7 @@ function Sidebar({
           })}
           <p className="nav-label secondary">Business department</p>
           <button className={view === 'business' ? 'active' : ''} onClick={()=>{setView('business');setOpen(false);}}><Clipboard size={18}/><span>Business Services</span></button>
+          <button className={view === 'studio' ? 'active' : ''} onClick={()=>{setView('studio');setOpen(false);}}><Palette size={18}/><span>CBD Studio</span></button>
           <p className="nav-label secondary">Manage</p>
           {navItems.slice(7).map((item) => {
             const Icon = item.icon;
@@ -12684,9 +12688,10 @@ export default function Home() {
         onToggleSamples={toggleSamples}
       />
       <main className="content">
-        <WorkspaceBrand name={view==='business'?'Business Services':navItems.find(item=>item.key===view)?.label||'Workspace'}/>
+        <WorkspaceBrand name={view==='business'?'Business Services':view==='studio'?'CBD Studio':navItems.find(item=>item.key===view)?.label||'Workspace'}/>
         <div className="workspace-surface">
         {view==='business'&&<Suspense fallback={<p>Opening Business Services…</p>}><BusinessWorkspace/></Suspense>}
+        {view==='studio'&&<Suspense fallback={<p>Opening CBD Studio…</p>}><CbdStudioWorkspace/></Suspense>}
         {linkedListingId && !detail && listingLoadState !== "loading" && (
           <div className="listing-link-notice" role="status">
             <p>{listingLoadState === "error" ? "Unable to load this listing. Please refresh to try again." : "This listing is unavailable or you do not have access to it."}</p>
