@@ -998,7 +998,21 @@ const LP_VARIANTS = [
 /* =====================================================================
    APP SHELL
    ===================================================================== */
-const TOOLS = [onePager, report, compilation, reqPoster, listPoster];
+const ORIGINALS_URL = 'https://originals-pocket-transfer-cbdly.cbdpcc-ai-te-3082.chatgpt.site';
+const mediaTransfer = {
+  id: 'media-transfer', name: 'Media transfer', title: 'Originals · Media Transfer', state: {},
+  form(host) {
+    host.innerHTML = '<div class="intro"><b>Originals · Media Transfer</b><p>Move photos and videos from your iPhone to your desktop without compressing the uploaded files.</p></div><section class="transfer-steps"><h2>From phone to workstation</h2><ol><li><b>Open Originals on your iPhone.</b><p>Sign in with the account that owns your transfer library.</p></li><li><b>Add your photos and videos.</b><p>Queue 40+ files. If the iPhone photo picker stalls, add 5–10 at a time or use Browse files for exported originals.</p></li><li><b>Download on your desktop.</b><p>Use Download all for a ZIP, or save individual files. Then select the downloaded photos in a CBD Studio poster or report tool.</p></li></ol><p class="small">For exact iPhone originals, export unmodified originals to Files first. The app preserves the bytes your device supplies.</p></section>';
+  },
+  render(host) {
+    host.innerHTML = '<article class="transfer-card"><span class="transfer-eyebrow">CBD STUDIO WORKSTATION</span><h1>Your media.<br>Your original quality.</h1><p>One private library for photos and videos, accessible from your phone and desktop.</p><div class="transfer-features"><span>40+ file queue</span><span>Download all ZIP</span><span>Up to 5 GB per file</span></div><a class="transfer-launch" href="'+ORIGINALS_URL+'" target="_blank" rel="noopener noreferrer">Open Originals ↗</a><button class="transfer-copy" type="button">Copy link for iPhone</button><p class="transfer-access">Opens in a new tab for sign-in. The transfer library remains owner-private; Marketplace visitors cannot access your uploads.</p></article>';
+    $('.transfer-copy', host).onclick = async () => {
+      try { await navigator.clipboard.writeText(ORIGINALS_URL); toast('Originals link copied. Open it on your iPhone.'); }
+      catch { const input = document.createElement('input'); input.className='transfer-link'; input.readOnly=true; input.value=ORIGINALS_URL; host.append(input); input.select(); toast('Copy the selected Originals link.'); }
+    };
+  }
+};
+const TOOLS = [onePager, report, compilation, reqPoster, listPoster, mediaTransfer];
 let cur = TOOLS[0], live = true, timer = 0;
 const STORE = 'cbdStudio.v2';
 const IMGKEYS = new Set(['photos', 'plan', 'cover', 'hero', 'tiles', 'ref']);
@@ -1018,6 +1032,7 @@ function switchTool(t) {
 }
 function actions() {
   const a = $('#viewActions'); a.innerHTML = '';
+  if (cur.id === mediaTransfer.id) return;
   const lv = el(`<label class="chk" style="font-size:12.5px"><input type="checkbox" ${live ? 'checked' : ''}> Live preview</label>`);
   $('input', lv).onchange = e => { live = e.target.checked; };
   a.append(lv, btn('↻ Regenerate', () => { refresh(); toast('Regenerated with the latest details.'); }));
@@ -1030,6 +1045,7 @@ function actions() {
 function refresh() {
   JF.length = 0;
   const pv = $('#preview'); pv.innerHTML = '';
+  if (cur.id === mediaTransfer.id) { cur.render(pv); $('#viewInfo').textContent = 'Originals · Private photo and video transfer'; save(); return; }
   let pages; try { pages = cur.pages(); } catch (e) { console.error(e); pv.innerHTML = `<p class="empty">Something in the details could not be drawn: ${esc(e.message)}</p>`; return; }
   const avail = Math.max(260, Math.min(pv.clientWidth - 64, 1120));
   let host = pv;
@@ -1052,6 +1068,7 @@ function refresh() {
 }
 function init() {
   load();
+  const requestedTool = TOOLS.find(t => '#'+t.id === location.hash); if (requestedTool) cur = requestedTool;
   const tabs = $('#tabs');
   TOOLS.forEach(t => { const b = el(`<button type="button" data-id="${t.id}">${esc(t.name)}</button>`); b.onclick = () => switchTool(t); tabs.append(b); });
   let rt = 0; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(refresh, 200); });
