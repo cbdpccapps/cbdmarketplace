@@ -5,7 +5,7 @@
  background:radial-gradient(ellipse at 20% 0%,var(--glass-glow,#ffffff40),transparent 65%),var(--glass-face)!important;
  border:1px solid var(--glass-rim)!important;border-radius:14px!important;
  box-shadow:var(--glass-shadow)!important;color:var(--glass-ink)!important;
- -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+ -webkit-backdrop-filter:blur(8px) saturate(170%);backdrop-filter:blur(8px) saturate(170%);
  text-shadow:0 1px 0 #ffffff90;
  transition:background-color .16s ease,box-shadow .16s ease,filter .16s ease;
 }
