@@ -1,5 +1,8 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {propertyPostTemplate,templateExtractionText} from '../lib/property-post-template.ts';
+import {buildSync} from 'esbuild';
+const code=buildSync({stdin:{contents:"export * from './lib/property-post-template';",resolveDir:process.cwd()},bundle:true,write:false,platform:'node',format:'cjs'}).outputFiles[0].text;
+const module={exports:{}};new Function('module','exports',code)(module,module.exports);
+const {propertyPostTemplate,templateExtractionText}=module.exports;
 const raw=`FOR LEASE | OFFICE SPACE INSIDE UPTOWN BGC
 Prime office space ideal for BPO, IT, corporate, and expanding business operations.
 • Available Floor: 8th Floor

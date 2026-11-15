@@ -3,6 +3,10 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import test from 'node:test';
 import ts from 'typescript';
+import { buildSync } from 'esbuild';
+const bundled = buildSync({stdin:{contents:"export * from './lib/search-query'; export * from './lib/inventory-range'; export * from './lib/listing-availability';",resolveDir:process.cwd()},bundle:true,write:false,platform:'node',format:'cjs'}).outputFiles[0].text;
+const dependencies={exports:{}};
+new Function('module','exports',bundled)(dependencies,dependencies.exports);
 
 // Exercise the actual shared Home/Marketplace helpers without mounting the app.
 const source = readFileSync(new URL('../app/page.tsx', import.meta.url), 'utf8');
@@ -17,7 +21,7 @@ const helpers = ast.statements.filter((statement) =>
   .map((statement) => statement.getText(ast)).join('\n');
 const { matches, rank, split } = vm.runInNewContext(ts.transpileModule(helpers +
   '\n;({ matches: propertyMatchesSearch, rank: sortPropertiesBySearchRelevance, split: splitPropertySearchResults });',
-  { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText);
+  { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText, dependencies.exports);
 
 const infinity = { id: 1, title: 'FOR LEASE | Infinity Tower', location: 'Bonifacio Global City',
   category: 'Residential Condominium', type: 'Condominium', beds: 2, baths: 1,
@@ -25,6 +29,23 @@ const infinity = { id: 1, title: 'FOR LEASE | Infinity Tower', location: 'Bonifa
 const unrelated = { ...infinity, id: 2, title: '4-bedroom luxury house', location: 'Parañaque',
   category: 'House and Lot', type: 'House', beds: 4,
   description: 'A home with a garden in the city. I recommend it.', date: '2026-09-23' };
+
+test('Claude handoff search queries apply budgets, bedrooms, aliases and Filipino categories',()=>{
+ const condo={...infinity,title:'Condo',location:'Salcedo Village',price:45000,priceLabel:'₱45,000/month',beds:3};
+ assert.equal(matches(condo,'condo makati under 50k'),true);
+ assert.equal(matches({...condo,price:60000,priceLabel:'₱60,000/month'},'condo makati under 50k'),false);
+ assert.equal(matches(condo,'3+ br makati'),true);
+ assert.equal(matches({...condo,beds:2},'3+ br makati'),false);
+ assert.equal(matches(infinity,'taguig'),true);
+ const office={...condo,type:'Office Space',category:'Office Space',price:2500000,priceLabel:'₱2,500,000/month'};
+ assert.equal(matches(office,'office under 3m'),true);
+ assert.equal(matches({...office,price:4000000,priceLabel:'₱4,000,000/month'},'office under 3m'),false);
+ const house={...unrelated,type:'House and Lot'};
+ assert.equal(matches(house,'bahay at lupa'),true);
+ const lot={...house,type:'Commercial Lot',category:'Lot Only'};
+ assert.equal(matches(lot,'lot'),true);
+ assert.equal(matches(house,'lot'),false);
+});
 
 test('listing-number search matches the exact ID, not sizes or incidental text', () => {
   const listing = { ...infinity, id: 515 };
@@ -100,3 +121,4 @@ test('edited listing objects refresh the search cache',()=>{
  assert.equal(matches(edited,'infinity'),true);
  assert.equal(matches(original,'infinity'),false);
 });
+

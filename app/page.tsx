@@ -17,6 +17,8 @@ import {propertyPostTemplate, templateExtractionText} from "../lib/property-post
 import {PreferredLocations} from "./preferred-locations";
 import {propertyCardTitle} from "../lib/card-title";
 import {inventoryPrices} from "../lib/inventory-range";
+import {parseSearchQuery, passesSearchFilters, searchPlaceAliases, searchableRawText} from "../lib/search-query";
+import {detectLocation} from "../lib/place-detect";
 import {InventoryRange} from "./inventory-range";
 import {ListingPhotoCarousel} from "./listing-photo-carousel";
 import {PropertyCover} from "./property-cover";
@@ -294,6 +296,16 @@ const propertySearchStopWords = new Set([
   "the",
   "unit",
   "with",
+  "or",
+  "sa",
+  "ng",
+  "na",
+  "po",
+  "ang",
+  "mga",
+  "located",
+  "available",
+  "looking",
 ]);
 const writtenSearchNumbers: Record<string, string> = {
   one: "1",
@@ -309,6 +321,16 @@ function normalizePropertySearch(value: string) {
     .normalize("NFKD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
+    .replace(/\bbahay\s+at\s+lupa\b/g, " house lot ")
+    .replace(/\bbahay\b/g, " house ")
+    .replace(/\blupa\b/g, " lot ")
+    .replace(/\bopisina\b/g, " office ")
+    .replace(/\bbodega\b/g, " warehouse ")
+    .replace(/\b(\d+)\s*(?:kwarto|silid)\b/g, " $1 bedroom ")
+    .replace(/\bq\.?\s?c\b/g, " quezon city ")
+    .replace(/\blegazpi\b/g, " legaspi ")
+    .replace(/\bsta\.?\s+(?=[a-z])/g, " santa ")
+    .replace(/\bbrgy\.?\s/g, " barangay ")
     .replace(/\bbonifacio\s+global\s+city\b|\bfort\s+bonifacio\b/g, " bgc ")
     .replace(/\bglobal\s+city\b/g, " bgc ")
     .replace(/\bhouse\s*(?:&|and)\s*lot\b|\bh\s*&\s*l\b/g, " house lot ")
@@ -394,14 +416,26 @@ function canonicalPropertyCategory(
   type?: string,
   rawText?: string,
 ): Exclude<PropertyCategory, "Residential"> | "Not provided" {
-  const signal = normalizePropertySearch(`${type || ""} ${rawText || ""}`);
   const explicit = category || "";
+  const fromType = type ? detectCategorySignal(normalizePropertySearch(type)) : undefined;
+  if (fromType) return fromType;
+  const found = detectCategorySignal(normalizePropertySearch(`${type || ""} ${rawText || ""}`));
+  if (found) return found;
+  if (explicit === "Residential") return "Residential Condominium";
+  if (
+    propertyCategories.includes(explicit as (typeof propertyCategories)[number])
+  )
+    return explicit as (typeof propertyCategories)[number];
+  return "Not provided";
+}
+
+function detectCategorySignal(signal: string): Exclude<PropertyCategory, "Residential"> | undefined {
 
   if (/\b(?:private island|island property|undeveloped island)\b/.test(signal))
     return "Island";
   if (/\b(?:resort|hotel resort|beach resort|farm resort)\b/.test(signal))
     return "Resort";
-  if (/\b(?:house and lot|villa|mansion|house compound)\b/.test(signal))
+  if (/\b(?:house (?:and )?lot|villa|mansion|house compound|bungalow)\b/.test(signal))
     return "House and Lot";
   if (
     /\b(?:commercial building|office building|mixed use building|apartment building|industrial building|whole building|entire building)\b/.test(
@@ -410,7 +444,7 @@ function canonicalPropertyCategory(
   )
     return "Building";
   if (
-    /\b(?:vacant lot|lot only|residential lot|commercial lot|industrial lot|agricultural lot|beachfront lot)\b/.test(
+    /\b(?:vacant lots?|lot only|residential lots?|commercial lots?|industrial lots?|agricultural lots?|beachfront lots?|development lots?|mixed use lots?|raw land|farm lots?)\b/.test(
       signal,
     )
   )
@@ -425,13 +459,7 @@ function canonicalPropertyCategory(
     return "Residential Condominium";
   if (/\b(?:office space|serviced office|coworking|bpo office)\b/.test(signal))
     return "Office Space";
-
-  if (explicit === "Residential") return "Residential Condominium";
-  if (
-    propertyCategories.includes(explicit as (typeof propertyCategories)[number])
-  )
-    return explicit as (typeof propertyCategories)[number];
-  return "Not provided";
+  return undefined;
 }
 
 function normalizePropertyRecord(property: Property): Property {
@@ -571,7 +599,7 @@ function buildPropertySearchDocument(property: Property) {
   const remainingPublicValues = Object.entries(property)
     .filter(
       ([key, value]) =>
-        !privateOrNonSearchableFields.has(key) &&
+        !privateOrNonSearchableFields.has(key) && key !== "rawText" && key !== "description" &&
         (typeof value === "string" || typeof value === "number"),
     )
     .map(([, value]) => String(value));
@@ -603,8 +631,8 @@ function buildPropertySearchDocument(property: Property) {
       property.uploadedBy,
       property.manager,
       property.relationship,
-      property.description,
-      property.rawText,
+      searchableRawText(property.description),
+      searchableRawText(property.rawText),
       propertyBedroomCount(property) !== undefined
         ? `${propertyBedroomCount(property)} bedroom`
         : "",
@@ -625,7 +653,7 @@ function propertySearchIntent(query: string) {
   const text = normalizePropertySearch(query);
   const intents: [string, RegExp][] = [
     ["House and Lot", /\bhouse lot\b/],
-    ["Lot Only", /\b(?:(?:commercial|residential|industrial|vacant|agricultural) )?(?:lot(?: only)?|land)\b/],
+    ["Lot Only", /\b(?:(?:commercial|residential|industrial|vacant|agricultural|development) )?(?:lots?(?: only)?|land)\b/],
     ["Building", /\b(?:(?:office|commercial|apartment|whole) )?building\b/],
     ["Warehouse", /\bwarehouse(?: space)?\b/],
     ["Office Space", /\boffice(?: space)?\b/],
@@ -646,18 +674,23 @@ function propertySearchCategory(property: Property) {
 }
 
 const searchScoreCache=new WeakMap<Property,Map<string,number>>();
-function propertySearchScore(property: Property, query: string, related = false) {
+type SearchMode = boolean | "partial";
+function propertySearchScore(property: Property, query: string, related: SearchMode = false) {
   let scores=searchScoreCache.get(property);
   if(!scores){scores=new Map();searchScoreCache.set(property,scores);}
-  const key=`${related?1:0}:${query}`;
+  const key=`${related===true?1:related==="partial"?2:0}:${query}`;
   if(scores.has(key))return scores.get(key)!;
   const score=calculatePropertySearchScore(property,query,related);
   if(scores.size>=8)scores.delete(scores.keys().next().value!);
   scores.set(key,score);return score;
 }
-function calculatePropertySearchScore(property: Property, query: string, related = false) {
+function calculatePropertySearchScore(property: Property, query: string, mode: SearchMode = false) {
   const listingNumber = query.trim().match(/^(?:#\s*|listing\s*(?:(?:number|no\.?|id)\s*)?#?\s*)(\d+)$/i);
-  if (listingNumber) return !related && property.id === Number(listingNumber[1]) ? 1000 : -1;
+  if (listingNumber) return !mode && property.id === Number(listingNumber[1]) ? 1000 : -1;
+  const related = mode === true, partial = mode === "partial";
+  const filters = parseSearchQuery(query);
+  if (!passesSearchFilters(property, filters, propertyBedroomCount(property), inventoryPrices(property, filters.transaction || "All"))) return -1;
+  query = filters.rest;
   const intent = propertySearchIntent(query);
   const actualCategory = propertySearchCategory(property);
   if (intent.category) {
@@ -689,12 +722,16 @@ function calculatePropertySearchScore(property: Property, query: string, related
     .split(" ")
     .filter((token) => !propertySearchStopWords.has(token)))];
   if (!queryTokens.length) return 1;
+  // District names count only where the listing says where it is, not in "near BGC" descriptions.
+  const placeText = ` ${normalizePropertySearch(`${property.location || ""} ${property.title || ""} ${(property as { projectName?: string }).projectName || ""}`)} `;
   const qualities = queryTokens.map((queryToken) =>
     Math.max(
       0,
       ...searchableTokens.map((searchableToken) =>
         propertySearchTokenQuality(queryToken, searchableToken),
       ),
+      // "Makati" also finds Salcedo, Legaspi or Rockwell listings that never name the city.
+      (searchPlaceAliases[queryToken] || []).some((alias) => placeText.includes(` ${alias} `)) ? 7 : 0,
     ),
   );
   if (
@@ -704,7 +741,8 @@ function calculatePropertySearchScore(property: Property, query: string, related
   ) return -1;
   const matchedCount = qualities.filter((quality) => quality > 0).length;
   // Every meaningful word must match; never silently discard a building name.
-  if (matchedCount < queryTokens.length) return -1;
+  // Near-misses (one word short of a 3+ word search) are only offered as suggestions.
+  if (partial ? matchedCount === queryTokens.length || queryTokens.length < 3 || matchedCount < queryTokens.length - 1 : matchedCount < queryTokens.length) return -1;
 
   let score = qualities.reduce((total, quality) => total + quality, 0);
   // Prefer names and locations over incidental mentions in long descriptions.
@@ -720,6 +758,8 @@ function calculatePropertySearchScore(property: Property, query: string, related
   if (categoryAndType.includes(normalizedQuery)) score += 18;
   if (searchable.includes(normalizedQuery)) score += 14;
   score -= (queryTokens.length - matchedCount) * 6;
+  // Listings that are still on the market come before leased, sold or inactive ones.
+  if (/\b(?:sold|leased|rented|inactive|archived|off market|on hold)\b/i.test(String((property as { status?: string }).status || ""))) score -= 20;
   return score;
 }
 
@@ -729,9 +769,10 @@ function propertyMatchesSearch(property: Property, query: string) {
 
 function splitPropertySearchResults(properties: Property[], query: string) {
   const matches = properties.filter(property => propertyMatchesSearch(property, query));
+  const best = (property: Property) => Math.max(propertySearchScore(property, query, true), propertySearchScore(property, query, "partial"));
   const suggestions = query.trim() && matches.length < 5
-    ? properties.filter(property => !matches.includes(property) && propertySearchScore(property, query, true) >= 0)
-      .sort((a, b) => propertySearchScore(b, query, true) - propertySearchScore(a, query, true) || recordTime(b) - recordTime(a) || b.id - a.id).slice(0, 6)
+    ? properties.filter(property => !matches.includes(property) && best(property) >= 0)
+      .sort((a, b) => best(b) - best(a) || recordTime(b) - recordTime(a) || b.id - a.id).slice(0, 6)
     : [];
   return { matches, suggestions };
 }
@@ -779,232 +820,7 @@ const staff = [
   },
 ];
 
-const initialProperties: Property[] = [
-  {
-    id: 1,
-    sample: true,
-    title: "Grand Hyatt South Residences · 2BR",
-    location: "Bonifacio Global City, Taguig",
-    price: 200000,
-    priceLabel: "₱200,000 / month",
-    transaction: "For Lease",
-    category: "Residential Condominium",
-    type: "Condominium",
-    area: 134,
-    beds: 2,
-    baths: 2,
-    parking: 1,
-    furnishing: "Fully furnished",
-    availability: "Ready for occupancy",
-    date: "Aug 14, 2026",
-    owner: "Jason Ayo",
-    locked: false,
-    featured: true,
-    image:
-      "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1200&q=85",
-    description:
-      "A refined two-bedroom home with expansive living areas and hotel-level amenities in the heart of BGC.",
-  },
-  {
-    id: 2,
-    sample: true,
-    management: true,
-    title: "Trium Square · Fitted Office",
-    location: "Pasay City, Metro Manila",
-    price: 810920,
-    priceLabel: "₱800 / sqm + VAT",
-    transaction: "For Lease",
-    category: "Commercial",
-    type: "Office",
-    area: 1013.65,
-    baths: 2,
-    parking: 8,
-    furnishing: "Fully fitted",
-    availability: "Available now",
-    date: "Aug 13, 2026",
-    owner: "Arthur Belarmino",
-    locked: false,
-    image:
-      "https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=1200&q=85",
-    description:
-      "Large-format fitted workplace with premium shared amenities, 24/7 access and full backup power.",
-  },
-  {
-    id: 3,
-    sample: true,
-    title: "Alta Mira · Taal View Residential Lot",
-    location: "Tagaytay Midlands, Cavite",
-    price: 24850000,
-    priceLabel: "₱24,850,000",
-    transaction: "For Sale",
-    category: "Lot Only",
-    type: "Vacant Lot",
-    area: 994,
-    parking: 0,
-    furnishing: "Not applicable",
-    availability: "Available",
-    date: "Aug 12, 2026",
-    owner: "Jason Ayo",
-    locked: true,
-    image:
-      "https://images.unsplash.com/photo-1564013799919-ab600027ffc6?auto=format&fit=crop&w=1200&q=85",
-    description:
-      "A serene elevated residential lot with a Taal Lake view from the future second floor.",
-  },
-  {
-    id: 4,
-    sample: true,
-    title: "Carmona Logistics Warehouse",
-    location: "Southwoods, Carmona, Cavite",
-    price: 600250,
-    priceLabel: "₱250 / sqm",
-    transaction: "For Lease",
-    category: "Warehouse",
-    type: "Industrial Warehouse",
-    area: 2963,
-    parking: 12,
-    furnishing: "Bare",
-    availability: "September 2026",
-    date: "Aug 11, 2026",
-    owner: "Jasper Olaybar",
-    locked: false,
-    missing: 2,
-    image:
-      "https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=1200&q=85",
-    description:
-      "Strategic warehouse compound with loading docks, office component and direct expressway access.",
-  },
-  {
-    id: 5,
-    sample: true,
-    title: "One World Place · Prime Office",
-    location: "Bonifacio Global City, Taguig",
-    price: 253575,
-    priceLabel: "₱253,575 / month",
-    transaction: "For Lease",
-    category: "Commercial",
-    type: "Office",
-    area: 209.4,
-    parking: 3,
-    furnishing: "Warm shell",
-    availability: "Ready for occupancy",
-    date: "Aug 10, 2026",
-    owner: "Lyra Rahman",
-    locked: false,
-    image:
-      "https://images.unsplash.com/photo-1497366811353-6870744d04b2?auto=format&fit=crop&w=1200&q=85",
-    description:
-      "A bright and efficient office address in one of BGC’s most connected business districts.",
-  },
-  {
-    id: 6,
-    sample: true,
-    title: "One Serendra West · 1BR",
-    location: "Bonifacio Global City, Taguig",
-    price: 140000,
-    priceLabel: "₱140,000 / month",
-    transaction: "For Lease",
-    category: "Residential Condominium",
-    type: "Condominium",
-    area: 84,
-    beds: 1,
-    baths: 1,
-    parking: 1,
-    furnishing: "Fully furnished",
-    availability: "Available now",
-    date: "Aug 9, 2026",
-    owner: "Arthur Belarmino",
-    locked: true,
-    image:
-      "https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?auto=format&fit=crop&w=1200&q=85",
-    description:
-      "Spacious one-bedroom residence beside High Street with resort-style Serendra amenities.",
-  },
-  {
-    id: 7,
-    sample: true,
-    title: "Central Bay Plaza · Office Suite",
-    location: "Aseana City, Parañaque",
-    price: 92372,
-    priceLabel: "₱650 / sqm + VAT",
-    transaction: "For Lease",
-    category: "Commercial",
-    type: "Office",
-    area: 142.11,
-    parking: 2,
-    furnishing: "Bare",
-    availability: "Available now",
-    date: "Aug 8, 2026",
-    owner: "Jasper Olaybar",
-    locked: false,
-    missing: 1,
-    image:
-      "https://images.unsplash.com/photo-1524758631624-e2822e304c36?auto=format&fit=crop&w=1200&q=85",
-    description:
-      "Flexible office suite beside PITX with easy access to NAIA and major southern business districts.",
-  },
-  {
-    id: 8,
-    sample: true,
-    title: "West Gallery Place · 2BR",
-    location: "Bonifacio Global City, Taguig",
-    price: 150000,
-    priceLabel: "₱150,000 / month",
-    transaction: "For Lease",
-    category: "Residential Condominium",
-    type: "Condominium",
-    area: 92,
-    beds: 2,
-    baths: 2,
-    parking: 1,
-    furnishing: "Fully furnished",
-    availability: "Ready for occupancy",
-    date: "Aug 7, 2026",
-    owner: "Lyra Rahman",
-    locked: false,
-    image:
-      "https://images.unsplash.com/photo-1600607688969-a5bfcd646154?auto=format&fit=crop&w=1200&q=85",
-    description:
-      "Contemporary two-bedroom residence with refined finishes near Bonifacio High Street.",
-  },
-];
-
-const initialRequirements: Requirement[] = [
-  {
-    id: 1,
-    sample: true,
-    management: true,
-    client: "Airconditioning Supplier HQ",
-    need: "Fully fitted office · 200–250 sqm",
-    location: "BGC / Makati",
-    budget: "Up to ₱300,000 / month",
-    move: "September 2026",
-    matches: 12,
-    hot: true,
-  },
-  {
-    id: 2,
-    sample: true,
-    client: "Cosmetics Distribution Group",
-    need: "Presentable warehouse · 800–1,200 sqm",
-    location: "Pasig / Taguig",
-    budget: "₱300,000–₱450,000",
-    move: "Q4 2026",
-    matches: 8,
-    hot: false,
-  },
-  {
-    id: 3,
-    sample: true,
-    client: "Michael Cinco Haute Couture",
-    need: "Ground-floor retail · 500–1,000 sqm",
-    location: "Prime Metro Manila",
-    budget: "Flexible",
-    move: "2026",
-    matches: 5,
-    hot: true,
-  },
-];
+// Sample (demo) listings and requirements were removed on 2026-11-15 at the user's request.
 
 const externalSuggestions: Property[] = [
   {
@@ -1406,8 +1222,11 @@ function organizeProperty(raw: string): PropertyDraft {
       ? explicitTitle
       : raw.split(/\r?\n/).map((line) => line.trim()).find(Boolean) || preamble ||
         (building !== "Not provided" ? building : "Untitled property");
+  const offered = /for sale|selling|for lease|for rent|出售|售房|出租/i.test(raw) ? listingTransactions({ rawText: raw }) : [];
   const transaction: "For Lease" | "For Sale" =
-    /for sale|selling|出售|售房/i.test(raw) ? "For Sale" : "For Lease";
+    offered.length === 1 ? offered[0]
+      : offered.length > 1 ? (/\/\s*mo|month|monthly|rental rate|monthly rent/i.test(raw) && !/selling price|sale price/i.test(raw) ? "For Lease" : "For Sale")
+        : /for sale|selling|出售|售房/i.test(raw) ? "For Sale" : "For Lease";
   let category: PropertyCategory =
     /warehouse|industrial|logistics|仓库/i.test(`${type} ${title}`)
       ? "Warehouse"
@@ -1417,7 +1236,7 @@ function organizeProperty(raw: string): PropertyDraft {
           ? "Island"
           : /resort|hotel resort/i.test(`${type} ${title}`)
             ? "Resort"
-            : /house and lot|house & lot|villa|mansion/i.test(`${type} ${title}`)
+            : /house and lot|house & lot|\bvillas?\b|mansion/i.test(`${type} ${title}`)
               ? "House and Lot"
               : /vacant lot|lot only|residential lot|commercial lot|agricultural lot/i.test(
                     `${type} ${title}`,
@@ -1432,7 +1251,8 @@ function organizeProperty(raw: string): PropertyDraft {
                       )
                     ? "Residential Condominium"
                     : "Commercial";
-  if (/\b(?:industrial lot|vacant lot|lot only|residential lot|commercial lot|agricultural lot)\b/i.test(`${type} ${title}`)) category = "Lot Only";
+  if (/\b(?:industrial lots?|vacant lots?|lot only|residential lots?|commercial lots?|agricultural lots?|development lots?|mixed[- ]use lots?|farm lots?|raw land)\b/i.test(`${type} ${title}`) && !/house\s*(?:&|and)\s*lot|parking lot/i.test(type)) category = "Lot Only";
+  if (/house\s*(?:&|and)\s*lot|bungalow|\bvillas?\b|mansion/i.test(type)) category = "House and Lot";
   if (/\b(?:commercial building|office building|mixed.use building|apartment building)\b/i.test(`${type} ${title}`)) category = "Building";
   const explicitCategory = pick("category");
   if (propertyCategories.includes(explicitCategory as typeof propertyCategories[number])) category = explicitCategory as PropertyCategory;
@@ -1457,11 +1277,12 @@ function organizeProperty(raw: string): PropertyDraft {
     "土地面积",
     "面积",
   );
+  const sizeOnly = (value: string) => value !== "Not provided" && /\d/.test(value) && !/^\s*(?:₱|php\b|p\s*\d)/i.test(value) && !/₱/.test(value.split(/sq|m²|m2|hectare|ha\b/i)[0]) ? value : "Not provided";
   const explicitArea = explicitMatch(
     raw,
     /(?:floor\s*(?:area|size)|unit\s*(?:area|size)|gross\s*floor\s*area|net\s*floor\s*area|usable\s*area|leasable\s*area|lot\s*area|total\s*area|area|size)\s*[:：=\-]?\s*([0-9][0-9,.]*\s*(?:sqms?|sq\.?\s*m(?:eters?)?|square\s*meters?|m²|m2|平方米))/i,
   );
-  const labeledPrice = pick(
+  const labeledPriceRaw = pick(
     "rental rate",
     "monthly rent",
     "rent",
@@ -1475,6 +1296,8 @@ function organizeProperty(raw: string): PropertyDraft {
     "售价",
     "价格",
   );
+  // A price label must hold a figure or a clear instruction, never a heading word like "Lease".
+  const labeledPrice = /\d|negotiable|upon request|pm for|on request/i.test(labeledPriceRaw) ? labeledPriceRaw : "Not provided";
   const labeledBeds = pick("bedrooms", "bedroom", "beds", "卧室", "房间");
   const labeledBaths = pick(
     "bathrooms",
@@ -1494,13 +1317,16 @@ function organizeProperty(raw: string): PropertyDraft {
     "家具",
     "装修",
   );
+  // No "Location:" line: read the headline place, then an address line, then the first named place.
+  const labeledLocation = pick("location", "address", "preferred location", "地点", "位置", "地址", "首选地点");
+  const readLocation = labeledLocation !== "Not provided" ? labeledLocation : detectLocation(raw, title);
   return {
     title: title.slice(0, 180),
-    projectName: detectProjectName({ title, rawText: raw, location: "" }),
+    projectName: detectProjectName({ title, rawText: raw, location: readLocation }),
     transaction,
     category,
     type,
-    location:
+    location: readLocation || (
       pick(
         "location",
         "address",
@@ -1522,11 +1348,11 @@ function organizeProperty(raw: string): PropertyDraft {
         : explicitMatch(
             raw,
             /\b(BGC|Bonifacio Global City|Makati(?: City)?|Pasay(?: City)?|Pasig(?: City)?|Parañaque(?: City)?|Mandaluyong(?: City)?|Quezon City|Alabang|Muntinlupa(?: City)?|Tagaytay(?: City)?|Carmona(?:,? Cavite)?|Calamba(?:,? Laguna)?|Sta\.? Rosa(?:,? Laguna)?)\b/i,
-          ),
+          )),
     area:
-      labeledArea !== "Not provided"
+      sizeOnly(labeledArea) !== "Not provided"
         ? labeledArea
-        : explicitArea !== "Not provided"
+        : sizeOnly(explicitArea) !== "Not provided"
           ? explicitArea
           : explicitMatch(
               raw,
@@ -2134,26 +1960,7 @@ function Sidebar({
             Add a property <ArrowRight size={15} />
           </button>
         </div>
-        <button
-          className={`sample-control ${showSamples ? "on" : ""}`}
-          onClick={onToggleSamples}
-          aria-pressed={showSamples}
-        >
-          <span className="sample-control-icon">
-            <Sparkles size={16} />
-          </span>
-          <span>
-            <strong>Sample data</strong>
-            <small>
-              {showSamples
-                ? `${sampleCount} samples visible`
-                : "All samples hidden"}
-            </small>
-          </span>
-          <i>
-            <b />
-          </i>
-        </button>
+        {/* The "Sample data" switch was removed with the sample listings (2026-11-15). */}
         <div className="privacy-note">
           <ShieldCheck size={16} />
           <span>
@@ -5142,7 +4949,7 @@ function Marketplace({
       {filtered.length > 0 && <div className="market-load-more"><span>Showing {Math.min(visibleCount, filtered.length)} of {filtered.length} matching listings</span>{visibleCount < filtered.length && <button className="btn secondary" onClick={() => setVisibleCount(count => count + 24)}>Show 24 more listings</button>}</div>}
       {suggestions.length > 0 && <section className="related-search-results" aria-label="Related listings">
         <h3>Related listings</h3>
-        <p>Different property types that match your other search terms and filters. These are not direct matches.</p>
+        <p>Close matches: a related property type, or a listing that matches all but one of your search words. These are not direct matches.</p>
         <div className={`property-grid ${list ? "list-view" : ""}`}>
           {suggestions.map((property) => (
             <PropertyCard
@@ -11958,7 +11765,8 @@ export default function Home() {
   const [properties, setProperties] = useState<Property[]>([]);
   const [requirementsData, setRequirementsData] = useState<Requirement[]>([]);
   const [profiles, setProfiles] = useState<ProfileSummary[]>([]);
-  const [showSamples, setShowSamples] = useState(true);
+  // Sample data is gone for good; the switch stays off.
+  const [showSamples, setShowSamples] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [toast, setToast] = useState("");
   const [detail, setDetail] = useState<Property | null>(null);
@@ -12017,7 +11825,7 @@ export default function Home() {
   useEffect(() => {
     const savedPreference = window.localStorage.getItem("cbd-show-samples");
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (savedPreference !== null) setShowSamples(savedPreference === "true");
+    if (savedPreference === "true") window.localStorage.removeItem("cbd-show-samples");
     const savedView = window.localStorage.getItem("cbd-force-mobile-view");
     const mobileDevice =
       /Android|iPhone|iPad|iPod|Mobile/i.test(window.navigator.userAgent) ||
@@ -12065,11 +11873,11 @@ export default function Home() {
         };
         if (listingResponse.ok)
           setProperties(
-            (listingPayload.listings ?? []).map(normalizePropertyRecord),
+            (listingPayload.listings ?? []).filter((item) => !item.sample).map(normalizePropertyRecord),
           );
         if (requirementResponse.ok)
           setRequirementsData(
-            (requirementPayload.requirements ?? []).map(
+            (requirementPayload.requirements ?? []).filter((item) => !item.sample).map(
               normalizeRequirementRecord,
             ),
           );
@@ -12078,10 +11886,6 @@ export default function Home() {
       })
       .catch(() => {
         setListingLoadState("error");
-        setProperties(initialProperties.map(normalizePropertyRecord));
-        setRequirementsData(
-          initialRequirements.map(normalizeRequirementRecord),
-        );
       });
   }, [profile]);
 
