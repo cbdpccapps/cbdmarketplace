@@ -107,7 +107,7 @@ function parseOnePost(L) {
     if (/direct to owner/i.test(l)) o.directOwner = true;
     if (!cur && !o.intro && l.length > 50) { o.intro = formal(l, { end: true }); continue; }
     if (l === l.toUpperCase() && /[A-Z]{3}/.test(l) && l.length > 12) { o.tagline = l; continue; }
-    if (cur) { const fl = formal(l); if (fl && !isFiller(fl)) o.sections[cur].push(fl); } else if (!o.intro) o.intro = formal(l, { end: true });
+    if (cur) { const fl = formal(l); if (fl && !isFiller(fl)) o.sections[cur].push(fl); } else if (!o.intro && !/:/.test(l)) o.intro = formal(l, { end: true }); else { const fl = formal(l); if (fl && !isFiller(fl)) (o.sections['Details'] ||= (o.order.push('Details'), [])).push(fl); }
   }
   const t = o.title;
   o.transaction = /lease\s*\/\s*(for )?sale|sale\s*\/\s*(for )?lease/i.test(t) ? 'FOR LEASE / FOR SALE' : /^for sale/i.test(t) ? 'FOR SALE' : 'FOR LEASE';
@@ -124,11 +124,12 @@ function parseOnePost(L) {
   const sz = (kvf(/floor area|lot area|unit size|^area$|^size$/) || blob).match(/[\d,.]+\s?(sqm|sq\.?\s?m)/i); o.size = sz ? sz[0].replace(/\s?(sqm|sq\.?\s?m)/i, ' sqm') : '';
   const lotA = kvf(/lot area/); o.lot = lotA; o.floor = kvf(/floor area/);
   const bed = blob.match(/(\d+)[\s-]?(bedrooms?|br)\b/i); o.beds = bed ? +bed[1] : /studio/i.test(blob) ? 0 : null;
-  const bl = all.filter(b => /toilet|bath|t\s?&\s?b/i.test(b) && !/:/.test(b)); o.baths = kvf(/bath|toilet|t&b/) || (bl.length ? String(bl.reduce((n, b) => n + (parseInt(b) || 1), 0)) : '');
+  const bl = all.filter(b => /toilet|bath|t\s?&\s?b/i.test(b) && !/:/.test(b) && !/maid|driver|staff|helper|quarters|powder|with (private|own)/i.test(b)); o.baths = kvf(/bath|toilet|t&b/) || (bl.length ? String(bl.reduce((n, b) => n + (parseInt(b) || 1), 0)) : '');
   o.parking = (all.find(b => /parking/i.test(b) && !/:/.test(b)) || '').replace(/\s*available for (lease|rent)/i, '').replace(/^optional parking$/i, 'Optional') || kvf(/^parking/);
   const used = new Set(), sec = re => { const ks = o.order.filter(x => !used.has(x) && new RegExp(re.source, "i").test(x)); ks.forEach(k => used.add(k)); return ks.flatMap(k => o.sections[k]); };
   o.rates = sec(/rate|price|charges|\brent/); o.terms = sec(/terms|payment|condition|requirement|rule|polic/); o.highlights = sec(/highlight|amenit|why|advantage|landmark|nearby|accessib|location/); o.details = sec(/details|specification|features|inclusions|description|overview|information|\binfo\b/);
-  const main = o.rates.find(r => /monthly rent|selling price|asking price|^price|^rent|lease rate/i.test(r) && /₱|php|\d/.test(r)) || o.rates.find(r => /₱|php/i.test(r)) || '';
+  const isMain = r => /monthly rent|selling price|asking price|^price|^rent|lease rate|rental rate/i.test(r) && /₱|php|\d/.test(r);
+  const main = o.rates.find(isMain) || o.rates.find(r => /₱|php/i.test(r)) || all.find(isMain) || '';
   o.priceLine = main;
   o.price = main ? (main.includes(':') ? main.split(':').slice(1).join(':').trim() : main) : '';
   let priceNote = '';
@@ -138,7 +139,8 @@ function parseOnePost(L) {
   o.otherRates = o.rates.filter(r => r !== main);
   if (o.otherRates.some(r => /^(price )?negotiable$/i.test(r))) { o.otherRates = o.otherRates.filter(r => !/^(price )?negotiable$/i.test(r)); if (o.price && !/negotiable/i.test(o.price)) o.price += ' (negotiable)'; }
   if (priceNote) o.otherRates.unshift(priceNote);
-  o.avail = (all.find(b => /available|occupancy|turnover|move[- ]in/i.test(b) && !/upon (inquiry|request)|terms|viewing|parking|price|rate|appointment/i.test(b)) || '').replace(/^(availability|available)\s*:\s*/i, '').replace(/^available for /i, '').replace(/^./, c => c.toUpperCase());
+  { const okAv = b => !/upon (inquiry|request)|terms|viewing|parking|price|rate|appointment|subject to/i.test(b);
+    o.avail = (all.find(b => /availab/i.test(b) && okAv(b)) || all.find(b => /occupancy|turnover|move[- ]in/i.test(b) && okAv(b)) || '').replace(/^(expected\s+|target\s+)?(availability|available)\s*(date)?\s*:\s*/i, '').replace(/^available for /i, '').replace(/^./, c => c.toUpperCase()); }
   o.type = detectType(t + ' ' + o.headline);
   if (o.project && o.project === o.project.toUpperCase()) o.project = nicePlace(o.project);
   if (o.location && o.location === o.location.toUpperCase()) o.location = nicePlace(o.location);
@@ -286,9 +288,35 @@ function formal(line, { end = false } = {}) {
   t = t.replace(/\b(\d+)\s+(advance|deposit)\b/gi, (m, n, k) => `${n} ${n === '1' ? 'month' : 'months'} ${k}`).replace(/(\d (?:months?|years?) (?:advance|deposit)) (?=\d)/gi, '$1, ');
   t = t.replace(/^([^:]{2,40}):\s*/, (m, k) => capFirst(k.trim().toLowerCase().replace(KEEPUP, x => x.toUpperCase())) + ': ');
   t = capSentences(t).replace(/[\s,;:-]+$/, '').replace(/^PDCs?$/, 'Post-dated cheques (PDCs)');
+  t = professionalDetail(t);
   return end ? (/[.?]$/.test(t) ? t : t + '.') : t.replace(/\.$/, '');
 }
 const formalList = arr => arr.map(x => formal(x)).filter(Boolean);
+// Conservative wording: do not infer rates, permissions or availability.
+function professionalDetail(text) {
+  return String(text).trim()
+    .replace(/^\(?main road\)?$/i, 'Located along the main road')
+    .replace(/^(?:ideal|good|suitable) for storage only$/i, 'Suitable for storage use only')
+    .replace(/^for storage only$/i, 'For storage use only')
+    .replace(/^updated (?:docs|documents)$/i, 'Property documentation: updated')
+    .replace(/^complete (?:docs|documents)$/i, 'Property documentation: complete')
+    .replace(/^@\s*(.+)$/, 'Address: $1')
+    .replace(/^along (.+)$/i, 'Located along $1')
+    .replace(/^(?:good|ideal) for (.+)$/i, 'Suitable for $1')
+    .replace(/^no pets? allowed$/i, 'Pets are not permitted')
+    .replace(/^no cooking(?: allowed)?$/i, 'Cooking is not permitted')
+    .replace(/\bdocs\b/gi, 'documents');
+}
+function documentDetailGroups(o) {
+  const groups = { 'Property features': [], 'Location and access': [], 'Use restrictions': [], 'Documentation': [] };
+  for (const item of tidyDetails(o)) {
+    const key = /documentation|documents|title\b/i.test(item) ? 'Documentation'
+      : /only|not permitted|not allowed|prohibited|restricted/i.test(item) ? 'Use restrictions'
+      : /^address:|located|\bnear\b|main road|access|walking distance/i.test(item) ? 'Location and access' : 'Property features';
+    groups[key].push(item);
+  }
+  return Object.entries(groups).filter(([, items]) => items.length);
+}
 /* property details only: details and highlights in one list, without lines the big tiles already show */
 function tidyDetails(o) {
   const seen = new Set(), park = String(o.parking || '').toLowerCase();
@@ -298,7 +326,8 @@ function tidyDetails(o) {
     if (/^(monthly |asking |selling )?(rent|rental|rental rate|lease rate|price)\s*:/i.test(d) || /^(price )?negotiable$/i.test(d)) return false;
     if (/^\d+\s+(toilets?\s*(and|&)\s*baths?|t\s?&\s?b)s?$/i.test(d)) return false;
     { const g = k.replace(/\s+(residential )?(unit|condo|condominium|property|space)$/i, ''); if (g !== k && seen.has(g)) return false; }
-    if (/^(building|project|location|address|floor area|lot area|unit size|size)\s*:/i.test(d) || /available for/i.test(d)) return false;
+    if (/^(building|project|location|floor area|lot area|unit size|size)\s*:/i.test(d) || /available for/i.test(d)) return false;
+    if (/^address:\s*/i.test(d) && d.replace(/^address:\s*/i, '').toLowerCase() === String(o.location || '').toLowerCase()) return false;
     if (/^\d+ (bedrooms?|bathrooms?)$/i.test(d) || /^(bedrooms?|bathrooms?)\s*:\s*\d+$/i.test(d) || (park && k === park) || seen.has(k)) return false;
     if (park && /^(with\s+)?\d+\s+(parking\s+)?slots?$/i.test(d)) return false;
     seen.add(k); return true;
@@ -691,6 +720,13 @@ function justify(items, W, H, gap = 8, top = false) {
   return out;
 }
 function afterRender(root) {
+  // compilation cards: never let the details spill out of the card. Shorten the photo row first, then drop the last detail rows.
+  $$('.cp .cards:not(.n1) .card', root).forEach(c => {
+    const ph = $('.cph', c), over = () => c.scrollHeight - c.clientHeight;
+    if (ph && over() > 1) ph.style.height = Math.max(150, ph.offsetHeight - over() - 2) + 'px';
+    const dl = $('dl.facts', c);
+    while (dl && over() > 1 && dl.children.length > 2) { dl.lastElementChild.remove(); dl.lastElementChild.remove(); }
+  });
   $$('[data-jf]', root).forEach(box => {
     const list = JF[+box.dataset.jf] || [];
     if (!list.length) return;
@@ -811,8 +847,7 @@ const onePager = {
     if (o.beds != null) f.push(['Bedrooms', o.beds === 0 ? 'Studio' : String(o.beds)]);
     if (o.baths) f.push(['Bathrooms', o.baths]);
     if (o.parking) f.push(['Parking', shortParking(o.parking)]);
-    const det = tidyDetails(o);
-    if (det.length) f.push(['Details', det.join('; ')]);
+    for (const [label, items] of documentDetailGroups(o)) f.push([label, items.join('; ')]);
     s.facts = f;
     if (o.phone && !s.phone) s.phone = o.phone;
   },
@@ -832,7 +867,7 @@ const onePager = {
     const bullets = rows.flatMap(([a, b]) => (grouped.test(a.trim()) || b.includes(';'))
       ? b.split(';').map(x => x.trim()).filter(Boolean).map(x => `<li>${esc(x)}</li>`)
       : [`<li><b>${esc(a.trim())}:</b> ${esc(b)}</li>`]);
-    const factHTML = bullets.length ? `<div class="fact blk"><dd><ul>${bullets.join('')}</ul></dd></div>` : '';
+    const factHTML = rows.map(([label, value]) => `<div class="fact blk"><dt>${esc(label)}</dt><dd><ul>${value.split(';').map(x => x.trim()).filter(Boolean).map(x => `<li>${esc(x)}</li>`).join('')}</ul></dd></div>`).join('');
     const html = `<div class="pg op">
 ${kitTop('S02', 1263, 893, 'navy', .41)}
 <div class="L">
@@ -1024,11 +1059,14 @@ const report = {
 const newItem = (pt = 'Condo') => ({ raw: '', child: false, building: '', street: '', sqm: '', beds: '', baths: '', cond: ptOf(pt).conds[0], price: '', rent: '', dues: '', avail: 'Now', facts: '', photos: [] });
 const filledItem = i => !!(i.building || i.street || i.sqm || i.price || i.rent || (i.photos && i.photos.length) || (i.beds !== '' && i.beds != null));
 /* deck title made from the listings themselves: "BGC Office Spaces for Lease", or "Serendra Condos for Lease" when every listing is in one project */
+// listings of different types in one deck (e.g. a condo and a house): 'Homes' if all residential, else 'Properties'
+const compMixed = items => { const ts = [...new Set(items.map(o => o.ptype).filter(Boolean))]; return ts.length > 1 ? (ts.every(t => ptOf(t).res) ? 'Homes' : 'Properties') : ''; };
 function compTitle(s) {
   const items = s.items.filter(filledItem), N = items.length; if (!N) return { cover: '', head: '' };
   const sale = leaseOrSale(s.transaction) === 'Sale';
-  const many = { 'Condo': 'Condos', 'House and lot': 'Houses', 'Office': 'Office Spaces', 'Commercial / warehouse': 'Commercial Spaces', 'Lot / land': 'Lots' }[s.ptype] || ptOf(s.ptype).plural;
-  const type = N === 1 ? kindLabel(s.ptype) : many;
+  const mixed = compMixed(items);
+  const many = mixed || { 'Condo': 'Condos', 'House and lot': 'Houses', 'Office': 'Office Spaces', 'Commercial / warehouse': 'Commercial Spaces', 'Lot / land': 'Lots' }[s.ptype] || ptOf(s.ptype).plural;
+  const type = N === 1 ? kindLabel(items[0].ptype || s.ptype) : many;
   const blds = [...new Set(items.map(o => String(o.building || '').trim().toLowerCase()).filter(Boolean))];
   const one = blds.length === 1 && items.every(o => String(o.building || '').trim()) ? String(items[0].building).trim() : '';
   const base = one ? `${one} ${type}` : `${s.area ? s.area + ' ' : ''}${type}`;
@@ -1055,7 +1093,12 @@ const compilation = {
       const sum = [it.building || it.street, it.sqm ? it.sqm + ' sqm' : ''].filter(Boolean).join(' · ');
       const b = section(f, `Listing ${i + 1}`, { hint: sum || 'raw details and photos' });
       const fr = field(it, 'raw', 'Raw details', { rows: 5, ph: 'Paste this listing: a post, Viber message or rough notes. Any language.' });
-      $('textarea', fr).addEventListener('input', () => { it.child = false; });
+      const ta = $('textarea', fr);
+      ta.addEventListener('input', () => { it.child = false; it._auto = true; });
+      // fill this listing on its own after a paste, or when the box is left, so the card never shows an unread listing
+      const auto = () => { if (!it._auto || !String(it.raw || '').trim() || ED.dirty) return; it._auto = false; this.fillAll(); rebuild(); refresh(); toast('Listing details filled from the raw text.'); };
+      ta.addEventListener('paste', () => { it._auto = true; setTimeout(auto, 80); });
+      ta.addEventListener('change', () => setTimeout(auto, 250));
       b.append(fr);
       b.append(el(`<span class="small">${pt.office ? 'Photos of this listing: real interiors only, never lobby or facade (up to 4)' : 'Photos of this listing (up to 4)'}</span>`), gallery(it.photos, { max: 4, title: 'photos' }));
       if (s.items.length > 1) { const rm = btn('Remove this listing', () => { s.items.splice(i, 1); rebuild(); refresh(); }, 'sm ghost'); rm.style.alignSelf = 'flex-start'; b.append(rm); }
@@ -1123,7 +1166,7 @@ const compilation = {
       s.items = src.map(({ o, keep, raw, child, photos }) => {
         if (keep) return keep;
         const it = newItem(s.ptype), blob = (o.title + ' ' + o.details.join(' ') + ' ' + o.highlights.join(' ')).toLowerCase();
-        it.photos = photos; it.raw = raw; it.child = child;
+        it.photos = photos; it.raw = raw; it.child = child; it.ptype = PTYPES[o.type] ? o.type : '';
         it.building = o.project; it.street = nicePlace(o.location.split(',')[0] || '');
         if (s.area) { const ar = new RegExp('(^|[\\s,])' + s.area.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$', 'i'); it.street = it.street.replace(ar, '').replace(/[\s,]+$/, ''); if (AREAS.some(([re, a]) => a === s.area && re.test(it.street) && it.street.split(' ').length <= 3 && !/\d|\b(st|street|ave|avenue|road|rd|blvd|drive)\b/i.test(it.street))) it.street = ''; }
         it.sqm = num(o.size) || ''; it.beds = o.beds ?? ''; it.baths = num(o.baths) || '';
@@ -1153,7 +1196,7 @@ const compilation = {
     }));
   },
   pages() {
-    const s = { ...this.state, items: this.state.items.filter(filledItem) }, T = compTitle(s), pt = ptOf(s.ptype), kind = pt.kind, sale = leaseOrSale(s.transaction) === 'Sale';
+    const s = { ...this.state, items: this.state.items.filter(filledItem) }, T = compTitle(s), mixed = compMixed(s.items), pt = mixed ? { ...ptOf(s.ptype), kind: mixed === 'Homes' ? 'Home' : 'Property', plural: mixed } : ptOf(s.ptype), kind = pt.kind, sale = leaseOrSale(s.transaction) === 'Sale';
     if (!s.items.length) return [{ html: `<div class="pg cp cover"><img class="sweep" src="${A}CBD_S04_Corner-Sweep_White_16x9.png" alt=""><img class="logo" src="${LOGO_W}" alt=""><div class="cv"><div class="lbl">Listing compilation</div><h1>Paste your listings to start</h1><p class="lead">Paste the raw details of each listing in its own box on the left and press Fill details, then add photos. The deck builds itself from what you paste: condos, houses, offices, commercial spaces or lots.</p></div></div>`, w: 1280, h: 720 }];
     const O = s.items.map(i => ({ ...i, sqm: num(i.sqm) || 0, beds: i.beds === '' || i.beds == null ? null : +i.beds }));
     const by = s.groupBy === 'Auto' ? (O.length <= 3 ? 'None' : pt.group) : s.groupBy;
@@ -1162,7 +1205,7 @@ const compilation = {
     const N = O.length, fmt = x => x.toLocaleString('en-US');
     const sized = O.filter(o => o.sqm), lo = sized.length ? Math.floor(sized[0].sqm / 10) * 10 : 0, hiR = sized.length ? sized[sized.length - 1].sqm : 0;
     const hi = hiR >= 1000 ? Math.floor(hiR / 100) * 100 : Math.floor(hiR / 10) * 10;
-    const range = sized.length ? (lo === hi || N === 1 ? `${fmt(Math.round(sized[0].sqm))} sqm` : `${fmt(lo)} – ${fmt(hi)} sqm`) : '';
+    const range = sized.length ? (lo === hi || N === 1 ? `${fmt(Math.round(sized[0].sqm))} sqm` : N <= 3 ? `${fmt(Math.round(sized[0].sqm))} – ${fmt(Math.round(hiR))} sqm` : `${fmt(lo)} – ${fmt(hi)} sqm`) : '';
     const one = N === 1 ? kind : pt.plural;
     const out = [], logoW = `<img class="logo" src="${LOGO_W}" alt="">`;
     const nb = new Set(O.map(o => (o.building || '').trim().toLowerCase()).filter(Boolean)).size;
@@ -1191,7 +1234,7 @@ const compilation = {
       else if (!sale && !pt.land) rows.push(['Building dues', dues ? peso(dues) + ' per sqm a month' : 'To confirm']);
       kvLines(o.facts).forEach(r => rows.push(r));
       const condTxt = pt.land || o.cond === 'To confirm' ? '' : o.cond.toLowerCase() + ' ';
-      const title = [pt.res ? unitConfig(s.ptype, o.beds) : kindLabel(s.ptype), o.sqm ? area(o.sqm) + ' sqm' : ''].filter(Boolean).join(' · ');
+      const ipt = o.ptype || s.ptype, title = [ptOf(ipt).res ? unitConfig(ipt, o.beds) : kindLabel(ipt), o.sqm ? area(o.sqm) + ' sqm' : ''].filter(Boolean).join(' · ');
       const where = [o.street, s.area].filter(Boolean).join(', ');
       const tags = [pt.land || (!pt.office && o.cond === 'To confirm') ? '' : `<span class="cond">${esc(o.cond === 'To confirm' ? 'Condition to confirm' : o.cond)}</span>`, `<span>Available ${esc(/^now/i.test(o.avail) ? 'now' : o.avail)}</span>`].join('');
       return `<div class="card" style="--cc:${pt.land ? '#1C2577' : cc};--ct:${ct}">
@@ -1526,7 +1569,7 @@ const LP_VARIANTS = [
       const t = LP.tiles(s), rowsN = t.length > 3 ? 2 : 1, tileH = rowsN === 2 ? (H > 1080 ? 210 : 165) : (H > 1080 ? 300 : 230);
       const top = H - 152 - 34 - (tileH * rowsN + 16 * (rowsN - 1));
       return `${LP.hero(s, `left:0;right:0;top:0;height:${top + 80}px`)}<div class="abs" style="left:0;right:0;top:0;height:${top + 80}px;background:linear-gradient(180deg,rgba(255,255,255,.92) 0%,rgba(255,255,255,.5) 30%,rgba(255,255,255,0) 52%,rgba(244,245,248,.0) 80%,#F4F5F8 100%)"></div><div class="abs" style="left:0;right:0;top:${top + 80}px;bottom:0;background:#F4F5F8"></div>
-      <div class="abs center" style="top:40px;gap:12px;padding:0 50px">${s.showLogo ? `<img src="${LOGO_N}" style="height:94px" alt="">` : ''}<h1 class="hl" data-fitw="40" style="font-size:${LP.long(s) ? 64 : 78}px;white-space:${LP.long(s) ? 'normal' : 'nowrap'};max-width:100%;text-align:center;line-height:1.06">${LP.name(s)}</h1><div data-fitw="22" style="font:700 34px Montserrat;color:#1C2577;letter-spacing:.05em;white-space:nowrap;max-width:100%">${LP.type(s)}</div>${LP.tx(s)}</div>
+      <div class="abs center" style="top:40px;gap:12px;padding:0 50px">${s.showLogo ? `<img src="${LOGO_N}" style="height:76px" alt="">` : ''}<h1 class="hl" data-fitw="40" style="font-size:${LP.long(s) ? 64 : 78}px;white-space:${LP.long(s) ? 'normal' : 'nowrap'};max-width:100%;text-align:center;line-height:1.06">${LP.name(s)}</h1><div data-fitw="22" style="font:700 34px Montserrat;color:#1C2577;letter-spacing:.05em;white-space:nowrap;max-width:100%">${LP.type(s)}</div>${LP.tx(s)}</div>
       <div class="abs center" style="top:${top - 84}px;padding:0 44px">${LP.chips(s)}</div>
       ${t.length ? `<div class="tiles" style="top:${top}px;grid-template-rows:repeat(${rowsN},${tileH}px)">${t.map(x => `<div class="tile"><div class="ph" style="background-image:url(${x.src})"></div>${x.label ? `<span>${esc(x.label)}</span>` : ''}</div>`).join('')}</div>` : `<div class="abs" style="left:44px;right:44px;top:${top}px;height:${tileH}px"><div class="nophoto"><b>Add 3 or 6 tile photos</b></div></div>`}
       ${s.price ? `<div class="abs center" style="top:${top - 176}px;padding:0 44px"><div style="background:#1C2577;color:#fff;border-radius:20px;padding:12px 28px;font:800 44px Montserrat;white-space:nowrap">${esc(s.price)}</div></div>` : ''}
@@ -1535,14 +1578,14 @@ const LP_VARIANTS = [
   },
   {
     name: 'Option 2 · Full photo + glass panel', fn: (s, H) => `${LP.hero(s, 'inset:0')}<div class="abs" style="inset:0;background:linear-gradient(180deg,rgba(20,27,94,.55) 0%,rgba(20,27,94,0) 28%,rgba(20,27,94,0) 45%,rgba(20,27,94,.75) 100%)"></div>
-      ${s.showLogo ? `<img class="abs" src="${LOGO_W}" style="left:56px;top:46px;height:94px" alt="">` : ''}
+      ${s.showLogo ? `<img class="abs" src="${LOGO_W}" style="left:56px;top:46px;height:76px" alt="">` : ''}
       <div class="abs" style="left:56px;right:56px;bottom:184px;display:flex;flex-direction:column;gap:16px">${s.tiles.length ? `<div style="display:grid;grid-template-columns:repeat(${Math.min(3, s.tiles.length)},1fr);gap:14px;height:${H > 1080 ? 210 : 150}px">${s.tiles.slice(0, 3).map(x => `<div class="tile"><div class="ph" style="background-image:url(${x.src})"></div>${x.label ? `<span>${esc(x.label)}</span>` : ''}</div>`).join('')}</div>` : ''}<div class="glass" style="position:relative;padding:36px 44px;display:flex;flex-direction:column;gap:18px"><h1 class="hl" data-fitw="40" style="color:#fff;font-size:${LP.long(s) ? 62 : 76}px;white-space:${LP.long(s) ? 'normal' : 'nowrap'};max-width:100%;line-height:1.06">${LP.name(s)}</h1><div style="display:flex;align-items:center;gap:18px;flex-wrap:wrap"><span style="font:700 32px Montserrat;color:#DDE1F5;letter-spacing:.05em">${LP.type(s)}</span>${LP.tx(s, true)}</div><div style="display:flex;flex-direction:column;align-items:flex-start;gap:16px">${LP.chips(s).replace('class="chips ', 'class="chips gl ')}${s.price ? `<b style="font:800 46px Montserrat;white-space:nowrap">${esc(s.price)}</b>` : ''}</div></div></div>
       ${kit('S07', 1080, H, 'white')}<div class="abs center" style="bottom:46px;color:#1C2577">${LP.ct(s).replace('class="ct"', 'class="ct inv"')}</div>`
   },
   {
     name: 'Option 3 · Navy side panel', fn: (s, H) => {
       const t = s.tiles.slice(0, 2);
-      return `<div class="abs dk" style="left:0;top:0;bottom:0;width:470px;background:linear-gradient(135deg,#1C2577,#141B5E);padding:56px 44px;display:flex;flex-direction:column;gap:24px">${s.showLogo ? `<img src="${LOGO_W}" style="height:92px;align-self:flex-start" alt="">` : ''}<h1 class="hl" style="color:#fff;font-size:72px;white-space:normal;margin-top:auto;max-width:100%;line-height:1.08" data-fitw="34">${LP.name(s)}</h1><div style="font:700 29px/1.25 Montserrat;color:#DDE1F5;letter-spacing:.05em">${LP.type(s)}</div><div>${LP.tx(s, true)}</div>${LP.chips(s).replace('class="chips ', 'class="chips col3 ')}${s.price ? `<b data-fitw="26" style="font:800 44px Montserrat;color:#fff;white-space:nowrap;max-width:100%">${esc(s.price)}</b>` : ''}<div style="margin-top:auto;color:#fff;display:flex;flex-direction:column;gap:14px;font:600 25px Poppins">${[s.phone, s.phone2].filter(Boolean).map(p => `<span style="display:flex;gap:12px;align-items:center">${ic('phone', 'wci')}${esc(p)}</span>`).join('')}${s.email ? `<span style="display:flex;gap:12px;align-items:center">${ic('mail', 'wci')}${esc(s.email)}</span>` : ''}</div></div>
+      return `<div class="abs dk" style="left:0;top:0;bottom:0;width:470px;background:linear-gradient(135deg,#1C2577,#141B5E);padding:56px 44px;display:flex;flex-direction:column;gap:24px">${s.showLogo ? `<img src="${LOGO_W}" style="height:76px;align-self:flex-start" alt="">` : ''}<h1 class="hl" style="color:#fff;font-size:72px;white-space:normal;margin-top:auto;max-width:100%;line-height:1.08" data-fitw="34">${LP.name(s)}</h1><div style="font:700 29px/1.25 Montserrat;color:#DDE1F5;letter-spacing:.05em">${LP.type(s)}</div><div>${LP.tx(s, true)}</div>${LP.chips(s).replace('class="chips ', 'class="chips col3 ')}${s.price ? `<b data-fitw="26" style="font:800 44px Montserrat;color:#fff;white-space:nowrap;max-width:100%">${esc(s.price)}</b>` : ''}<div style="margin-top:auto;color:#fff;display:flex;flex-direction:column;gap:14px;font:600 25px Poppins">${[s.phone, s.phone2].filter(Boolean).map(p => `<span style="display:flex;gap:12px;align-items:center">${ic('phone', 'wci')}${esc(p)}</span>`).join('')}${s.email ? `<span style="display:flex;gap:12px;align-items:center">${ic('mail', 'wci')}${esc(s.email)}</span>` : ''}</div></div>
       ${LP.hero(s, `left:470px;right:0;top:0;bottom:${t.length ? Math.round(H * .33) : 0}px`)}
       ${t.length ? `<div class="abs" style="left:470px;right:0;bottom:0;height:${Math.round(H * .33)}px;display:grid;grid-template-columns:repeat(${t.length},1fr);gap:6px;padding-top:6px;background:#fff">${t.map(x => `<div class="ph" style="position:relative;background-image:url(${x.src})">${x.label ? `<span style="position:absolute;left:14px;bottom:12px;background:#fff;color:#1C2577;font:700 13px Poppins;letter-spacing:.08em;padding:4px 12px;border-radius:99px;text-transform:uppercase">${esc(x.label)}</span>` : ''}</div>`).join('')}</div>` : ''}`;
     }
@@ -1883,7 +1926,6 @@ const ED = {
     if (a === 'text') {
       if (!this.hasText(n)) { const t = [...n.querySelectorAll('*')].find(c => this.hasText(c)); if (t) this.select(t); else return toast('This item has no text. Use Image or Remove instead.'); }
       this.snapshot(pg); const s = this.sel;
-      // Edited placeholder words are real content and must survive export.
       if (s.classList.contains('hint')) { s.classList.remove('hint'); s.style.opacity = ''; }
       s.contentEditable = 'true'; s.focus();
       const rg = document.createRange(); rg.selectNodeContents(s); const se = getSelection(); se.removeAllRanges(); se.addRange(rg);

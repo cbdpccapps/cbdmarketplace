@@ -27,7 +27,7 @@
 .op .L{position:absolute;left:32px;top:62px;width:711px;bottom:96px;display:flex;flex-direction:column}
 .op .R{position:absolute;left:775px;top:0;right:0;bottom:0;background:#F4F5F8;padding:66px 30px 84px 29px;display:flex;flex-direction:column;gap:12px}
 .op .head{display:flex;align-items:center;gap:14px;height:84px}
-.op .head img{height:80px}
+.op .head img{height:66px}
 .op .head .tr{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
 .op .head .tr b{font:700 17px Montserrat;color:#1C2577;letter-spacing:.04em;text-transform:uppercase}
 .op .lt{font:600 10.5px Poppins;letter-spacing:.2em;color:#7F8498;text-transform:uppercase;margin-top:14px}
@@ -73,9 +73,9 @@
 .rp .in .hd{display:flex;align-items:flex-start;justify-content:space-between}
 .rp .in .hd .lbl{color:#7F8498;font-size:11px}
 .rp .in .hd h2{font:700 34px/1.1 Montserrat;color:#1C2577;margin:4px 0 0}
-.rp .in .hd img{height:46px}
+.rp .in .hd img{height:40px}
 .rp .cover-l{position:absolute;left:0;top:0;bottom:0;width:58%;padding:52px 56px 100px;display:flex;flex-direction:column}
-.rp .cover-l img.logo{height:58px;align-self:flex-start}
+.rp .cover-l img.logo{height:50px;align-self:flex-start}
 .rp .cover-l .lbl{color:#7F8498;margin-top:auto}
 .rp .cover-l h1{font:800 54px/1.05 Montserrat;color:#1C2577;margin:12px 0 0}
 .rp .cover-l p{font-size:15px;line-height:1.55;color:#3A3F5C;margin:16px 0 0;max-width:560px}
@@ -107,7 +107,7 @@
 .rp .det .side ul{margin:10px 0 0;padding-left:18px;font-size:13px;line-height:1.55}
 .rp .close{position:absolute;inset:0;background:linear-gradient(135deg,#1C2577,#141B5E);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center}
 .rp .close img.sw{position:absolute;right:0;bottom:0;width:100%;height:100%;object-fit:cover;opacity:1}
-.rp .close img.logo{height:90px;position:relative}
+.rp .close img.logo{height:74px;position:relative}
 .rp .close .lbl{color:#DDE1F5;position:relative}
 .rp .close .ct{position:relative;font:600 20px Poppins;display:flex;gap:26px}
 .rp .close .tg{position:relative;font:500 12px Poppins;letter-spacing:.3em;color:#C9CCD6}
@@ -116,7 +116,7 @@
 .cp{width:1280px;height:720px}
 .cp.cover{background:linear-gradient(135deg,#1C2577,#141B5E);color:#fff}
 .cp.cover .sweep{position:absolute;inset:0;width:100%;height:100%}
-.cp.cover .logo{position:absolute;left:60px;top:44px;height:88px}
+.cp.cover .logo{position:absolute;left:60px;top:44px;height:70px}
 .cp.cover .cv{position:absolute;left:60px;top:150px;width:720px}
 .cp.cover .lbl{color:#DDE1F5;font-size:11.5px}
 .cp.cover h1{font:700 52px/1.12 Montserrat;margin:14px 0 0}
@@ -126,14 +126,14 @@
 .cp.cover .stats b{display:block;font:700 34px Montserrat}
 .cp.cover .stats span{font:500 10.5px Poppins;letter-spacing:.2em;text-transform:uppercase;color:#DDE1F5}
 .cp.cover .tg{position:absolute;left:60px;bottom:50px;font:500 11.5px Poppins;letter-spacing:.3em;color:#DDE1F5}
-.cp.cover .biglogo{position:absolute;left:50%;top:50%;width:480px;transform:translate(-50%,-50%)}
+.cp.cover .biglogo{position:absolute;left:50%;top:50%;width:400px;transform:translate(-50%,-50%)}
 .cp.inner{background:#F4F5F8}
 .cp.inner .band-top{position:absolute;left:0;top:0;width:100%;height:122px;background:linear-gradient(135deg,#1C2577,#141B5E)}
 .cp.inner .band-top::after{content:"";position:absolute;left:0;right:0;bottom:-14px;height:14px;background:linear-gradient(90deg,#8E93A6,#C9CCD6 25%,#F4F5F8 50%,#C9CCD6 75%,#8E93A6)}
 .cp.inner header{position:absolute;left:44px;right:44px;top:24px;display:flex;justify-content:space-between;align-items:center;color:#fff}
 .cp.inner header .lbl{color:#DDE1F5;font-size:10.5px}
 .cp.inner header h1{font:700 28px Montserrat;margin:6px 0 0}
-.cp.inner header img{height:84px}
+.cp.inner header img{height:66px}
 .cp.inner .cards{position:absolute;left:44px;right:44px;top:152px;bottom:70px;display:grid;grid-template-columns:repeat(3,1fr);gap:18px;grid-template-rows:1fr}
 .cp .card{background:#fff;border:1px solid #DDE0EA;border-radius:14px;box-shadow:0 3px 12px rgba(28,37,119,.08);padding:12px 12px 6px;display:flex;flex-direction:column;border-top:4px solid var(--cc,#C9CCD6);min-height:0}
 .cp .card .cph{flex:1;min-height:188px;position:relative}
@@ -165,7 +165,7 @@
 .po.tall{height:1350px}
 .po .circ{position:absolute;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#ECEEF4 70%);box-shadow:0 20px 50px rgba(28,37,119,.07)}
 .po .dots{position:absolute;width:170px;height:120px;background-image:radial-gradient(#C9CCD6 2.2px,transparent 2.4px);background-size:20px 20px;opacity:.8}
-.po .logo{height:96px}
+.po .logo{height:78px}
 .po .pill{display:inline-block;background:#1C2577;color:#fff;font:700 24px Montserrat;letter-spacing:.06em;padding:13px 34px;border-radius:99px;text-transform:uppercase}
 .po .pill.w{background:#fff;color:#1C2577}
 .po .sub{font:700 17px Poppins;letter-spacing:.14em;color:#1C2577;text-transform:uppercase;display:flex;align-items:center;gap:16px}
@@ -237,8 +237,8 @@
 .rq4{width:794px;height:1123px;background:#fff}
 .rq4 .rtop{position:absolute;left:0;right:0;top:0;height:96px;background:linear-gradient(135deg,#1C2577,#141B5E);display:flex;align-items:center;justify-content:space-between;padding:0 44px}
 .rq4 .rtop::after{content:"";position:absolute;left:0;right:0;bottom:-4px;height:4px;background:linear-gradient(90deg,#7F8498,#E3E5EB,#9EA3B5)}
-.rq4 .rtop img{height:76px}
-.rq4 .rtop.sm{height:96px}.rq4 .rtop.sm img{height:76px}
+.rq4 .rtop img{height:64px}
+.rq4 .rtop.sm{height:96px}.rq4 .rtop.sm img{height:64px}
 .rq4 .rtr{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
 .rq4 .rpill{background:linear-gradient(#fff,#E3E5EB);color:#141B5E;font:700 13px Montserrat;letter-spacing:.08em;padding:6px 16px;border-radius:99px;border:1px solid #9EA3B5}
 .rq4 .tagdo.w{background:#fff;color:#1C2577}
@@ -471,3 +471,5 @@
 
 .po .urgcorner .urg{font-size:24px;white-space:normal;text-align:left;line-height:1.2;padding:10px 24px 10px 12px}
 .po .urgcorner .urg .ic{flex:none}
+
+.lp .chips.gl{flex-wrap:nowrap}.lp .chips.gl span{white-space:nowrap}
