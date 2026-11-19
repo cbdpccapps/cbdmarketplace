@@ -1656,6 +1656,254 @@ function newBar() {
   }, 'sm'));
   return b;
 }
+/* =====================================================================
+   EDIT IN PREVIEW: change, add, resize, hide, remove and duplicate anything on the design itself.
+   While it is on, form changes do not redraw the preview (that would wipe the edits); Reset edits redraws.
+   Edits live in the preview only, so the PNG/PDF downloads include them. Switching tool or reloading resets them.
+   ===================================================================== */
+const ED = {
+  on: false, dirty: false, sel: null, undo: [], box: null, bar: null, file: null, raf: 0, drag: null,
+  scaleOf(pg) { return pg.getBoundingClientRect().width / pg.offsetWidth || 1; },
+  pgOf(n) { return n && n.closest ? n.closest('#preview .pg') : null; },
+  hasText(n) { return [...n.childNodes].some(c => c.nodeType === 3 && c.textContent.trim()); },
+  isImg(n) { return n.tagName === 'IMG' || (getComputedStyle(n).backgroundImage || 'none') !== 'none'; },
+  imgTarget(n) {
+    const pg = this.pgOf(n);
+    for (let x = n; x && x !== pg; x = x.parentElement) {
+      if (this.isImg(x)) return x;
+      const d = $$('img,.ph,[style*="background-image"]', x).find(q => this.isImg(q)); if (d) return d;
+    }
+    return n;
+  },
+  photos() {
+    // photos already added anywhere in CBD Studio, newest design first
+    const out = [], seen = new Set(), add = a => (a || []).forEach(x => { const src = x && (x.src || x); if (typeof src === 'string' && !seen.has(src)) { seen.add(src); out.push(src); } });
+    [cur, ...TOOLS.filter(t => t !== cur)].forEach(t => IMGKEYS.forEach(k => add(t.state[k])));
+    return out.slice(0, 40);
+  },
+  setPhoto(src) {
+    const n = this.sel, pg = this.pgOf(n); if (!n || !pg) return;
+    this.snapshot(pg);
+    const t = this.imgTarget(n);
+    if (t.tagName === 'IMG') t.src = src;
+    else { t.style.backgroundImage = `url(${src})`; t.style.backgroundSize = t.style.backgroundSize || 'cover'; t.style.backgroundPosition = t.style.backgroundPosition || 'center'; }
+    t.closest('.nophoto')?.classList.remove('nophoto');
+    this.sheet.hidden = true; toast('Photo changed.');
+  },
+  openSheet(kind) {
+    const n = this.sel; if (!n) return toast('Tap something on the design first.');
+    const sw = ['#1C2577', '#141B5E', '#FFFFFF', '#F4F5F8', '#E6E8EE', '#C9CCD6', '#9EA3B5', '#7F8498', '#3A3F5C', '#DDE1F5', '#111111'];
+    const all = ['#000000', '#444444', '#888888', '#CCCCCC', '#D32F2F', '#E53935', '#F4511E', '#FB8C00', '#FFB300', '#FDD835', '#C0CA33', '#7CB342', '#43A047', '#00897B', '#00ACC1', '#039BE5', '#1E88E5', '#3949AB', '#5E35B1', '#8E24AA', '#D81B60', '#F06292', '#8D6E63', '#5D4037', '#C9A227', '#B8860B'];
+    ED.recent = ED.recent || [];
+    const cs = getComputedStyle(n), hex = c => { const m = String(c).match(/\d+/g); return m ? '#' + m.slice(0, 3).map(v => (+v).toString(16).padStart(2, '0')).join('') : '#1c2577'; };
+    let h = '';
+    if (kind === 'photo') {
+      const ph = this.photos();
+      h = `<b>Change photo</b><div class="edgrid">${ph.map(src => `<button class="edph" data-src="${esc(src)}" style="background-image:url(${src})" title="Use this photo"></button>`).join('')}</div>
+        ${ph.length ? '' : '<p class="small">No photos added yet in CBD Studio.</p>'}<div class="edrow"><button data-s="upload">⤒ Upload a new photo</button><button data-s="fill">Fill the box</button><button data-s="fit">Show whole photo</button><button data-s="close">Close</button></div>`;
+    }
+    if (kind === 'color') {
+      h = `<b>Colour</b><div class="edrow edtabs"><button data-s="mode" data-m="text" class="on">Text colour</button><button data-s="mode" data-m="fill">Fill colour</button></div>
+        <span class="small">CBD colours</span><div class="edsw">${sw.map(c => `<button data-c="${c}" style="background:${c}" title="${c}"></button>`).join('')}<button data-c="transparent" class="edclear" title="No fill">∅</button></div>
+        <span class="small">All colours</span><div class="edsw">${all.map(c => `<button data-c="${c}" style="background:${c}" title="${c}"></button>`).join('')}</div>
+        ${ED.recent.length ? `<span class="small">Recent</span><div class="edsw">${ED.recent.map(c => `<button data-c="${c}" style="background:${c}" title="${c}"></button>`).join('')}</div>` : ''}
+        <div class="edsw"><label class="edpick">Any colour<input type="color" value="${hex(cs.color)}"></label><label class="edpick">Code<input class="edhex" type="text" maxlength="7" placeholder="#1C2577" value="${hex(cs.color).toUpperCase()}"></label><button data-s="hex">Apply code</button></div>
+        <div class="edrow"><button data-s="close">Close</button></div>`;
+    }
+    if (kind === 'font') {
+      h = `<b>Font</b><div class="edrow"><button data-f="family" data-v="Montserrat" style="font-family:Montserrat;font-weight:700">Montserrat</button><button data-f="family" data-v="Poppins" style="font-family:Poppins">Poppins</button></div>
+        <div class="edrow">${[['Regular', 400], ['Medium', 500], ['SemiBold', 600], ['Bold', 700], ['ExtraBold', 800]].map(([l, w]) => `<button data-f="weight" data-v="${w}" style="font-weight:${w}">${l}</button>`).join('')}</div>
+        <div class="edrow"><button data-f="italic"><i>Italic</i></button><button data-f="caps">AA Caps</button><button data-f="align" data-v="left">⟸ Left</button><button data-f="align" data-v="center">≡ Centre</button><button data-f="align" data-v="right">Right ⟹</button></div>
+        <p class="small">CBD uses two fonts: Montserrat for headlines and prices, Poppins for the rest.</p><div class="edrow"><button data-s="close">Close</button></div>`;
+    }
+    this.sheet.innerHTML = h; this.sheet.dataset.kind = kind; this.sheet.dataset.mode = 'text'; this.sheet.hidden = false;
+  },
+  textNodes(n) { return [n, ...n.querySelectorAll('*')].filter(x => this.hasText(x) && !x.closest('svg')); },
+  paint(c) {
+    const n = this.sel, pg = this.pgOf(n); if (!n || !pg) return;
+    if (c !== 'transparent') { this.recent = [c, ...(this.recent || []).filter(x => x.toLowerCase() !== c.toLowerCase())].slice(0, 10); }
+    this.snapshot(pg);
+    if (this.sheet.dataset.mode === 'fill') { n.style.background = c === 'transparent' ? 'transparent' : c; if (c !== 'transparent') n.style.backgroundImage = 'none'; }
+    else this.textNodes(n).forEach(x => { x.style.color = c; x.style.webkitTextFillColor = c; });
+  },
+  sheetInput(e) { if (e.target.type === 'color') { this.undoMerge = true; this.paint(e.target.value); } },
+  async sheetClick(e) {
+    const b = e.target.closest('button'); if (!b) return;
+    const n = this.sel, pg = this.pgOf(n);
+    if (b.dataset.s === 'close') { this.sheet.hidden = true; return; }
+    if (b.dataset.src) return this.setPhoto(b.dataset.src);
+    if (b.dataset.s === 'upload') { const src = await this.pick(); if (src) this.setPhoto(src); return; }
+    if (b.dataset.s === 'fill' || b.dataset.s === 'fit') { if (!n) return; this.snapshot(pg); const t = this.imgTarget(n); if (t.tagName === 'IMG') t.style.objectFit = b.dataset.s === 'fill' ? 'cover' : 'contain'; else { t.style.backgroundSize = b.dataset.s === 'fill' ? 'cover' : 'contain'; t.style.backgroundRepeat = 'no-repeat'; t.style.backgroundPosition = 'center'; } return; }
+    if (b.dataset.s === 'mode') { this.sheet.dataset.mode = b.dataset.m; $$('.edtabs button', this.sheet).forEach(x => x.classList.toggle('on', x === b)); return; }
+    if (b.dataset.c) return this.paint(b.dataset.c);
+    if (b.dataset.s === 'hex') { let v = ($('.edhex', this.sheet).value || '').trim(); if (!v.startsWith('#')) v = '#' + v; if (!/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(v)) return toast('Type a colour code like #1C2577.'); return this.paint(v); }
+    if (b.dataset.f && n) {
+      this.snapshot(pg);
+      const f = b.dataset.f, v = b.dataset.v, xs = this.textNodes(n);
+      if (f === 'family') xs.forEach(x => { x.style.fontFamily = v + ', Poppins, Arial, sans-serif'; const w = +getComputedStyle(x).fontWeight; if (v === 'Montserrat' && w < 500) x.style.fontWeight = 500; if (v === 'Poppins' && w > 700) x.style.fontWeight = 700; });
+      if (f === 'weight') xs.forEach(x => { const fam = getComputedStyle(x).fontFamily; x.style.fontWeight = /Montserrat/i.test(fam) ? Math.max(500, +v) : Math.min(700, +v); });
+      if (f === 'italic') xs.forEach(x => { x.style.fontStyle = getComputedStyle(x).fontStyle === 'italic' ? 'normal' : 'italic'; });
+      if (f === 'caps') xs.forEach(x => { x.style.textTransform = getComputedStyle(x).textTransform === 'uppercase' ? 'none' : 'uppercase'; });
+      if (f === 'align') { n.style.textAlign = v; if (getComputedStyle(n).display.includes('flex')) { n.style.alignItems = v === 'left' ? 'flex-start' : v === 'right' ? 'flex-end' : 'center'; n.style.justifyContent = n.style.alignItems; } }
+    }
+  },
+  snapshot(pg) {
+    this.dirty = true;
+    if (this.undoMerge) { this.undoMerge = false; if (this.lastColorSnap === this.sel && this.undo.length) return; }
+    this.lastColorSnap = this.undoMerge === false ? this.sel : null;
+    const n = this.sel; if (n) { n.classList.remove('ed-on'); n.style.touchAction = ''; }
+    this.undo.push({ pg, html: pg.innerHTML }); if (this.undo.length > 40) this.undo.shift();
+    if (n) { n.classList.add('ed-on'); n.style.touchAction = 'none'; }
+  },
+  start() {
+    this.on = true; $('#preview').classList.add('editing'); this.undo = [];
+    if (!this.bar) this.build();
+    this.bar.hidden = false; this.select(null); actions();
+    toast('Edit in preview is on. Tap anything on the design to select it. Form changes will not redraw the preview until you press Reset edits.', 7000);
+  },
+  stop(silent) {
+    this.endText(); this.select(null); this.on = false; $('#preview')?.classList.remove('editing');
+    if (this.bar) this.bar.hidden = true; if (this.sheet) this.sheet.hidden = true; actions();
+    if (!silent) { runQA($('#preview')); if (this.dirty) toast('Edits kept. Form changes will not redraw the design until you press Regenerate.', 7000); }
+  },
+  reset() { this.endText(); this.select(null); this.undo = []; this.dirty = false; refresh(true); toast('Preview redrawn from the form. Your preview edits were cleared.'); },
+  build() {
+    const b = el(`<div class="edbar" hidden>
+      <div class="edrow edsel">
+        <button data-a="text" title="Edit the words">✎ Text</button><button data-a="img" title="Change the photo">🖼 Change photo</button><button data-a="color" title="Text or fill colour">🎨 Colour</button><button data-a="font" title="Font, weight and alignment">Aa Font</button>
+        <button data-a="big" title="Bigger">A+</button><button data-a="small" title="Smaller">A−</button>
+        <button data-a="hide" title="Hide or show">👁 Hide</button><button data-a="dup" title="Duplicate">⧉ Copy</button>
+        <button data-a="del" title="Remove">🗑 Remove</button><button data-a="up" title="Select the bigger box around it">⬚ Wider</button>
+      </div>
+      <div class="edrow">
+        <button data-a="addtext">＋ Text</button><button data-a="addimg">＋ Image</button><button data-a="undo">↶ Undo</button>
+        <button data-a="reset">Reset edits</button><button data-a="done" class="pri">Done</button>
+      </div>
+      <div class="edhint">Tap to select · drag a selected item to move it · drag the corner dot to resize</div></div>`);
+    document.body.append(b); this.bar = b;
+    this.sheet = el(`<div class="edsheet" hidden></div>`); document.body.append(this.sheet);
+    this.sheet.addEventListener('click', e => this.sheetClick(e));
+    this.sheet.addEventListener('input', e => this.sheetInput(e));
+    this.box = el(`<div class="edbox" hidden><i class="edh"></i></div>`); document.body.append(this.box);
+    this.file = el(`<input type="file" accept="image/*" hidden>`); document.body.append(this.file);
+    b.addEventListener('click', e => { const a = e.target.closest('button')?.dataset.a; if (a) this.act(a); });
+    // selecting and moving
+    document.addEventListener('pointerdown', e => this.down(e), true);
+    document.addEventListener('pointermove', e => this.move(e));
+    document.addEventListener('pointerup', () => this.up());
+    $('.edh', this.box).addEventListener('pointerdown', e => { if (!this.sel) return; e.preventDefault(); e.stopPropagation(); this.beginDrag(e, 'size'); });
+    document.addEventListener('dblclick', e => { if (this.on && this.sel && this.sel.contains(e.target) && this.hasText(this.sel)) this.act('text'); }, true);
+    document.addEventListener('keydown', e => {
+      if (!this.on || !this.sel || this.sel.isContentEditable) return;
+      if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); this.act('del'); }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); this.act('undo'); }
+    });
+  },
+  down(e) {
+    if (!this.on || e.target.closest('.edbar,.edbox')) return;
+    const pg = this.pgOf(e.target);
+    if (!pg) { if (e.target.closest('#preview')) this.select(null); return; }
+    if (this.sel && this.sel.isContentEditable && this.sel.contains(e.target)) return;   // typing: let the caret move
+    e.preventDefault(); e.stopPropagation();
+    let n = e.target.closest('svg') || e.target;
+    if (n === pg) { this.select(null); return; }
+    if (this.sel && (this.sel === n || this.sel.contains(n))) { this.beginDrag(e, 'move'); return; }
+    this.endText(); this.select(n);
+  },
+  beginDrag(e, kind) {
+    const n = this.sel, pg = this.pgOf(n); if (!n || !pg) return;
+    this.snapshot(pg);
+    const cs = getComputedStyle(n);
+    this.drag = { kind, n, pg, x: e.clientX, y: e.clientY, sc: this.scaleOf(pg), tx: +n.dataset.tx || 0, ty: +n.dataset.ty || 0, s: +n.dataset.s || 1, fs: parseFloat(cs.fontSize) || 16, w: n.getBoundingClientRect().width, moved: false };
+  },
+  move(e) {
+    const d = this.drag; if (!d) return;
+    const dx = (e.clientX - d.x) / d.sc, dy = (e.clientY - d.y) / d.sc;
+    if (Math.abs(dx) + Math.abs(dy) > 2) d.moved = true;
+    if (d.kind === 'move') { d.n.dataset.tx = d.tx + dx; d.n.dataset.ty = d.ty + dy; }
+    else {
+      const k = Math.max(.2, (d.w / d.sc + dx) / (d.w / d.sc));
+      if (this.hasText(d.n) && !this.isImg(d.n)) d.n.style.fontSize = (d.fs * k).toFixed(1) + 'px';
+      else d.n.dataset.s = Math.max(.2, d.s * k).toFixed(3);
+    }
+    this.apply(d.n);
+  },
+  up() { const d = this.drag; this.drag = null; if (d && !d.moved) this.undo.pop(); },
+  apply(n) {
+    const tx = +n.dataset.tx || 0, ty = +n.dataset.ty || 0, s = +n.dataset.s || 1;
+    n.style.translate = tx || ty ? `${tx.toFixed(1)}px ${ty.toFixed(1)}px` : '';
+    n.style.scale = s !== 1 ? String(s) : '';
+  },
+  select(n) {
+    if (this.sheet && n !== this.sel) this.sheet.hidden = true;
+    if (this.sel) { this.sel.classList.remove('ed-on'); this.sel.style.touchAction = ''; }
+    this.sel = n;
+    if (n) { n.classList.add('ed-on'); n.style.touchAction = 'none'; }
+    this.box.hidden = !n;
+    $('.edsel', this.bar).classList.toggle('off', !n);
+    $('[data-a="hide"]', this.bar).textContent = n && n.classList.contains('ed-hidden') ? '👁 Show' : '👁 Hide';
+    cancelAnimationFrame(this.raf); if (n) this.track();
+  },
+  track() {
+    const n = this.sel; if (!n || !n.isConnected) { this.box.hidden = true; return; }
+    const r = n.getBoundingClientRect();
+    Object.assign(this.box.style, { left: r.left - 3 + 'px', top: r.top - 3 + 'px', width: r.width + 6 + 'px', height: r.height + 6 + 'px' });
+    this.raf = requestAnimationFrame(() => this.track());
+  },
+  endText() {
+    const n = this.sel; if (!n || !n.isContentEditable) return;
+    n.contentEditable = 'false'; n.blur();
+    // longer words must still fit: shrink a headline that has a fit rule, otherwise let it wrap inside the page
+    const pg = this.pgOf(n); if (!pg) return;
+    let fs = parseFloat(getComputedStyle(n).fontSize); const min = +(n.dataset.fitw || 18);
+    for (let i = 0; i < 40 && n.scrollWidth > n.clientWidth + 1 && fs > min; i++) { fs -= 2; n.style.fontSize = fs + 'px'; }
+    const r = n.getBoundingClientRect(), pr = pg.getBoundingClientRect();
+    if (r.right > pr.right + 1 || r.left < pr.left - 1) { n.style.whiteSpace = 'normal'; n.style.maxWidth = '100%'; }
+  },
+  pick() { return new Promise(res => { this.file.value = ''; this.file.onchange = () => { const f = this.file.files[0]; if (!f) return res(null); const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(f); }; this.file.click(); }); },
+  async act(a) {
+    const n = this.sel, pg = this.pgOf(n) || $('#preview .pg');
+    if (a === 'done') return this.stop();
+    if (a === 'reset') { if (confirm('Redraw the design from the form? Your preview edits will be cleared.')) this.reset(); return; }
+    if (a === 'undo') { const u = this.undo.pop(); if (!u) return toast('Nothing to undo.'); this.endText(); this.select(null); u.pg.innerHTML = u.html; $$('.ed-on', u.pg).forEach(x => x.classList.remove('ed-on')); return; }
+    if (a === 'addtext' || a === 'addimg') {
+      if (!pg) return;
+      const src = a === 'addimg' ? await this.pick() : null; if (a === 'addimg' && !src) return;
+      this.snapshot(pg);
+      const w = pg.offsetWidth, h = pg.offsetHeight;
+      const node = a === 'addtext'
+        ? el(`<div class="abs ed-new" style="z-index:20;left:${w * .2}px;top:${h * .45}px;max-width:${w * .6}px;font:700 48px Montserrat,Poppins,sans-serif;color:#1C2577;line-height:1.15">New text</div>`)
+        : el(`<div class="abs ed-new" style="z-index:20;left:${w * .3}px;top:${h * .3}px;width:${w * .4}px;height:${h * .3}px;background:center/cover no-repeat url(${src});border-radius:18px;border:4px solid #fff;box-shadow:0 8px 22px rgba(20,27,94,.18)"></div>`);
+      pg.append(node); this.select(node); if (a === 'addtext') this.act('text');
+      return;
+    }
+    if (!n) return toast('Tap something on the design first.');
+    if (a === 'up') { const p = n.parentElement; if (p && p !== pg && this.pgOf(p)) { this.endText(); this.select(p); } else toast('This is already the biggest box.'); return; }
+    if (a === 'text') {
+      if (!this.hasText(n)) { const t = [...n.querySelectorAll('*')].find(c => this.hasText(c)); if (t) this.select(t); else return toast('This item has no text. Use Image or Remove instead.'); }
+      this.snapshot(pg); const s = this.sel; s.contentEditable = 'true'; s.focus();
+      const rg = document.createRange(); rg.selectNodeContents(s); const se = getSelection(); se.removeAllRanges(); se.addRange(rg);
+      return;
+    }
+    if (a === 'img') return this.openSheet('photo');
+    if (a === 'color') return this.openSheet('color');
+    if (a === 'font') return this.openSheet('font');
+    this.snapshot(pg);
+    if (a === 'big' || a === 'small') {
+      const k = a === 'big' ? 1.1 : 1 / 1.1;
+      if (this.hasText(n) && !this.isImg(n)) n.style.fontSize = (parseFloat(getComputedStyle(n).fontSize) * k).toFixed(1) + 'px';
+      else { n.dataset.s = ((+n.dataset.s || 1) * k).toFixed(3); this.apply(n); }
+    }
+    if (a === 'hide') { n.classList.toggle('ed-hidden'); this.select(n); }
+    if (a === 'del') { this.select(null); n.remove(); }
+    if (a === 'dup') {
+      const c = n.cloneNode(true); c.classList.remove('ed-on'); c.style.touchAction = '';
+      c.dataset.tx = (+n.dataset.tx || 0) + 30; c.dataset.ty = (+n.dataset.ty || 0) + 30; this.apply(c);
+      n.after(c); this.select(c);
+    }
+  }
+};
+
 let cur = TOOLS[0], live = true, timer = 0;
 const STORE = 'cbdStudio.v2';
 const IMGKEYS = new Set(['photos', 'plan', 'cover', 'hero', 'tiles', 'ref']);
@@ -1667,7 +1915,7 @@ function load() {
     const tab = localStorage.getItem(STORE + '.tab'); cur = TOOLS.find(t => t.id === tab) || cur;
   } catch { }
 }
-function schedule(now = false) { if (!live && !now) return; clearTimeout(timer); timer = setTimeout(refresh, now ? 30 : 350); }
+function schedule(now = false) { if (ED.on || ED.dirty) return; if (!live && !now) return; clearTimeout(timer); timer = setTimeout(refresh, now ? 30 : 350); }
 function rebuild() { const f = $('#form'), top = f.scrollTop; f.innerHTML = ''; cur.form(f); f.prepend(newBar()); f.scrollTop = top; }
 function sharePhotos(t) {
   const pool = [onePager.state.photos, report.state.photos, [...listPoster.state.hero, ...listPoster.state.tiles]].find(a => a.length) || [];
@@ -1679,6 +1927,8 @@ function sharePhotos(t) {
   if (added) toast('Photos from your other design were added here. Remove them in Photos if this is a different property.', 6000);
 }
 function switchTool(t) {
+  if (ED.dirty && t !== cur && !confirm('Switch design? Your preview edits on this one will be cleared. Download it first if you need it.')) return;
+  if (ED.on) ED.stop(true); ED.dirty = false;
   sharePhotos(t);
   cur = t; $$('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.id === t.id));
   rebuild(); $('#form').scrollTop = 0; actions(); refresh();
@@ -1687,14 +1937,17 @@ function actions() {
   const a = $('#viewActions'); a.innerHTML = '';
   const lv = el(`<label class="chk" style="font-size:12.5px"><input type="checkbox" ${live ? 'checked' : ''}> Live preview</label>`);
   $('input', lv).onchange = e => { live = e.target.checked; };
-  a.append(lv, btn('↻ Regenerate', () => { refresh(); toast('Regenerated with the latest details.'); }));
+  a.append(lv, btn('↻ Regenerate', () => { if (ED.dirty && !confirm('Regenerate from the form? Your preview edits will be cleared.')) return; if (ED.on) ED.stop(true); refresh(true); toast('Regenerated with the latest details.'); }));
+  a.append(ED.on ? btn('✓ Done editing', () => ED.stop(), 'pri') : btn('✎ Edit in preview', () => ED.start()));
   if (cur.grid) {
     a.append(btn('Download all PNG', e => exportPNGs($$('#preview .pg'), cur.file(), e.currentTarget), 'pri'));
   } else {
     a.append(btn('Download PNG', e => exportPNGs($$('#preview .pg'), cur.file(), e.currentTarget)), btn('Download PDF', e => exportPDF($$('#preview .pg'), cur.file(), e.currentTarget), 'pri'));
   }
 }
-function refresh() {
+function refresh(force) {
+  if ((ED.on || ED.dirty) && !force) return;   // keep preview edits; Reset edits or Regenerate redraws
+  if (force) ED.dirty = false;
   JF.length = 0;
   const pv = $('#preview'); pv.innerHTML = '';
   let pages; try { pages = cur.pages(); } catch (e) { console.error(e); pv.innerHTML = `<p class="empty">Something in the details could not be drawn: ${esc(e.message)}</p>`; return; }
@@ -1713,7 +1966,7 @@ function refresh() {
     const fname = p.name || `${cur.file()}_${String(i + 1).padStart(2, '0')}`;
     $('button', tg).onclick = e => { e.stopPropagation(); exportPNGs([pg], fname, e.currentTarget); };
     wrap.append(tg);
-    wrap.title = 'Tap to view full screen'; wrap.addEventListener('click', e => { if (!e.target.closest('.ptag')) openViewer(pg, fname); });
+    wrap.title = 'Tap to view full screen'; wrap.addEventListener('click', e => { if (ED.on) return; if (!e.target.closest('.ptag')) openViewer(pg, fname); });
     if (cur.grid) { const c = el(`<div class="vcard"><div class="vh"><span>${esc(p.title || '')}</span></div></div>`); c.append(wrap); host.append(c); } else host.append(wrap);
   });
   afterRender(pv); cur.after?.(pv);

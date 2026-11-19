@@ -145,3 +145,41 @@ label.f input:focus,label.f textarea:focus,label.f select:focus{outline:2px soli
 .newbar.ask{display:block;border:1.5px solid var(--navy);background:#F4F5F8;color:#3A3F5C}
 .newbar.ask p{margin:0 0 10px;line-height:1.45}
 .newbar .row2{display:flex;flex-wrap:wrap;gap:8px}
+
+/* ---------- Edit in preview ---------- */
+.edbar{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:9000;width:min(760px,calc(100vw - 20px));background:rgba(255,255,255,.97);border:1px solid #C9CCD6;border-radius:18px;box-shadow:0 12px 34px rgba(20,27,94,.28);padding:10px;display:grid;gap:8px;font-family:Poppins,Arial,sans-serif}
+.edbar[hidden]{display:none}
+.edrow{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.edrow.off button{opacity:.38;pointer-events:none}
+.edbar button{min-height:40px;padding:0 12px;border-radius:12px;border:1px solid #C9CCD6;background:linear-gradient(180deg,#fff,#E6E8EE);color:#141B5E;font:600 13px Poppins,Arial,sans-serif;cursor:pointer}
+.edbar button.pri{background:#1C2577;color:#fff;border-color:#1C2577}
+.edhint{text-align:center;font-size:11.5px;color:#3A3F5C}
+.edbox{position:fixed;z-index:8999;pointer-events:none;border:2px solid #1C2577;border-radius:6px;box-shadow:0 0 0 2px rgba(255,255,255,.85)}
+.edbox[hidden]{display:none}
+.edh{position:absolute;right:-11px;bottom:-11px;width:22px;height:22px;border-radius:50%;background:#1C2577;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3);pointer-events:auto;cursor:nwse-resize;touch-action:none}
+#preview.editing .pwrap{cursor:default;outline:2px dashed #9EA3B5;outline-offset:4px}
+#preview.editing .pg *{cursor:pointer}
+#preview.editing .pg [contenteditable="true"]{cursor:text;outline:2px solid #1C2577;background:rgba(255,255,255,.12)}
+#preview.editing{padding-bottom:180px}
+.pg .ed-hidden{visibility:hidden}
+#preview.editing .pg:not(.exporting) .ed-hidden{visibility:visible;opacity:.28;outline:2px dashed #9EA3B5}
+.pg.exporting .ed-on,.pg.exporting [contenteditable]{outline:none!important}
+@media(max-width:640px){.edbar{bottom:8px;padding:8px;gap:6px}.edrow{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;-webkit-overflow-scrolling:touch;scrollbar-width:none}.edrow::-webkit-scrollbar{display:none}.edbar button{flex:none;min-height:44px;padding:0 12px;font-size:12.5px;white-space:nowrap}.edhint{display:none}#preview.editing{padding-bottom:130px}}
+
+body:has(.edbar:not([hidden])) .toast{bottom:auto;top:14px;z-index:9100;border-radius:16px;text-align:center}
+
+.edsheet{position:fixed;left:50%;bottom:150px;transform:translateX(-50%);z-index:9001;width:min(560px,calc(100vw - 20px));max-height:52vh;overflow:auto;background:#fff;border:1px solid #C9CCD6;border-radius:18px;box-shadow:0 12px 34px rgba(20,27,94,.3);padding:12px;display:grid;gap:10px;font-family:Poppins,Arial,sans-serif;color:#141B5E}
+.edsheet[hidden]{display:none}
+.edsheet b{font-size:14px}.edsheet .small{margin:0;font-size:11.5px;color:#3A3F5C}
+.edsheet button{min-height:38px;padding:0 12px;border-radius:12px;border:1px solid #C9CCD6;background:linear-gradient(180deg,#fff,#E6E8EE);color:#141B5E;font:600 13px Poppins,Arial,sans-serif;cursor:pointer}
+.edtabs button.on{background:#1C2577;color:#fff;border-color:#1C2577}
+.edgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px}
+.edgrid .edph{height:72px;padding:0;border-radius:10px;background:center/cover no-repeat;border:2px solid #E6E8EE}
+.edgrid .edph:hover{border-color:#1C2577}
+.edsw{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.edsw button{width:38px;height:38px;min-height:0;padding:0;border-radius:50%;border:2px solid #C9CCD6;box-shadow:inset 0 0 0 2px #fff}
+.edsw .edclear{background:#fff;font-size:18px;color:#7F8498}
+.edpick{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;border:1px solid #C9CCD6;border-radius:12px;padding:4px 8px}
+.edpick input{width:34px;height:28px;border:0;padding:0;background:none}
+@media(max-width:640px){.edsheet{bottom:126px;max-height:46vh}}
+.edsw button{width:34px;height:34px}.edpick .edhex{width:84px;height:30px;border:1px solid #C9CCD6;border-radius:8px;padding:0 6px;font:600 13px Poppins,Arial,sans-serif;color:#141B5E;text-transform:uppercase}
