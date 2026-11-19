@@ -1814,6 +1814,7 @@ const ED = {
     const n = this.sel, pg = this.pgOf(n); if (!n || !pg) return;
     this.snapshot(pg);
     const cs = getComputedStyle(n);
+    if (cs.display === 'inline') n.style.display = 'inline-block';
     this.drag = { kind, n, pg, x: e.clientX, y: e.clientY, sc: this.scaleOf(pg), tx: +n.dataset.tx || 0, ty: +n.dataset.ty || 0, s: +n.dataset.s || 1, fs: parseFloat(cs.fontSize) || 16, w: n.getBoundingClientRect().width, moved: false };
   },
   move(e) {
@@ -1881,7 +1882,10 @@ const ED = {
     if (a === 'up') { const p = n.parentElement; if (p && p !== pg && this.pgOf(p)) { this.endText(); this.select(p); } else toast('This is already the biggest box.'); return; }
     if (a === 'text') {
       if (!this.hasText(n)) { const t = [...n.querySelectorAll('*')].find(c => this.hasText(c)); if (t) this.select(t); else return toast('This item has no text. Use Image or Remove instead.'); }
-      this.snapshot(pg); const s = this.sel; s.contentEditable = 'true'; s.focus();
+      this.snapshot(pg); const s = this.sel;
+      // Edited placeholder words are real content and must survive export.
+      if (s.classList.contains('hint')) { s.classList.remove('hint'); s.style.opacity = ''; }
+      s.contentEditable = 'true'; s.focus();
       const rg = document.createRange(); rg.selectNodeContents(s); const se = getSelection(); se.removeAllRanges(); se.addRange(rg);
       return;
     }
