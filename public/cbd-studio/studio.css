@@ -183,3 +183,11 @@ body:has(.edbar:not([hidden])) .toast{bottom:auto;top:14px;z-index:9100;border-r
 .edpick input{width:34px;height:28px;border:0;padding:0;background:none}
 @media(max-width:640px){.edsheet{bottom:126px;max-height:46vh}}
 .edsw button{width:34px;height:34px}.edpick .edhex{width:84px;height:30px;border:1px solid #C9CCD6;border-radius:8px;padding:0 6px;font:600 13px Poppins,Arial,sans-serif;color:#141B5E;text-transform:uppercase}
+/* Language control stays beside the source text on desktop and phones. */
+.chinese-toggle{display:flex;flex-direction:column;gap:6px;padding:12px;margin-bottom:10px;border:1px solid #ccd1e5;border-radius:10px;background:#f3f5fc}
+.chinese-toggle .chk{font-size:14px;line-height:1.5;cursor:pointer}
+.chinese-toggle input{accent-color:#1c2577;width:18px;height:18px;flex-shrink:0}
+.xfer{display:inline-flex;align-items:center;gap:7px;border:1px solid #C9CCD6;color:#fff;text-decoration:none;border-radius:99px;padding:7px 14px;font-size:13px;font-weight:600;background:rgba(255,255,255,.1);white-space:nowrap}
+.xfer:hover{background:rgba(255,255,255,.2)}
+.xfer svg{width:17px;height:17px}
+.xfhint a{color:var(--navy);font-weight:600}

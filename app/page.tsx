@@ -3,6 +3,8 @@ import {matchesLocationFilter,listingLocationFilters} from "../lib/location-filt
 import {shortCardLocation} from '../lib/card-location';
 import {ManagerInput} from './manager-input';
 import {SelectedPdfDownload} from './selected-pdf-download';
+import {DEFAULT_TYPE, PROPERTY_TYPES, detectCategory, standardType, standardizeListing} from "../lib/property-taxonomy";
+import {detectBedrooms, detectRates, detectSize} from "../lib/raw-detect";
 import {managerNames,hasManager} from '../lib/listing-managers';
 import {BufferedSearchInput,useSettledValue} from './responsive-input';
 import {DuplicateProvider,DuplicateNotice,DuplicateInventoryCheck,SelectedListingMerge} from './duplicate-review';
@@ -167,6 +169,7 @@ type Property = {
   relationship?: string;
   manager?: string;
   status?: string;
+  marketOnline?: boolean;
   sample?: boolean;
   image: string;
   videoUrl?: string;
@@ -417,6 +420,8 @@ function canonicalPropertyCategory(
   rawText?: string,
 ): Exclude<PropertyCategory, "Residential"> | "Not provided" {
   const explicit = category || "";
+  const standard = standardType(type);
+  if (standard) return PROPERTY_TYPES[standard];
   const fromType = type ? detectCategorySignal(normalizePropertySearch(type)) : undefined;
   if (fromType) return fromType;
   const found = detectCategorySignal(normalizePropertySearch(`${type || ""} ${rawText || ""}`));
@@ -463,6 +468,8 @@ function detectCategorySignal(signal: string): Exclude<PropertyCategory, "Reside
 }
 
 function normalizePropertyRecord(property: Property): Property {
+  const std = standardizeListing(property);
+  if (std.category && (std.category !== property.category || std.type !== property.type)) property = { ...property, category: std.category, type: std.type };
   const category = canonicalPropertyCategory(
     property.category,
     property.type,
@@ -1320,12 +1327,22 @@ function organizeProperty(raw: string): PropertyDraft {
   // No "Location:" line: read the headline place, then an address line, then the first named place.
   const labeledLocation = pick("location", "address", "preferred location", "地点", "位置", "地址", "首选地点");
   const readLocation = labeledLocation !== "Not provided" ? labeledLocation : detectLocation(raw, title);
+  // One naming standard: "3-Bedroom Condo" is type Condominium; raw details overrule a wrong headline category.
+  const checked = detectCategory({ type, title, rawText: raw });
+  if (explicitCategory === "Not provided" && (checked.confidence === "type" || checked.confidence === "strong") && checked.category) category = checked.category;
+  const standardTypeName = checked.type && PROPERTY_TYPES[checked.type] === category ? checked.type : DEFAULT_TYPE[category as keyof typeof DEFAULT_TYPE] || type;
+  // Lease and selling rates are read separately, so a lease-or-sale post keeps both figures.
+  const rates = detectRates(raw);
+  const bothRates = rates.lease && rates.sale ? `Sale: ${rates.sale} · Lease: ${rates.lease}` : "";
+  const ratePrice = bothRates || (transaction === "For Sale" ? rates.sale || rates.lease : rates.lease || rates.sale);
+  const readBeds = labeledBeds !== "Not provided" ? labeledBeds : detectBedrooms(type, title, raw);
+  const readSize = detectSize(raw, category === "Lot Only" || category === "Island");
   return {
     title: title.slice(0, 180),
     projectName: detectProjectName({ title, rawText: raw, location: readLocation }),
     transaction,
     category,
-    type,
+    type: standardTypeName,
     location: readLocation || (
       pick(
         "location",
@@ -1354,20 +1371,26 @@ function organizeProperty(raw: string): PropertyDraft {
         ? labeledArea
         : sizeOnly(explicitArea) !== "Not provided"
           ? explicitArea
-          : explicitMatch(
+          : readSize || explicitMatch(
               raw,
               /([0-9][0-9,.]*\s*(?:sqms?|sq\.?\s*m(?:eters?)?|square\s*meters?|m²|m2|平方米))/i,
             ),
     priceLabel:
-      labeledPrice !== "Not provided"
+      bothRates
+        ? bothRates
+        : labeledPrice !== "Not provided" && /\d/.test(labeledPrice)
+        ? labeledPrice
+        : ratePrice
+        ? ratePrice
+        : labeledPrice !== "Not provided"
         ? labeledPrice
         : explicitMatch(
             raw,
             /((?:₱\s*|php\s*|\bp\s*)[0-9][0-9,.]*(?:\s*(?:million|thousand|[mk]))?(?:\s*\/\s*(?:month|mo|sqm))?)/i,
           ),
     beds:
-      labeledBeds !== "Not provided"
-        ? labeledBeds
+      readBeds
+        ? readBeds
         : explicitMatch(
             `${type} ${title} ${raw}`,
             /(\d+\s*[- ]?(?:bedrooms?|beds?|br\b|卧室|房间))/i,
@@ -4491,6 +4514,25 @@ function PropertyCardView({
                 </select>
               </label>
             )}
+          {currentOwner &&
+            !property.sample &&
+            !property.source &&
+            onStatusChange ? (
+              <label className="market-online-select">
+                <small>Market online</small>
+                <select
+                  value={property.marketOnline === false ? "no" : "yes"}
+                  onChange={(event) =>
+                    onStatusChange(property.id, `online:${event.target.value}`)
+                  }
+                >
+                  <option value="yes">Yes, can post online</option>
+                  <option value="no">No, offline only</option>
+                </select>
+              </label>
+            ) : property.marketOnline === false && !property.source ? (
+              <span className="market-online-badge">Offline marketing only</span>
+            ) : null}
         </div>
         {managerNames(property.manager).map(manager => (
           <button key={manager}
@@ -5514,71 +5556,10 @@ function requirementKind(category?: string, type?: string): RequirementKind {
 }
 
 function requirementTypeOptions(category?: string) {
-  if (category === "Residential Condominium" || category === "Residential")
-    return [
-      "Residential Unit",
-      "Condominium Unit",
-      "Apartment",
-      "Townhouse",
-      "Penthouse",
-    ];
-  if (category === "Office Space")
-    return [
-      "Office Space",
-      "Serviced Office",
-      "Coworking Space",
-      "BPO Office",
-      "Whole Floor Office",
-    ];
-  if (category === "Warehouse")
-    return [
-      "Warehouse",
-      "Industrial Warehouse",
-      "Cold Storage",
-      "Logistics Facility",
-      "Factory",
-    ];
-  if (category === "Building")
-    return [
-      "Commercial Building",
-      "Office Building",
-      "Mixed-Use Building",
-      "Apartment Building",
-      "Industrial Building",
-    ];
-  if (category === "House and Lot")
-    return [
-      "House and Lot",
-      "Luxury House",
-      "Villa",
-      "Mansion",
-      "House Compound",
-    ];
-  if (category === "Lot Only")
-    return [
-      "Residential Lot",
-      "Commercial Lot",
-      "Industrial Lot",
-      "Agricultural Lot",
-      "Beachfront Lot",
-    ];
-  if (category === "Island")
-    return ["Private Island", "Island Resort Site", "Undeveloped Island"];
-  if (category === "Resort")
-    return [
-      "Beach Resort",
-      "Mountain Resort",
-      "Hotel Resort",
-      "Farm Resort",
-      "Operating Resort",
-    ];
-  return [
-    "Retail Space",
-    "Restaurant Space",
-    "Showroom",
-    "Commercial Space",
-    "Retail Kiosk",
-  ];
+  // One naming standard (lib/property-taxonomy.ts): bedrooms and adjectives are separate details, not types.
+  const wanted = category === "Residential" ? "Residential Condominium" : category || "Commercial";
+  const options = Object.entries(PROPERTY_TYPES).filter(([, owner]) => owner === wanted).map(([name]) => name);
+  return options.length ? options : ["Commercial Space"];
 }
 
 function RequirementTypeSelect({
@@ -12079,6 +12060,19 @@ export default function Home() {
     );
   }
   async function updateListingStatus(id: number, status: string) {
+    if (status.startsWith("online:")) {
+      const marketOnline = status === "online:yes";
+      const reply = await fetch("/api/listings", {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ id, action: "marketOnline", marketOnline }),
+      });
+      const body = (await reply.json()) as { error?: string };
+      if (!reply.ok) return notify(body.error || "Unable to update online marketing");
+      setProperties((items) => items.map((item) => (item.id === id ? { ...item, marketOnline } : item)));
+      setDetail((item) => (item?.id === id ? { ...item, marketOnline } : item));
+      return notify(marketOnline ? "Listing can be marketed online" : "Listing marked for offline marketing only");
+    }
     const response = await fetch("/api/listings", {
       method: "PATCH",
       headers: { "content-type": "application/json" },

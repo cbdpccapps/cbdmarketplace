@@ -1,0 +1,1 @@
+ALTER TABLE `listings` ADD `market_online` integer DEFAULT true NOT NULL;

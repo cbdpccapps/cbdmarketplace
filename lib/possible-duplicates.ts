@@ -11,12 +11,17 @@ function rawWords(record:DuplicateRecord){
  const words=new Set(clean(record.rawText).split(' ').filter(w=>w.length>2&&!ignoredWords.has(w)));
  wordCache.set(record,{raw:record.rawText,words});return words;
 }
+/** Unit number written in the post ("Unit 12B", "Unit No. 1203", "Tower 2 - 1203"): the same project with a different unit is a different listing. */
+export function unitNumber(r:DuplicateRecord){const t=String(r.rawText||r.title||'').normalize('NFKC');const m=t.match(/\bunit\s*(?:no\.?|number|#)?\s*[:#-]?\s*([a-z]?\d{1,4}[a-z]?)\b(?!\s*(?:sq|m2|m²|square|br\b|bed))/i)||t.match(/\b(?:tower|bldg|building)\s*[a-z0-9]+\s*[-–,]\s*(\d{3,4}[a-z]?)\b/i);return m?m[1].toUpperCase().replace(/[\s-]/g,''):'';}
 export function duplicateEvidence(a:DuplicateRecord,b:DuplicateRecord){
  const reasons:string[]=[];let score=0;
  if(a.id&&a.id===b.id)return {score:0,reasons};
  if(valid(a.projectName)&&valid(b.projectName)&&clean(a.projectName)!==clean(b.projectName))return {score:0,reasons:[]};
  const project=valid(a.projectName)&&clean(a.projectName)===clean(b.projectName);
  if(project){score+=3;reasons.push('Same project');}
+ const ua=unitNumber(a),ub=unitNumber(b);
+ if(ua&&ub&&ua!==ub)return {score:0,reasons:[]};
+ if(ua&&ua===ub&&(project||!valid(a.projectName)||!valid(b.projectName))){score+=4;reasons.push('Same unit number');}
  const area=numeric(a.area),other=numeric(b.area);
  if(area&&other&&Math.abs(area-other)<=Math.max(.5,area*.005)){score+=2;reasons.push('Matching unit size');}
  else if(area&&other&&Math.abs(area-other)>Math.max(5,area*.1))return {score:0,reasons:[]};

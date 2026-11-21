@@ -115,6 +115,9 @@ export const listings = sqliteTable(
       .default("Direct to Owner"),
     listingManager: text("listing_manager").notNull().default(""),
     listingStatus: text("listing_status").notNull().default("Active"),
+    marketOnline: integer("market_online", { mode: "boolean" })
+      .notNull()
+      .default(true),
     isSample: integer("is_sample", { mode: "boolean" })
       .notNull()
       .default(false),

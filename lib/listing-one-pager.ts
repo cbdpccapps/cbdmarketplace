@@ -304,7 +304,10 @@ export async function createListingOnePager(p:OnePagerProperty,custom?:OnePagerO
  };
  footer();
  const jpeg=await capture(),pdf=singlePagePdf(jpeg,canvas.width,canvas.height);
- return {bytes:pdf,jpeg,width:canvas.width,height:canvas.height,preview:canvas.toDataURL('image/jpeg',.85),omitted,filename:`CBD-${(project||p.title).normalize('NFKD').replace(/[^a-zA-Z0-9]+/g,'-').slice(0,70)}.pdf`};
+ const base=`CBD-${(project||p.title).normalize('NFKD').replace(/[^a-zA-Z0-9]+/g,'-').slice(0,70)}`;
+ // Full-quality PNG of the same page, made only when someone asks for it.
+ const png=async()=>new Uint8Array(await (await new Promise<Blob>((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('Could not generate PNG.')),'image/png'))).arrayBuffer());
+ return {bytes:pdf,jpeg,png,width:canvas.width,height:canvas.height,preview:canvas.toDataURL('image/jpeg',.85),omitted,filename:`${base}.pdf`,pngName:`${base}.png`};
 }
 function mutedColor(){return '#3A3F5C';}
 

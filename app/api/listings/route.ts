@@ -1,4 +1,5 @@
 import { and, desc, eq, or, sql } from "drizzle-orm";
+import { completeManagers, managerPool } from "@/lib/listing-managers";
 import { getDb } from "@/db";
 import { listingPhotos, listings } from "@/db/schema";
 import { requireProfile } from "@/lib/auth";
@@ -34,10 +35,13 @@ export async function GET(request: Request) {
       )
       .where(profile.isAdmin ? undefined : or(eq(listings.isLocked, false), eq(listings.ownerId, profile.id)))
       .orderBy(desc(listings.createdAt), desc(listings.id));
-    return Response.json({
-      listings: rows.map((row) =>
+    const items = rows.map((row) =>
         toProperty({ ...row.listing, photoId: row.photoId, photoMime:row.photoMime, videoId:row.videoId }, profile.id, profile.canEditAllListings, profile.isAdmin),
-      ),
+      );
+    // one spelling per listing manager ("Zyra Libiran" -> "Zyra Marie Libiran")
+    const pool = managerPool(items.map((item) => item.manager));
+    return Response.json({
+      listings: items.map((item) => ({ ...item, manager: completeManagers(item.manager, pool) || item.manager, exportManager: item.exportManager ? completeManagers(item.exportManager, pool) : "" })),
     });
   } catch (error) {
     if (error instanceof Response) return error;
@@ -180,12 +184,23 @@ export async function PATCH(request: Request) {
       id?: number;
       status?: string;
       action?: string;
+      marketOnline?: boolean;
       changes?: Record<string, unknown>;
     };
     const id = Number(payload.id);
     if (!Number.isInteger(id) || id <= 0)
       return Response.json({ error: "Invalid listing" }, { status: 400 });
     const db = getDb();
+    if (payload.action === "marketOnline") {
+      const marketOnline = payload.marketOnline !== false;
+      const [updated] = await db.update(listings)
+        .set({ marketOnline })
+        .where(and(eq(listings.id, id), profile.isAdmin ? undefined : or(eq(listings.isLocked, false), eq(listings.ownerId, profile.id))))
+        .returning({ id: listings.id });
+      if (!updated)
+        return Response.json({ error: "Listing unavailable." }, { status: 404 });
+      return Response.json({ updated: true, marketOnline });
+    }
     if (!payload.action || payload.action === "status") {
       const status = String(payload.status || "");
       if (!["Active", "Reserved", "Leased", "Sold", "Inactive"].includes(status))

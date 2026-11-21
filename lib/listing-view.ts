@@ -2,6 +2,7 @@ import type { listings } from "@/db/schema";
 import { listingParkingSlots } from "./parking";
 import { listingUploaderLabel } from "./listing-permissions";
 import { getRuntimeEnv } from "@/lib/runtime-env";
+import { standardizeListing } from "./property-taxonomy";
 
 export type ListingViewRow = typeof listings.$inferSelect & {
   photoId: number | null;
@@ -17,6 +18,7 @@ export type ListingViewRow = typeof listings.$inferSelect & {
  */
 export function toProperty(row: ListingViewRow, viewerProfileId: number, canEditAllListings = false, isAdmin = false) {
   const isOwner = row.ownerId === viewerProfileId || isAdmin;
+  const std = standardizeListing(row);
   return {
     id: row.id,
     title: row.title,
@@ -25,8 +27,8 @@ export function toProperty(row: ListingViewRow, viewerProfileId: number, canEdit
     price: row.price,
     priceLabel: row.priceLabel,
     transaction: row.transaction,
-    category: row.category,
-    type: row.type,
+    category: std.category || row.category,
+    type: std.type || row.type,
     area: row.area,
     beds: row.beds ?? undefined,
     baths: row.baths ?? undefined,
@@ -64,6 +66,7 @@ export function toProperty(row: ListingViewRow, viewerProfileId: number, canEdit
     manager: row.listingManager || row.ownerName,
     exportManager: row.listingManager || "",
     status: row.listingStatus,
+    marketOnline: row.marketOnline !== false,
     sample: row.isSample,
     image: row.photoId ? `${row.photoMime?.startsWith("video/")?"/api/videos":"/api/photos"}?id=${row.photoId}` : row.coverUrl,
     videoUrl: row.videoId ? `/api/videos?id=${row.videoId}` : "",
