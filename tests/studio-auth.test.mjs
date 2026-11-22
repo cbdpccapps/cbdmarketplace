@@ -11,17 +11,18 @@ test('Studio requires the marketplace session and serves supplied files unchange
  const env={DB,BUCKET:{},ASSETS:{fetch:async()=>new Response('Unexpected static asset',{status:500})}};
  const {default:worker}=await import('../dist/server/index.js');
  const request=(path,session='')=>worker.fetch(new Request('https://local'+path,{headers:{cookie:'cbd_profile_session='+session}}),env,{waitUntil(){}});
- for(const path of ['/cbd-studio','/cbd-studio/','/cbd-studio/index.html','/cbd-studio/studio.js?v=202611201523','/cbd-studio/fonts/Montserrat-Regular.ttf']){
+ for(const path of ['/cbd-studio','/cbd-studio/','/cbd-studio/index.html','/cbd-studio/studio.js?v=202611222153','/cbd-studio/fonts/Montserrat-Regular.ttf']){
   const denied=await request(path);assert.equal(denied.status,302);assert.equal(denied.headers.get('location'),'/');
  }
- const hashes={'index.html':'d2986d01cb4d1ec5fbf386ec71c51cdd8fc87609e49edb40f1a73c879c8d9d3b','studio.js':'3c7cc0ef592c182f854e239d93f1931b215f47ec1ed05bb4ef63fd8f248ce464','studio.css':'b1eba90ba0887449a864e5995accf377ddce3fb2b9530adb0cfd90c5b084a06f','templates.css':'8a7248806d757d83d0201ddf96386929800f82f118992fe1d868fb5f3ea97aa3'};
+ const hashes={'index.html':'c28ec23499af0cb65f165c40d54c657f38a633dda376451a0189dfc55beeaf77','studio.js':'5f2ce54c200728c7e0ac9dc4833bc44962e26a205d42e2717999dd405c1933d7','studio.css':'f46b3a7d00f955391f47f2abb5c0702f3c6f9a53a59a81aed48fd07c59403616','templates.css':'9a771f375ad3e9bd1617b2445ea589b831acb6d67dc8100c160e9b20176dee0c'};
  for(const [file,hash] of Object.entries(hashes)){
   const expected=readFileSync(new URL('../public/cbd-studio/'+file,import.meta.url));assert.equal(createHash('sha256').update(expected).digest('hex'),hash);
-  const res=await request('/cbd-studio/'+file+'?v=202611201523','studio-test');assert.equal(res.status,200);assert.deepEqual(Buffer.from(await res.arrayBuffer()),expected);assert.match(res.headers.get('cache-control'),/private/);
+  const res=await request('/cbd-studio/'+file+'?v=202611222153','studio-test');assert.equal(res.status,200);assert.deepEqual(Buffer.from(await res.arrayBuffer()),expected);assert.match(res.headers.get('cache-control'),/private/);
  }
  assert.equal(existsSync(new URL('../dist/client/cbd-studio',import.meta.url)),false);
  db.close();
 });
+
 
 
 

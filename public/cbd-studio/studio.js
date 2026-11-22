@@ -837,7 +837,7 @@ function imgToPhoto(img, drawn) {
   if (!img) return null;
   const w = img.width, h = img.height;
   if (!w || !h || Math.min(w, h) < 220 || w / h > 3.4 || h / w > 3.4) return null;            // icons, strips, banners
-  if (drawn && (drawn.fw < 0.22 || drawn.area < 0.05)) return null;                             // small on the page: logo, badge, QR code
+  if (drawn && !drawn.bg && (drawn.fw < (drawn.loose ? 0.1 : 0.22) || drawn.area < (drawn.loose ? 0.015 : 0.05))) return null;   // small on the page: logo, badge, QR code (decks place photos smaller)
   const c = document.createElement('canvas'), s = Math.min(1, 1800 / Math.max(w, h));
   c.width = Math.round(w * s); c.height = Math.round(h * s);
   const x = c.getContext('2d');
@@ -868,7 +868,7 @@ function imgToPhoto(img, drawn) {
   // floor plan: mostly white with dark lines, few colours
   const plan = whiteF > 0.5 && darkF > 0.02 && darkF < 0.35 && cols.size < 120 && satF < 0.2;
   if (!plan && cols.size < 60) return null;                                                     // flat graphic: logo, badge, icon set
-  return { src: c.toDataURL('image/jpeg', 0.9), ar: c.width / c.height, label: plan ? 'Floor plan' : '', plan, _key: `${w}x${h}:${p[0]},${p[p.length >> 1]}` };
+  return { src: c.toDataURL('image/jpeg', 0.9), ar: c.width / c.height, label: plan ? 'Floor plan' : '', plan, stats: { whiteF, darkF, satF, cols: cols.size }, _key: `${w}x${h}:${p[0]},${p[p.length >> 1]}` };
 }
 async function readPdf(file, status = () => { }) {
   const L = await pdfLib();
@@ -2177,7 +2177,655 @@ const availability = {
   file() { return 'CBD_' + slug(this.state.title || 'Availability') + '_Availability'; }
 };
 
-const TOOLS = [onePager, report, compilation, reqPoster, listPoster, availability];
+/* =====================================================================
+   PDF TO CBD REPORT — deck reader. Reads every page of one or more property PDFs in the browser:
+   text lines with positions, photos (logos skipped), floor plans rendered from the page area
+   (so the shading that marks available units is kept), and where each image sits on the page.
+   ===================================================================== */
+const DECK_DOCS = [];   // open pdf.js documents, kept so plan areas can be rendered on demand
+function joinSpaced(s) {
+  // designer decks letter-space headings: "B U I L D I N G  O V E R V I E W" -> "BUILDING OVERVIEW"
+  const t = s.split(/\s+/).filter(Boolean);
+  if (t.length >= 4 && t.filter(w => w.length <= 2).length / t.length >= 0.6) return s.replace(/\s{2,}/g, '\u0000').replace(/(?<=\S) (?=\S)/g, '').replace(/\u0000/g, ' ').replace(/\s+/g, ' ').trim();
+  return s.replace(/\s+/g, ' ').trim();
+}
+async function renderRegion(page, bbox, targetW = 1400) {
+  // bbox in PDF units (x, y from the bottom, w, h); a little margin so plan labels are not cut
+  const m = 4, vp1 = page.getViewport({ scale: 1 });
+  const x0 = Math.max(0, bbox.x - m), y0 = Math.max(0, bbox.y - m), x1 = Math.min(vp1.width, bbox.x + bbox.w + m), y1 = Math.min(vp1.height, bbox.y + bbox.h + m);
+  const scale = Math.min(4, targetW / Math.max(1, x1 - x0));
+  const vp = page.getViewport({ scale });
+  const c = document.createElement('canvas'); c.width = Math.round((x1 - x0) * scale); c.height = Math.round((y1 - y0) * scale);
+  const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+  ctx.translate(-x0 * scale, -(vp1.height - y1) * scale);
+  await page.render({ canvasContext: ctx, viewport: vp }).promise;
+  return { src: c.toDataURL('image/jpeg', 0.9), ar: c.width / c.height, label: '' };
+}
+async function readDeck(file, status = () => { }) {
+  const L = await pdfLib();
+  const doc = await L.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false }).promise;
+  DECK_DOCS.push(doc);
+  const N = Math.min(doc.numPages, 40), pages = [], seen = new Set();
+  for (let n = 1; n <= N; n++) {
+    status(`${file.name}: page ${n} of ${N}`);
+    const page = await doc.getPage(n), vp = page.view, PW = vp[2] - vp[0], PH = vp[3] - vp[1];
+    // text items with positions, grouped into lines top to bottom
+    const tc = await page.getTextContent();
+    const items = tc.items.filter(it => it.str && it.str.trim()).map(it => ({ s: it.str, x: it.transform[4], y: it.transform[5], h: Math.abs(it.transform[3]) || 10 }));
+    items.sort((a, b) => b.y - a.y || a.x - b.x);
+    const lines = [];
+    for (const it of items) {
+      const ln = lines.find(l => Math.abs(l.y - it.y) <= Math.max(2.5, it.h * 0.3));
+      if (ln) ln.parts.push(it); else lines.push({ y: it.y, parts: [it] });
+    }
+    lines.forEach(l => { l.parts.sort((a, b) => a.x - b.x); l.x = l.parts[0].x;
+      // a wide gap between items is a table column: keep it as two spaces
+      l.text = joinSpaced(l.parts.reduce((t, p, i) => { if (!i) return p.s; const prev = l.parts[i - 1], gap = p.x - (prev.x + prev.s.length * prev.h * 0.5); return t + (gap > prev.h * 1.2 ? '  ' : /\s$/.test(t) || /^\s/.test(p.s) ? '' : ' ') + p.s; }, '')); });
+    lines.sort((a, b) => b.y - a.y);
+    // reading order for text pages: split lines at wide gaps, group the pieces into columns, read each column top to bottom
+    const segs = [];
+    for (const l of lines) { let cur = null; l.parts.forEach((p, i) => { const prev = l.parts[i - 1]; const gap = prev ? p.x - (prev.x + prev.s.length * prev.h * 0.5) : 0;
+      if (!cur || gap > Math.max(24, p.h * 2.2)) { cur = { x: p.x, y: l.y, s: p.s }; segs.push(cur); } else cur.s += (/\s$/.test(cur.s) || /^\s/.test(p.s) ? '' : ' ') + p.s; }); }
+    const cols = [];
+    for (const s of segs.sort((a, b) => a.x - b.x)) { const c = cols.find(c => Math.abs(c.x - s.x) < 14); if (c) c.segs.push(s); else cols.push({ x: s.x, segs: [s] }); }
+    // narrow clusters (step numbers, footers) are kept in place but read after the main columns
+    const flow = cols.sort((a, b) => a.x - b.x).flatMap(c => c.segs.sort((a, b) => b.y - a.y).map(s => joinSpaced(s.s)));
+    // images with their drawn box on the page
+    const ops = await page.getOperatorList(), O = L.OPS, images = [];
+    const mul = (m, t) => [m[0] * t[0] + m[2] * t[1], m[1] * t[0] + m[3] * t[1], m[0] * t[2] + m[2] * t[3], m[1] * t[2] + m[3] * t[3], m[0] * t[4] + m[2] * t[5] + m[4], m[1] * t[4] + m[3] * t[5] + m[5]];
+    let ctm = [1, 0, 0, 1, 0, 0]; const stack = [];
+    for (let i = 0; i < ops.fnArray.length; i++) {
+      const fn = ops.fnArray[i], args = ops.argsArray[i];
+      if (fn === O.save) { stack.push(ctm); continue; }
+      if (fn === O.restore) { ctm = stack.pop() || ctm; continue; }
+      if (fn === O.transform) { ctm = mul(ctm, args); continue; }
+      if (fn === O.paintFormXObjectBegin) { stack.push(ctm); if (Array.isArray(args[0]) && args[0].length === 6) ctm = mul(ctm, args[0]); continue; }
+      if (fn === O.paintFormXObjectEnd) { ctm = stack.pop() || ctm; continue; }
+      if (fn !== O.paintImageXObject && fn !== O.paintJpegXObject) continue;
+      const w = Math.hypot(ctm[0], ctm[1]), h = Math.hypot(ctm[2], ctm[3]);
+      const bbox = { x: Math.min(ctm[4], ctm[4] + ctm[0] + ctm[2]), y: Math.min(ctm[5], ctm[5] + ctm[1] + ctm[3]), w, h };
+      const drawn = { fw: Math.min(1, w / PW), area: Math.min(1, (w * h) / (PW * PH)), loose: true };
+      // a full-page background is only kept on the first pages, where it is usually the building photo (cover)
+      if (drawn.fw > 0.97 && drawn.area > 0.9) { if (n > 2) continue; drawn.bg = true; }
+      const obj = await pdfObj(page, args[0]);
+      const ph = imgToPhoto(obj, drawn);
+      if (!ph) continue;
+      if (seen.has(ph._key + n)) continue; seen.add(ph._key + n);
+      const dup = images.find(o => Math.abs(o.bbox.x - bbox.x) < 3 && Math.abs(o.bbox.y - bbox.y) < 3);   // thin frame copies of the same photo
+      if (dup) continue;
+      delete ph._key;
+      images.push({ ph, bbox, drawn, page: n, file: file.name, bg: !!drawn.bg });
+    }
+    pages.push({ n, file: file.name, page, PW, PH, lines, items, images, text: lines.map(l => l.text).join('\n'), flow: flow.join('\n') });
+  }
+  return { file: file.name, modified: file.lastModified || 0, pages, numPages: doc.numPages };
+}
+
+/* =====================================================================
+   PDF TO CBD REPORT — deck parser: building facts, units, rates, lease terms, photos and plans,
+   the type of document, and the data problems to confirm. Never invents: anything not found stays empty.
+   ===================================================================== */
+const MONTHS = 'january|february|march|april|may|june|july|august|september|october|november|december';
+const COND_RE = /\b(bare[- ]?shell(?:\s*\+\s*air[- ]?con)?|warm[- ]?shell|semi[- ]?fitted|fully[- ]?fitted|fitted|fully[- ]?furnished|furnished|as[- ]is(?:[- ]where[- ]is)?|shell and core)\b/i;
+const condName = c => { const t = String(c || '').toLowerCase().replace(/-/g, ' ').replace(/\s+/g, ' ').trim();
+  if (/bare shell\s*\+\s*air/.test(t)) return 'Bare shell + aircon';
+  if (/bare|as is|shell and core/.test(t)) return /as is/.test(t) ? 'As-is' : 'Bare shell';
+  if (/warm/.test(t)) return 'Warm shell'; if (/semi/.test(t)) return 'Semi-fitted';
+  if (/furnished/.test(t)) return 'Fully furnished'; if (/fit/.test(t)) return 'Fitted'; return t ? capFirst(t) : ''; };
+const condKind = c => { const t = String(c || '').toLowerCase(); return /bare|as-is|cold/.test(t) ? 'bare' : /warm/.test(t) ? 'warm' : /semi/.test(t) ? 'semi' : /fit|furnish/.test(t) ? 'fit' : 'tbc'; };
+const COND_COL = { fit: ['#1C2577', '#FFFFFF'], semi: ['#6F78B8', '#FFFFFF'], warm: ['#9EA3B5', '#141B5E'], bare: ['#C9CCD6', '#141B5E'], tbc: ['#E6E8EE', '#1C2577'] };
+const ordFloor = n => `${n}${ORDS(n)} floor`;
+function floorName(s) {
+  const t = String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
+  let m = t.match(/(\d{1,3})\s*(st|nd|rd|th)?\s*(floor|flr|f)\b/); if (m) return ordFloor(+m[1]);
+  m = t.match(/\b(\d{1,3})f\b/); if (m) return ordFloor(+m[1]);
+  if (/upper ground|ugf/.test(t)) return 'Upper ground'; if (/lower ground|lgf/.test(t)) return 'Lower ground';
+  if (/ground|\bgf\b/.test(t)) return 'Ground floor'; if (/mezz/.test(t)) return 'Mezzanine'; if (/penthouse/.test(t)) return 'Penthouse';
+  m = t.match(/basement\s*(\d)?/); if (m) return 'Basement' + (m[1] ? ' ' + m[1] : '');
+  return '';
+}
+const floorNum = f => { const m = String(f).match(/^(\d+)/); return m ? +m[1] : /upper ground/i.test(f) ? 0.6 : /ground/i.test(f) ? 0.5 : /mezz/i.test(f) ? 0.7 : /lower ground/i.test(f) ? 0.4 : /basement/i.test(f) ? 0 : /penthouse/i.test(f) ? 999 : 500; };
+const money = s => { const n = num(String(s).replace(/,/g, '')); return isFinite(n) ? n : null; };
+/* page text with split floor words joined back ("5\nTH\nFLOOR" -> "5TH FLOOR") */
+function deckText(p, flow = false) {
+  return (flow ? p.flow : p.text).replace(/(\d{1,3})\s*\n?\s*(ST|ND|RD|TH)\s*\n?\s*(FLOOR|FLR)/gi, '$1$2 $3').replace(/\b(GROUND|UPPER|LOWER)\s*\n\s*(FLOOR|GROUND)/gi, '$1 $2')
+    .replace(/\b(UPPER|LOWER)\s*\n([^\n]*)\n\s*(GROUND)\b/g, '$1 $3\n$2').replace(/\b(GROUND)\s*\n([^\n]*)\n\s*(FLOOR)\b/g, '$1 $3\n$2')
+    .replace(/(\d{1,2})\s+Floor\s*\n\s*(st|nd|rd|th)\b/gi, '$1$2 Floor').replace(/^\s*(st|nd|rd|th)\s*\n\s*(\d{1,2})\s+Floor/gim, '$2$1 Floor');
+}
+const AREA_TOK = /^\d{1,3}(?:,\d{3})*(?:\.\d{1,2})?$|^\d{2,5}(?:\.\d{1,2})?$/;
+const UNIT_TOK = /^(?:[A-Z]?\d{2,4}[A-Z]?|[A-Z]{1,2}-?\d{1,4}[A-Z]?|whole(?:\s+(?:cut|floor))?|entire floor|full floor)$/i;
+const CAT_TOK = /^(offices?|commercial|retail|f&b|storage|warehouse|showroom)$/i;
+/* table rows in any column order: floor, unit, category, area, condition, rate */
+function tableUnits(p) {
+  const out = [], lines = deckText(p).split('\n');
+  let ctxFloor = '', ctxCat = '';
+  const chunks = lines.flatMap(raw => raw.replace(/\s+/g, ' ').trim().split(/(?=\b(?:\d{1,3}(?:st|nd|rd|th)\s+floor|ground floor|upper ground|lower ground)\b)/i));
+  for (const raw of chunks) {
+    const line = raw.trim();
+    if (!line || /^(subtotal|total)\b/i.test(line) || /location\s+(unit|category)/i.test(line)) { continue; }
+    const f = floorName(line.replace(/\b\d{1,3}(?:,\d{3})*\.\d+\b.*$/, '')); if (f && !/sqm/i.test(line)) ctxFloor = f;
+    const catM = line.match(/\b(offices?|commercial|retail)\b/i); if (catM) ctxCat = /office/i.test(catM[1]) ? 'Office' : 'Commercial';
+    // tokens: keep "Whole Cut" / "Bare Shell + Aircon" together
+    const toks = line.replace(/whole (cut|floor)/ig, 'Whole_$1').replace(/₱\s*/g, '₱').split(/\s{1,}/);
+    const ai = toks.findIndex((t, i) => AREA_TOK.test(t) && /[.,]/.test(t) && i > 0 && num(t) >= 10);
+    if (ai < 0) continue;
+    if (/^sq/i.test(toks[ai + 1] || '') && /^[a-z]/.test(toks[ai + 2] || '') && !catM) continue;   // a sentence, not a table row
+    if (toks.length > 14 && !catM) continue;
+    let unit = '';
+    for (let i = ai - 1; i >= 0; i--) { const t = toks[i].replace(/_/g, ' '); if (CAT_TOK.test(t)) continue; if (UNIT_TOK.test(t) && !/^(st|nd|rd|th)$/i.test(t) && !/^0\d$/.test(t)) { unit = t; break; } if (/floor|ground|location/i.test(t)) break; }
+    if (!unit) continue;
+    // no floor or category yet: a summary figure, unless the page names a floor further down (kept for now, decided below)
+    const noCtx = !ctxFloor && !floorName(toks.slice(0, ai).join(' ')) && !catM && !ctxCat;
+    if (noCtx && (!/^[A-Z]?\d{3,4}[A-Z]?$/.test(unit) || num(toks[ai]) > 20000)) continue;
+    const after = toks.slice(ai + 1).join(' '), cm = after.match(COND_RE), rm = after.match(/₱\s*([\d,]+(?:\.\d+)?)/) || after.match(/php\s*([\d,]+(?:\.\d+)?)/i);
+    const floor = floorName(toks.slice(0, ai).join(' ')) || ctxFloor;
+    const alt = toks.slice(ai + 1).filter((t, i, a) => AREA_TOK.test(t) && /\./.test(t) && num(t) >= 10 && !/₱|php/i.test(a[i - 1] || '') && Math.abs(num(t) - num(toks[ai])) > 0.009 && Math.abs(num(t) - num(toks[ai])) < num(toks[ai]) * 0.05).map(num);
+    out.push({ noCtx, alt, floor, unit: /^whole/i.test(unit) ? 'Whole floor' : unit.toUpperCase(), cat: catM ? (/office/i.test(catM[1]) ? 'Office' : 'Commercial') : ctxCat, sqm: num(toks[ai]), cond: cm ? condName(cm[1]) : '', rent: rm ? money(rm[1]) : null, page: p.n, file: p.file });
+  }
+  // a row read before the page's floor name (superscript "TH" on the row's line) takes the floor named on the page;
+  // without any floor or category on the page it was a summary figure after all
+  const pf = out.find(r => r.floor)?.floor || ctxFloor, pc = out.find(r => r.cat)?.cat || ctxCat;
+  const kept = out.filter(r => !r.noCtx || pf);
+  kept.forEach(r => { if (!r.floor) r.floor = pf; if (!r.cat) r.cat = pc; delete r.noCtx; });
+  return kept;
+}
+/* one floor per page ("8th Floor ... 2,188.95 sqm ... Bare shell condition") */
+function pageUnit(p) {
+  const t = deckText(p), fl = [...t.matchAll(/\b(\d{1,2})\s*(st|nd|rd|th)?\s+Floor\b/gi)].map(m => +m[1]), uniq = [...new Set(fl)];
+  const sq = [...t.matchAll(/([\d,]+\.\d{1,2})\s*sq\.?\s?m/gi)].map(m => num(m[1]));
+  if (uniq.length !== 1 || !sq.length) return null;
+  const cm = t.match(COND_RE), whole = /full floor|whole floor|floor plate/i.test(t);
+  return { floor: ordFloor(uniq[0]), unit: whole ? 'Whole floor' : '', cat: /retail|commercial/i.test(t) ? 'Commercial' : 'Office', sqm: sq[0], cond: cm ? condName(cm[1]) : '', rent: null, page: p.n, file: p.file, single: true };
+}
+/* "8F: 2,188.95 sqm | 9F: 2,016.22 sqm" lists, used to check sizes */
+function sizeList(text) { const m = new Map(); for (const x of text.matchAll(/\b(\d{1,2})\s*F\s*:\s*([\d,]+\.\d+)\s*sqm/gi)) m.set(ordFloor(+x[1]), num(x[2])); return m; }
+function deckAsOf(text) {
+  const m = text.match(new RegExp(`as of\\s+(${MONTHS})\\s+(20\\d{2})`, 'i')) || text.match(new RegExp(`(?:availability|inventory|updated)[^\\n]{0,20}?\\b(${MONTHS})\\s+(20\\d{2})\\b`, 'i'));
+  return m ? `${capFirst(m[1].toLowerCase())} ${m[2]}` : '';
+}
+function deckBuilding(decks) {
+  const all = decks.flatMap(d => d.pages), counts = new Map();
+  for (const p of all) for (const l of p.lines) {
+    const m = l.text.match(/^(.{4,40}?)\s*(?:\||·)\s*(?:availability|leasing)/i) || l.text.match(/^(.{4,40}?)\s+availability\b/i);
+    if (m) { const k = m[1].trim(); counts.set(k, (counts.get(k) || 0) + 1); }
+  }
+  let name = [...counts].sort((a, b) => b[1] - a[1]).find(([k, n]) => n >= 2)?.[0] || '';
+  if (!name) { // biggest text on the first page
+    const it = (all[0]?.items || []).filter(i => /[a-z]{3}/i.test(i.s) && i.s.length > 4 && !/leasing|availability|deck|welcome/i.test(i.s)).sort((a, b) => b.h - a.h)[0];
+    name = it ? it.s : '';
+  }
+  name = nicePlace(name.toLowerCase()).replace(/\s+/g, ' ').trim();
+  return name;
+}
+function deckAddress(text) {
+  const lines = text.split('\n').map(l => l.trim());
+  for (let i = 0; i < lines.length; i++) {
+    let l = lines[i];
+    if (!/\b(ave\.?|avenue|blvd\.?|boulevard|st\.|street|road|rd\.|drive|highway|cor\.)/i.test(l) || l.length > 140 || /\b(near|steps from|along|minutes?|mins)\b/i.test(l)) continue;
+    if (/(,|brgy\.?|cor\.?)$/i.test(l) && lines[i + 1]) l += ' ' + lines[i + 1];
+    if (/makati|pasay|taguig|bgc|pasig|quezon|mandaluyong|manila|cebu|alabang|muntinlupa|ortigas|parañaque|paranaque|city/i.test(l)) return l.replace(/\s+/g, ' ').replace(/\s*,\s*/g, ', ').replace(/\b([A-Z]{2,})\b/g, w => /^(BGC|MOA|PEZA|LEED)$/.test(w) ? w : nicePlace(w.toLowerCase())).replace(/\s+\d{1,2}$/, '').trim();
+  }
+  return '';
+}
+const DEVELOPERS = /\b(ayala land|megaworld|century properties|robinsons land|sm prime|filinvest|rockwell land|dmci|federal land|eastfield properties[\w &]*?corporation|eastfield properties|shang properties|alveo|cityland|vista land|double dragon|arthaland|ortigas land|data land|net group|threesixty)\b/i;
+function deckSpecs(text) {
+  const t = text.replace(/\s+/g, ' '), S = [];
+  const add = (k, v) => { if (v && !S.some(([a]) => a === k)) S.push([k, v]); };
+  let m;
+  m = t.match(/developer\s*:?\s*([A-Z][\w&.,' -]{3,60}?(?:corporation|corp\.?|inc\.?|land|properties))/i) || t.match(DEVELOPERS); if (m) add('Developer', nicePlace(m[1].toLowerCase()).replace(/\bAnd\b/g, '&'));
+  m = t.match(/complet\w*\s*(?:in\s*)?(?:(\w+)\s+)?((?:19|20)\d{2})/i); if (m) add('Completed', (m[1] && new RegExp(MONTHS, 'i').test(m[1]) ? capFirst(m[1].toLowerCase()) + ' ' : '') + m[2]);
+  m = t.match(/(?:building\s+)?grade\s*:?\s*([ABC])\b/i); if (m) add('Building grade', `Grade ${m[1].toUpperCase()}${/peza[- ]accredit\w*(?!\s*:?\s*under)/i.test(t) && !/peza[^.]{0,20}under process/i.test(t) ? ', PEZA accredited' : ''}`);
+  m = t.match(/(?:gross|total)\s+leasable\s+area\s*(?:of\s*)?(?:approx\.?\s*)?([\d,]+(?:\.\d+)?)\s*sq/i) || t.match(/~?([\d,]+(?:\.\d+)?)\s*sqm\s*total leasable area/i); if (m) add('Gross leasable area', `${m[1]} sqm`);
+  m = t.match(/(\d{1,3})[- ]storey/i) || t.match(/total number of floors\s*(?:office floors\s*)?(\d{1,3})\s*floors/i); if (m) add('Floors', `${m[1]} storeys${/roof deck/i.test(t) ? ' with roof deck' : ''}`);
+  const zones = [...t.matchAll(/(low|mid|high)\s*zone\s*:\s*(\d{1,2})\s*floors\s*\(([^)]+)\)/gi)].map(x => `${capFirst(x[1].toLowerCase())} ${x[3].replace(/F/g, '').replace(/\s*-\s*/, '–')} (${x[2]} floors)`);
+  if (zones.length) add('Floor zones', zones.join(' · '));
+  m = t.match(/typical floor plate\s*(?:of\s*)?(?:approx\.?|roughly|about)?\s*([\d,]+)\s*sqm/i); if (m) add('Typical floor plate', `About ${m[1]} sqm`);
+  m = t.match(/floor efficiency\s*:?\s*(\d{2})\s*%/i); if (m) add('Floor efficiency', `${m[1]}%`);
+  m = t.match(/ceiling height\s*:?\s*([\d.]+\s*m(?:\s*[–-]\s*[\d.]+\s*m)?)/i) || t.match(/([\d.]+)\s*m\s*ceiling height/i); if (m) add('Ceiling height', (/m$/.test(m[1].trim()) ? m[1] : m[1] + ' m').replace(/\s+/g, ' ').replace(/(\d)m\b/g, '$1 m'));
+  m = t.match(/elevators?\s*:?\s*(\d+\s*passenger[^.]{0,30}?)(?=\s+(?:floor|building|handover|ceiling|a\/c|back|parking|telco|green|peza|completion|typical)\b|[.;]|$)/i) || t.match(/low zone:\s*(\d+)\s*lifts?,\s*mid zone:\s*(\d+)\s*lifts?,\s*high zone:\s*(\d+)\s*lifts?;?\s*([^.]{0,60})/i);
+  if (m) add('Elevators', m[2] ? `Low ${m[1]} · Mid ${m[2]} · High ${m[3]}${m[4] ? ' · ' + m[4].replace(/\band\b/g, '·').trim() : ''}` : m[1].trim());
+  m = t.match(/\b(vrf|central(?:ized)? air|split[- ]type)\b/i); if (m) add('Air-conditioning', /vrf/i.test(m[1]) ? 'VRF system' : capFirst(m[1].toLowerCase()));
+  m = t.match(/(\d{2,3})\s*%\s*back[- ]?up power/i) || t.match(/back[- ]?up power\s*:?\s*(\d{2,3})\s*%/i); if (m) add('Back-up power', `${m[1]}%`);
+  m = t.match(/(?:ratio of\s*)?1\s*slot\s*per\s*(\d+)\s*sqm/i) || t.match(/parking ratio\s*:?\s*1\s*:\s*(\d+)/i); if (m) add('Parking', `1 slot per ${m[1]} sqm${(t.match(/(\d+)\s*basement levels?\s*and\s*(\d+)\s*podium/i) || []).length ? `; ${RegExp.$1} basement and ${RegExp.$2} podium levels` : ''}`);
+  m = t.match(/telco providers?\s*:?\s*([A-Z][A-Za-z ,&]{3,60}?)(?=\s+(?:green|peza|completion|$))/) ; if (m) add('Telco providers', m[1].replace(/\s*,\s*/g, ', ').replace(/\s+/g, ' ').trim().replace(/\b([A-Z])([A-Z]+)\b/g, (w, a, b) => /^(PLDT|PLDC|ETPI)$/.test(w) ? w : a + b.toLowerCase()));
+  else if (/multi[- ]?telco|multiple telecom/i.test(t)) add('Telco providers', 'Multiple providers');
+  m = t.match(/LEED\s*(gold|silver|platinum|certified)/i); if (m) add('Green certification', `LEED ${capFirst(m[1].toLowerCase())}`);
+  m = t.match(/peza\s*(?:accredited)?\s*:?\s*(under process|accredited|yes)/i); if (m && !S.some(([k, v]) => /PEZA/.test(v))) add('PEZA', /process/i.test(m[1]) ? 'Accreditation under process' : 'Accredited');
+  m = t.match(/handover condition\s*:?\s*([^.]{4,60}?)(?=\s+(?:ceiling|a\/c|back|parking|telco|green|peza|completion|$))/i); if (m) add('Handover', capFirst(m[1].toLowerCase().replace(/&/g, 'or')));
+  return S;
+}
+/* heading + description pairs on overview / location pages -> short bullets */
+function deckBullets(decks) {
+  const feat = [], loc = [], seen = new Set();
+  const bname = deckBuilding(decks).toLowerCase(), kept = [];
+  const push = (arr, s) => {
+    s = String(s).replace(/\s+/g, ' ').replace(/\s*-\s+(?=[a-z])/g, '-').trim();
+    if (bname && s.toLowerCase().startsWith(bname)) s = s.slice(bname.length).replace(/^\s*[—–:-]\s*/, '');
+    if (!s || s.length < 16 || /•.*\bsqm\b|interior views of/i.test(s) || /www\.|https?:|@|\+63|availability as of|\b\d+\s+units?\b|\d\s*sqm\s+(of|available)/i.test(s) || DEVELOPERS.test(s) && s.split(' ').length < 9 || isFiller(s) || OPENER.test(s) || /\bavailability\b/i.test(s) && s.toLowerCase().includes(bname)) return;
+    s = unfiller(formal(s) || s).replace(/[.;]+$/, '');
+    if (s.length > 120) { const c = s.lastIndexOf(', ', 110); if (c < 50) return; s = s.slice(0, c); }
+    s = capFirst(s); const k = s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    if (seen.has(k) || kept.some(o => o.includes(k) || k.includes(o))) return;
+    seen.add(k); kept.push(k); arr.push(s);
+  };
+  const sentence1 = t => { const parts = t.split(/(?<=[.!])\s+(?=[A-Z])/); let out = parts[0];
+    for (let i = 1; i < parts.length && (/\b(ave|st|sen|blvd|brgy|jr|dr|gen|cor|no|approx)\.$/i.test(out) || /(^|[\s.])[A-Z]\.$/.test(out)); i++) out += ' ' + parts[i]; return out; };
+  const LOCWORD = /\b(location|access|transport|near|steps from|minutes?|mins|station|mrt|lrt|airport|naia|mall|bgc|edsa|road|ave\.?|blvd|neighbo|bridge|shuttle|minutes from|arena)\b/i;
+  for (const d of decks) for (const p of d.pages) {
+    const t = deckText(p);
+    if (p.n === 1 || tableUnits(p).length || pageUnit(p) || sizeList(deckText(p)).size || /availability summary|units? currently available/i.test(t.replace(/\s+/g, ' ')) || /lease terms|rental rates|take the next step|let.?s talk|schedule a site/i.test(t)) continue;
+    for (const x of deckText(p, true).matchAll(/^([A-Z][\w .&'-]{2,40}?)\s*[—–-]\s*(\d{1,3})\s*mins?\b/gim)) push(loc, `${x[1].trim()} (about ${x[2]} minutes)`);
+    const L = deckText(p, true).split('\n');
+    for (let i = 0; i < L.length - 1; i++) {
+      const h = L[i], d1 = L[i + 1];
+      if (h.length > 45 || /[.:]$/.test(h) || !/^[A-Z0-9]/.test(h) || /^\d+$/.test(h) || d1.length < 30 || !/[a-z]{3}/.test(d1) || !/^[A-Z0-9“"(]/.test(d1)) continue;
+      let desc = d1; for (let j = i + 2; j < L.length && !/[.!]$/.test(desc) && L[j].length > 3 && /^[a-z(]/.test(L[j]); j++) desc += ' ' + L[j];
+      const first = sentence1(desc);
+      if (/\b(typical floor plate|handover condition|floor efficiency|building grade|building density|developer|parking ratio|green certification|completion|completed|gross leasable|floor zones?|storey|lifts?|elevators?|ceiling|back-?up power|telco|vrf|parking levels|ratio of|sqm across)\b/i.test(h + ' ' + first)) continue;
+      (LOCWORD.test(h + ' ' + first) ? loc : feat).push && push(LOCWORD.test(h + ' ' + first) ? loc : feat, first);
+    }
+  }
+  return { features: feat.slice(0, 6), location: loc.slice(0, 5) };
+}
+function deckTerms(text) {
+  const t = text.replace(/\s+/g, ' '), T = {}, g = re => (t.match(re) || [])[1];
+  T.cusa = money(g(/cusa\s*(?:\(dues\))?\s*:?\s*(?:₱|php)\s*([\d,]+(?:\.\d+)?)/i) || g(/cusa[^₱\d\n]{0,8}(?:₱|php)\s*([\d,]+(?:\.\d+)?)/i));
+  const cap = t.match(/a\/?c\s*capex[^₱\d]{0,15}(?:₱|php)\s*([\d,]+(?:\.\d+)?)\s*\/?\s*sqm(\s*\/\s*(?:mo|month))?/i);
+  if (cap) { T.capex = money(cap[1]); T.capexMonthly = true; T.capexStated = !!cap[2]; }
+  T.parking = money(g(/parking(?: rate)?[^₱\d]{0,25}(?:₱|php)\s*([\d,]+(?:\.\d+)?)/i));
+  const esc_ = t.match(/escalation[^%\d]{0,15}(\d+(?:\.\d+)?)\s*%[^•\n]{0,30}?(?:starting|from)\s+(year\s*\d+)/i) || t.match(/escalation[^%\d]{0,15}(\d+(?:\.\d+)?)\s*%/i);
+  if (esc_) T.escalation = `${esc_[1]}% a year${esc_[2] ? ' from ' + esc_[2].toLowerCase() : ''}`;
+  T.deposit = g(/security deposit\s*:?\s*(\d+)\s*months?/i); T.advance = g(/advance rent\s*:?\s*(\d+)\s*months?/i);
+  T.advanceNote = /advance rent[^.]{0,60}based on last year/i.test(t) ? ' (based on the last lease year)' : '';
+  T.minTerm = g(/minimum lease(?: term)?\s*:?\s*(\d+)\s*years?/i);
+  T.handover = g(/handover\s*:\s*([A-Za-z -]{4,40}?)(?:\.|\s{2}|$)/i);
+  const retail = t.match(/(?:gf|ground floor)\s*(?:&|and)\s*mezzanine\s*:?\s*(?:₱|php)\s*([\d,]+(?:\.\d+)?)/i); if (retail) T.retail = money(retail[1]);
+  T.rates = {};
+  for (const x of t.matchAll(/(as[- ]is(?:[- ]where[- ]is)?|bare[- ]shell|warm[- ]shell|semi[- ]?fitted|fully[- ]fitted|fitted)\s*:?\s*(?:₱|php)\s*([\d,]+(?:\.\d+)?)\s*\/?\s*sqm/gi)) { const k = condName(x[1]); if (!T.rates[k]) T.rates[k] = money(x[2]); }
+  return T;
+}
+const kindOfDoc = (decks, units) => {
+  const t = decks.map(d => d.pages.map(p => p.text).join('\n')).join('\n');
+  if (/price list|payment terms?|pre-?selling|reservation fee|down ?payment|turnover date|equity|spot cash/i.test(t) && /(studio|1br|2br|one[- ]bedroom|unit types?)/i.test(t)) return 'project';
+  const blds = new Set([...t.matchAll(/\b([A-Z][\w&'.-]+(?:\s+[A-Z][\w&'.-]+){0,4}\s+(?:Tower|Building|Center|Centre|Plaza|Place|Corporate Center|Residences))\b/g)].map(m => m[1].toLowerCase()));
+  if (units.length >= 2) return blds.size >= 4 && !/availability|inventory|stacking|leasing deck/i.test(t) ? 'compilation' : 'inventory';
+  if (blds.size >= 3) return 'compilation';
+  if (units.length === 1 || /sqm/i.test(t)) return 'property';
+  return 'pick';
+};
+/* everything together. decks: newest first (the newest deck decides the units, conditions and rates) */
+async function parseDecks(decks, status = () => { }) {
+  const main = decks[0], warn = [], mainText = main.pages.map(p => deckText(p)).join('\n'), allText = decks.map(d => d.pages.map(p => deckText(p)).join('\n')).join('\n'), flowText = decks.map(d => d.pages.map(p => deckText(p, true)).join('\n')).join('\n');
+  // units from the newest deck: table rows first, otherwise one floor per page
+  let rows = main.pages.flatMap(tableUnits);
+  if (!rows.length) rows = main.pages.map(pageUnit).filter(Boolean);
+  const sizes = sizeList(mainText), key = u => `${u.floor}|${u.unit}`.toLowerCase(), units = new Map();
+  for (const r of rows) {
+    const k = key(r), u = units.get(k);
+    if (!u) { units.set(k, { ...r, pages: [r.page], alt: [...(r.alt || [])] }); continue; }
+    u.alt.push(...(r.alt || []));
+    u.pages.push(r.page);
+    if (r.sqm && Math.abs(r.sqm - u.sqm) > 0.01) { u.alt.push(r.sqm); if (r.rent != null && u.rent == null) { u.alt.push(u.sqm); u.sqm = r.sqm; } }
+    if (!u.cond && r.cond) u.cond = r.cond; if (u.rent == null && r.rent != null) u.rent = r.rent; if (!u.cat && r.cat) u.cat = r.cat;
+  }
+  // deck totals decide between two sizes for the same unit
+  const totals = [...mainText.matchAll(/([\d,]+\.\d{2})\s*(?:sqm)?\s*\n?\s*total leasable area|total\s+(?:leasable area\s+)?([\d,]+\.\d{2})/gi).map(m => num(m[1] || m[2]))].filter(Boolean);
+  const list = [...units.values()];
+  for (const u of list) {
+    const label = `${u.floor}${u.unit && u.unit !== 'Whole floor' ? ' unit ' + u.unit : ''}`;
+    const listed = sizes.get(u.floor);
+    if (listed && u.unit === 'Whole floor' || listed && u.single) { if (Math.abs(listed - u.sqm) > 0.01) { warn.push(`${capFirst(label)}: the floor page says ${area(u.sqm)} sqm but the deck's size list says ${area(listed)} sqm. Used ${area(listed)} sqm.`); u.sqm = listed; } }
+    for (const a of [...new Set(u.alt)].filter(a => Math.abs(a - u.sqm) > 0.01)) {
+      const sumWith = v => list.reduce((s, x) => s + (x === u ? v : x.sqm), 0);
+      const others = decks.slice(1).flatMap(d => d.pages.flatMap(tableUnits)).filter(r => r.floor === u.floor && r.unit === u.unit).map(r => r.sqm);
+      const score = v => (totals.some(T => Math.abs(sumWith(v) - T) < 0.02) ? 1 : 0) + (others.some(o => Math.abs(o - v) < 0.009) ? 1 : 0);
+      const pick = score(a) > score(u.sqm) ? a : u.sqm, why = score(pick) === 2 ? ' (matches the deck total and the older deck)' : others.some(o => Math.abs(o - pick) < 0.009) ? ' (matches the older deck)' : totals.some(T => Math.abs(sumWith(pick) - T) < 0.02) ? ' (matches the deck total)' : '';
+      warn.push(`${capFirst(label)}: two sizes in the deck, ${area(u.sqm)} and ${area(a)} sqm. Used ${area(pick)} sqm${why}. Confirm.`);
+      u.sqm = pick;
+    }
+  }
+  // repeated size on two floors in a row (copy error in the source)
+  list.filter(u => u.single).sort((a, b) => floorNum(a.floor) - floorNum(b.floor)).forEach((u, i, a) => { if (i && a[i - 1].sqm === u.sqm && !sizes.get(u.floor)) warn.push(`${capFirst(u.floor)} shows the same size as the ${a[i - 1].floor} (${area(u.sqm)} sqm). Check the source.`); });
+  // rates and terms
+  const terms = deckTerms(mainText);
+  const old = decks.slice(1).map(d => deckTerms(d.pages.map(p => deckText(p)).join('\n')));
+  for (const o of old) for (const k of ['cusa', 'capex', 'parking', 'escalation', 'deposit', 'advance', 'minTerm', 'handover', 'retail']) if (terms[k] == null && o[k] != null) terms[k] = o[k];
+  const asIsUsed = {};
+  for (const u of list) {
+    if (u.rent == null) {
+      const r = terms.rates[u.cond] ?? (condKind(u.cond) === 'bare' ? terms.rates['As-is'] : undefined);
+      if (r != null) { u.rent = r; if (!terms.rates[u.cond]) (asIsUsed[u.cond] ||= []).push(u.floor); }
+    }
+    if (!u.cond) { u.cond = 'To confirm'; warn.push(`${capFirst(u.floor)}${u.unit && u.unit !== 'Whole floor' ? ' unit ' + u.unit : ''}: condition not stated in the deck.`); }
+    if (u.rent == null) warn.push(`${capFirst(u.floor)}${u.unit && u.unit !== 'Whole floor' ? ' unit ' + u.unit : ''}: no rent found. Add it in the units box.`);
+  }
+  for (const [c, fl] of Object.entries(asIsUsed)) warn.push(`${fl.length > 2 ? capFirst(fl[0]) + ' to ' + fl[fl.length - 1] : fl.map(capFirst).join(' and ')}: the deck lists no rate for "${c.toLowerCase()}". Used the as-is where-is rate ${peso(terms.rates['As-is'])} / sqm. Confirm.`);
+  if (terms.capex != null && !terms.capexStated) warn.push(`A/C capex ${peso(terms.capex)} / sqm: the deck does not say one-time or monthly. Counted as monthly in the est. monthly cost (untick in More options if one-time).`);
+  // older decks: extra details for the same units ("Rooms 20", "Storage 2")
+  for (const d of decks.slice(1)) for (const p of d.pages) {
+    const tr = tableUnits(p); if (tr.length !== 1) continue;
+    const u = list.find(x => x.floor === tr[0].floor && (x.unit === tr[0].unit || x.unit === 'Whole floor')); if (!u) continue;
+    const t = deckText(p), ex = [];
+    for (const x of t.matchAll(/^(rooms?|storage|vip c\.?r\.?|male c\.?r\.?|female c\.?r\.?|pantry|meeting rooms?)\s+(\d{1,2})$/gim)) ex.push([x[1], +x[2]]);
+    if (ex.length && !u.extra) {
+      const rooms = ex.find(([k]) => /^rooms?/i.test(k)), stor = ex.find(([k]) => /storage/i.test(k)), crs = ex.filter(([k]) => /c\.?r/i.test(k));
+      u.extra = [rooms && `${rooms[1]} rooms`, stor && `${stor[1]} storage rooms`, crs.length && `${crs.reduce((s, [, v]) => s + v, 0)} restrooms (${crs.map(([k]) => k.replace(/\s*c\.?r\.?/i, '').toLowerCase()).join(', ')})`].filter(Boolean).join(', ');
+    }
+  }
+  // as-of date
+  let asOf = deckAsOf(mainText);
+  if (!asOf) { asOf = new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' }); warn.push(`The deck has no "as of" date. Used ${asOf}; change it in More options if needed.`); }
+  // photos and plans: unit pages, spotlight columns, group plan pages, cover
+  status('Placing photos and floor plans…');
+  const photos = [], plans = [], byUnit = u => photos.filter(x => x.unit === key(u));
+  let cover = null;
+  for (const d of decks) for (const p of d.pages) {
+    const imgs = p.images; if (!imgs.length) continue;
+    const tr = [...new Set(tableUnits(p).map(r => list.find(x => x.floor === r.floor && (x.unit === r.unit || x.unit === 'Whole floor'))).filter(Boolean))];
+    const pu = d === main && !tr.length ? pageUnit(p) : null, pun = pu && list.find(x => x.floor === pu.floor);
+    const labels = p.items.filter(it => /^unit\s+[a-z0-9-]+$/i.test(it.s.trim())).map(it => ({ u: list.find(x => x.unit === it.s.trim().split(/\s+/)[1].toUpperCase()), x: it.x })).filter(o => o.u);
+    for (const im of imgs) {
+      const st = im.ph.stats || {}, lineArt = st.whiteF > 0.55 && st.satF < 0.3;
+      if (im.bg || (p.n === 1 && !lineArt && im.drawn.area > 0.12)) { if (!cover || (d === main && !cover.main) || ((d === main) === cover.main && im.drawn.area > cover.area)) cover = { src: im.ph.src, ar: im.ph.ar, area: im.drawn.area, main: d === main }; continue; }
+      const units1 = pun ? [pun] : tr.length === 1 ? tr : [];
+      if (lineArt && (units1.length || tr.length > 1 || /floor plan|typical/i.test(p.text))) {
+        const rendered = await renderRegion(p.page, im.bbox).catch(() => im.ph);
+        const forUnits = units1.length ? units1 : tr;
+        if (forUnits.length) plans.push({ ...rendered, units: forUnits.map(key), page: p.n, file: d.file });
+        continue;
+      }
+      if (lineArt) continue;   // maps and plans that belong to no unit
+      let target = units1[0];
+      if (!target && labels.length) { const cx = im.bbox.x + im.bbox.w / 2; target = labels.sort((a, b) => Math.abs(a.x - cx) - Math.abs(b.x - cx))[0].u; }
+      if (target) photos.push({ src: im.ph.src, ar: im.ph.ar, unit: key(target), page: p.n, file: d.file, older: d !== main });
+    }
+  }
+  const groupPlans = plans.filter(pl => pl.units.length > 1), covered = new Set(groupPlans.flatMap(pl => pl.units));
+  const singles = plans.filter(pl => pl.units.length === 1 && !covered.has(pl.units[0])), seenU = new Set();
+  const plansOut = [...groupPlans, ...singles.filter(pl => !seenU.has(pl.units[0]) && seenU.add(pl.units[0]))];
+  plans.length = 0; plans.push(...plansOut);
+  // the newest deck's photos first; older decks fill units that have none
+  for (const u of list) { const own = byUnit(u), mine = own.filter(x => !x.older); u.photos = (mine.length ? mine : own).slice(0, 4).map(x => ({ src: x.src, ar: x.ar, label: '' })); }
+  if (/photos? may vary/i.test(allText)) for (const u of list) { const pg = main.pages.find(p => u.pages.includes(p.n)); if (pg && /photos? may vary/i.test(pg.text)) u.cap = 'Photos may vary from actual unit'; }
+  for (const u of list) if (!u.cap && u.photos.length && /warm/i.test(u.cond) && u.single) u.cap = `Photos as supplied · handed over as ${u.cond.toLowerCase()}`;
+  const sf = deckSpecs(flowText), sl = deckSpecs(allText); for (const kv of sl) if (!sf.some(([k]) => k === kv[0])) sf.push(kv);
+  const ORDER = ['Developer', 'Completed', 'Building grade', 'Gross leasable area', 'Floors', 'Floor zones', 'Typical floor plate', 'Floor efficiency', 'Ceiling height', 'Elevators', 'Air-conditioning', 'Back-up power', 'Parking', 'Telco providers', 'Green certification', 'PEZA', 'Handover'];
+  sf.sort((a, b2) => ORDER.indexOf(a[0]) - ORDER.indexOf(b2[0]));
+  const b = { name: deckBuilding(decks), address: deckAddress(flowText), specs: sf, ...deckBullets(decks) };
+  const zp = main.pages.find(p => sizeList(deckText(p)).size >= 2), zm = (zp ? deckText(zp) : mainText).match(/\b(low|mid|high)\s*zone\b/gi), zones = zm ? [...new Set(zm.map(z => z.toLowerCase().replace(/\s+/g, ' ').replace(/\b\w/g, c => c.toUpperCase())))] : [];
+  return { building: b, units: list.sort((a, b2) => floorNum(a.floor) - floorNum(b2.floor) || String(a.unit).localeCompare(String(b2.unit), 'en', { numeric: true })), terms, asOf, warnings: warn, plans, cover, zone: zones.length === 1 ? zones[0] : '', type: kindOfDoc(decks, list), raw: allText };
+}
+
+/* =====================================================================
+   TOOL 7 — PDF TO CBD REPORT. Upload a developer's or landlord's PDF; Studio works out what it is and
+   builds the CBD version: an inventory update report (one building, several units or floors), or hands
+   the details to the Property report / Listing compilation. Same look as the approved Eastfield Center
+   and Century Diamond Tower reports (16:9, 1280 x 720, CBD Brand Kit Ed. 2).
+   ===================================================================== */
+const IV_FOOT = 'CBD Property Consultancy Corp. · Under Licensed Real Estate Broker – PRC# 0000777 · 0917 109 2960 · Viber · WhatsApp · shilin.liu@me.com';
+const IV_TYPES = { inventory: 'Inventory update report', property: 'Property report (one unit or property)', compilation: 'Listing compilation (several buildings)', project: 'Project report (pre-selling brochure)', pick: 'Not sure: let me choose' };
+const IV_COND_TXT = { 'Bare shell': 'empty space, you build everything', 'As-is': 'as the space is now', 'Bare shell + aircon': 'empty space with aircon in place', 'Warm shell': 'ceiling, lights and aircon in place, you add partitions and furniture', 'Semi-fitted': 'partly built, finish it to suit', 'Fitted': 'ready-to-use office with workstations', 'Fully furnished': 'furnished and ready to move in', 'To confirm': 'ask us' };
+const ivKey = u => `${u.floor}|${u.unit}`.toLowerCase();
+const ivStaff = s => Math.round(s / 8).toLocaleString('en-US');
+const ivArea = x => Number(x).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+/* units box: "Floor | Unit | Category | sqm | Condition | Rent | Details", one unit per line */
+const ivUnitsText = units => units.map(u => [u.floor, u.unit, u.cat, ivArea(u.sqm), u.cond, u.rent ?? '', u.extra || ''].join(' | ')).join('\n');
+function ivParseUnits(text) {
+  return lines(text).map(l => l.split('|').map(x => x.trim())).filter(c => c.length >= 4 && num(c[3])).map((c, i) => ({
+    floor: c[0], unit: c[1] || '', cat: c[2] || 'Office', sqm: num(c[3]), cond: condName(c[4] || '') || 'To confirm', rent: num(c[5]), extra: c[6] || '', i: i + 1, key: `${c[0]}|${c[1] || ''}`.toLowerCase() }));
+}
+/* justified photo rows: each photo keeps its own shape, scaled to fill a fixed box */
+function ivPhotos(list, W = 354, H = 178, G = 6, cap = '') {
+  const capt = cap ? `<span class="jcap">${esc(cap)}</span>` : '';
+  if (!list.length) return `<div class="jph"><div class="nophoto"><span>Photos on request</span><i>We will send actual unit photos</i></div></div>`;
+  const ph = list.slice(0, 4), asp = ph.map(p => p.ar || 1.5), n = asp.length; let best = null;
+  for (const rows of [[asp], ...Array.from({ length: n - 1 }, (_, k) => [asp.slice(0, k + 1), asp.slice(k + 1)])]) {
+    const A = rows.map(r => r.reduce((a, b) => a + b, 0)), R = rows.length;
+    let w = (H - G * (R - 1) + rows.reduce((s, r, i) => s + G * (r.length - 1) / A[i], 0)) / A.reduce((s, a) => s + 1 / a, 0); w = Math.min(w, W);
+    const hs = rows.map((r, i) => (w - G * (r.length - 1)) / A[i]); if (Math.min(...hs) < 40) continue;
+    const ar = w * (hs.reduce((a, b) => a + b, 0) + G * (R - 1)); if (!best || ar > best[0]) best = [ar, rows, w, hs];
+  }
+  if (!best) best = [0, [asp], W, [Math.min(H, (W - G * (n - 1)) / asp.reduce((a, b) => a + b, 0))]];
+  let i = 0; const [, rows, w, hs] = best;
+  const html = rows.map((r, k) => `<div class="jrow" style="gap:${G}px">${r.map(a => `<img src="${ph[i++].src}" style="width:${(a * hs[k]).toFixed(1)}px;height:${hs[k].toFixed(1)}px" alt="">`).join('')}</div>`).join('');
+  return `<div class="jph"><div class="jstack" style="width:${w.toFixed(1)}px;gap:${G}px">${html}</div>${capt}</div>`;
+}
+const ivPill = c => { const [bg, fg] = COND_COL[condKind(c)]; return `<span class="pill" style="background:${bg};color:${fg};border:1px ${condKind(c) === 'tbc' ? 'dashed #9EA3B5' : 'solid ' + bg}">${esc(c)}</span>`; };
+const ivFloorsLabel = us => { const f = [...new Set(us.map(u => u.floor))]; return f.length === 1 ? f[0] : f.length === 2 ? `${f[0]} and ${f[1]}` : `${f[0]} to ${f[f.length - 1]}`; };
+const pdfToReport = {
+  id: 'pdfrep', name: 'PDF to CBD report', title: 'PDF to CBD report',
+  state: { type: 'inventory', detected: '', building: '', zone: '', address: '', grade: '', asOf: '', specs: '', features: '', location: '', units: '',
+    cusa: '', capex: '', capexMonthly: true, parking: '', escalation: '', deposit: '', advance: '', minTerm: '', handover: '', retail: '', rates: '', warnings: [], files: [], main: 0, raw: '' },
+  deck: null,   // photos, floor plans and cover from the last upload (kept in memory, not saved)
+  decks: [],
+  form(f) {
+    const s = this.state;
+    f.append(el(`<div class="intro"><b>PDF to CBD report:</b> upload a developer's or landlord's PDF (availability deck, leasing deck, listing sheet). Studio reads the units, rates, lease terms, photos and floor plans, then builds the CBD version. Check the details below before downloading.</div>`));
+    const up = section(f, '1 · PDF files', { hint: 'one or more, same building' });
+    up.append(pdfButton(async (r, file) => { }, { multiple: true, label: 'Upload PDFs' }));
+    // replace the generic PDF button behaviour: read the files as decks
+    const inp = $('input[type=file]', up), b = $('button', up);
+    inp.onchange = async () => {
+      const files = [...inp.files].filter(x => /pdf$/i.test(x.type) || /\.pdf$/i.test(x.name)); inp.value = '';
+      if (!files.length) return toast('Choose a PDF file.');
+      b.disabled = true; const old = b.textContent;
+      try { await this.load(files, m => { b.textContent = m; }); } catch (e) { console.error(e); toast(e.message || 'Could not read this PDF.', 8000); }
+      finally { b.disabled = false; b.textContent = old; }
+    };
+    if (s.files.length) {
+      const lst = el(`<div class="small" style="display:flex;flex-direction:column;gap:4px"></div>`);
+      s.files.forEach((n, i) => { const lb = el(`<label class="chk"><input type="radio" name="ivmain" ${i === s.main ? 'checked' : ''}> ${esc(n)}${i === s.main ? ' <b>(newest: decides units and rates)</b>' : ''}</label>`); $('input', lb).onchange = () => this.reparse(i); lst.append(lb); });
+      up.append(lst);
+      if (!this.decks.length) up.append(el(`<p class="small" style="margin:0;color:#B23">The photos from these PDFs are not kept after the page reloads. Upload the PDFs again to show them.</p>`));
+    }
+    const ty = section(f, '2 · What to make', { hint: s.detected ? 'detected: ' + (IV_TYPES[s.detected] || '').split(' (')[0].toLowerCase() : 'after upload' });
+    ty.append(field(s, 'type', 'Output', { opts: Object.keys(IV_TYPES) }));
+    const sel = $('select', ty); [...sel.options].forEach(o => { o.textContent = IV_TYPES[o.value]; }); sel.onchange = e => { s.type = e.target.value; rebuild(); refresh(true); };
+    if (s.type === 'property' || s.type === 'project') ty.append(el(`<p class="small" style="margin:0">${s.type === 'project' ? 'The project report layout comes in the next update. For now the details can go into the Property report.' : 'One unit or property: the Property report (2 pages) is the right layout.'}</p>`), btn('Make it in Property report', () => this.handOff('report'), 'pri'));
+    if (s.type === 'compilation') ty.append(el(`<p class="small" style="margin:0">Several buildings: the Listing compilation makes a client copy without building names and an internal copy.</p>`), btn('Make it in Listing compilation', () => this.handOff('comp'), 'pri'));
+    if (s.type === 'pick') ty.append(el(`<p class="small" style="margin:0">Choose the output above.</p>`));
+    if (s.warnings.length) {
+      const w = el(`<div class="ivwarn"><b>Check these before downloading</b><ul>${s.warnings.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`);
+      f.append(w);
+    }
+    if (s.type !== 'inventory') return;
+    const d = section(f, '3 · Check the details', { hint: 'edit anything' });
+    d.append(field(s, 'building', 'Building name'), row(field(s, 'zone', 'Zone (optional)', { ph: 'Low Zone' }), field(s, 'asOf', 'Availability as of', { ph: 'September 2026' })));
+    d.append(field(s, 'address', 'Address'), field(s, 'grade', 'Line under the address', { ph: 'Grade A office building · PEZA accredited · completed 2019' }));
+    d.append(field(s, 'units', 'Units: Floor | Unit | Category | sqm | Condition | Rent per sqm | Details (one per line)', { rows: 8 }));
+    const m = more(f, 'More options: lease terms, building facts, photos and plans');
+    const t = section(m, 'Lease terms');
+    t.append(row(field(s, 'cusa', 'CUSA / dues per sqm a month'), field(s, 'parking', 'Parking per slot a month')));
+    t.append(row(field(s, 'capex', 'A/C capex per sqm'), field(s, 'escalation', 'Escalation')), check(s, 'capexMonthly', 'A/C capex is monthly (counted in the est. monthly cost)'));
+    t.append(row(field(s, 'deposit', 'Security deposit (months)'), field(s, 'advance', 'Advance rent (months)')), row(field(s, 'minTerm', 'Minimum lease (years)'), field(s, 'retail', 'Retail rate per sqm')));
+    t.append(field(s, 'handover', 'Handover'), field(s, 'rates', 'Rates by condition (one per line, e.g. Warm shell | 750)', { rows: 3 }));
+    const bf = section(m, 'Building facts', { open: false });
+    bf.append(field(s, 'specs', 'Specifications (Label | value, one per line)', { rows: 8 }), field(s, 'features', 'Features (one per line)', { rows: 4 }), field(s, 'location', 'Location and access (one per line)', { rows: 4 }));
+    if (this.deck) {
+      const units = ivParseUnits(s.units), opts = [['cover', 'Cover photo'], ...units.map(u => [u.key, `${u.i}. ${capFirst(u.floor)}${u.unit && u.unit !== 'Whole floor' ? ' · ' + u.unit : ''}`]), ['skip', 'Not used']];
+      const ph = section(m, 'Photos', { open: false, hint: 'move a photo to another unit' });
+      const grid = el(`<div class="ivpool"></div>`);
+      this.deck.pool.forEach(p => {
+        const c = el(`<div class="ivthumb"><img src="${p.src}" alt=""><select>${opts.map(([v, l]) => `<option value="${esc(v)}" ${v === p.assign ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>`);
+        $('select', c).onchange = e => { p.assign = e.target.value; schedule(true); }; grid.append(c);
+      });
+      ph.append(grid);
+      const pl = section(m, 'Floor plans', { open: false });
+      this.deck.plans.forEach(p => { const c = el(`<div class="ivplan"><img src="${p.src}" alt=""><div style="flex:1;display:flex;flex-direction:column;gap:4px"></div></div>`);
+        $('div', c).append(check(p, 'use', 'Show this plan'), field(p, 'caption', 'Caption')); pl.append(c); });
+    }
+  },
+  async load(files, status) {
+    const decks = [];
+    for (const f of files) decks.push(await readDeck(f, status));
+    // newest first: the latest "as of" month, then the newest file
+    const when = d => { const a = deckAsOf(d.pages.map(p => p.text).join('\n')); const t = a ? Date.parse('1 ' + a) : 0; return [t || 0, d.modified || 0]; };
+    decks.sort((a, b) => { const [ta, ma] = when(a), [tb, mb] = when(b); return tb - ta || mb - ma; });
+    this.decks = decks; this.fileObjs = decks.map(d => files.find(f => f.name === d.file)); this.state.files = decks.map(d => d.file); this.state.main = 0;
+    await this.reparse(0, status);
+  },
+  async reparse(mainIdx, status = () => { }) {
+    if (!this.decks.length) return toast('Upload the PDFs again first.');
+    const s = this.state, order = [this.decks[mainIdx], ...this.decks.filter((_, i) => i !== mainIdx)];
+    s.main = mainIdx;
+    const d = await parseDecks(order, status), b = d.building, T = d.terms;
+    s.detected = d.type; s.type = d.type; s.building = b.name; s.zone = d.zone; s.address = b.address; s.asOf = d.asOf;
+    const g = b.specs.find(([k]) => k === 'Building grade'), comp = b.specs.find(([k]) => k === 'Completed'), cert = b.specs.find(([k]) => k === 'Green certification');
+    s.grade = [g ? `${g[1].split(',')[0]} office building` : '', /PEZA accredited/.test(g?.[1] || '') ? 'PEZA accredited' : '', cert ? cert[1] : '', comp ? `completed ${comp[1]}` : ''].filter(Boolean).join(' · ');
+    s.specs = b.specs.map(x => x.join(' | ')).join('\n'); s.features = b.features.join('\n'); s.location = b.location.join('\n');
+    s.units = ivUnitsText(d.units);
+    s.cusa = T.cusa ?? ''; s.capex = T.capex ?? ''; s.capexMonthly = T.capex != null; s.parking = T.parking ?? ''; s.escalation = T.escalation || ''; s.deposit = T.deposit || ''; s.advance = T.advance ? T.advance + (T.advanceNote || '') : ''; s.minTerm = T.minTerm || ''; s.handover = T.handover || ''; s.retail = T.retail ?? '';
+    s.rates = Object.entries(T.rates).map(([k, v]) => `${k} | ${v}`).join('\n');
+    s.warnings = d.warnings; s.raw = d.raw;
+    const pool = [];
+    if (d.cover) pool.push({ src: d.cover.src, ar: d.cover.ar, assign: 'cover' });
+    for (const u of d.units) for (const p of u.photos) pool.push({ src: p.src, ar: p.ar, assign: ivKey(u) });
+    const caps = {}; d.units.forEach(u => { if (u.cap) caps[ivKey(u)] = u.cap; });
+    this.deck = { pool, caps, plans: d.plans.map(p => ({ src: p.src, ar: p.ar, units: p.units, use: true, caption: '' })), units: d.units };
+    this.deck.plans.forEach(p => { p.caption = this.planCaption(p); });
+    // a floor already shown on a shared plan (several units shaded) does not also get a one-unit plan (can be ticked back on)
+    const fl = k => k.split('|')[0], sharedFloors = new Set(this.deck.plans.filter(p => p.units.length > 1).flatMap(p => p.units.map(fl)));
+    this.deck.plans.forEach(p => { if (p.units.length === 1 && sharedFloors.has(fl(p.units[0]))) p.use = false; });
+    rebuild(); refresh(true);
+    toast(`Read ${this.decks.length} PDF${this.decks.length > 1 ? 's' : ''}: ${IV_TYPES[d.type].split(' (')[0].toLowerCase()} detected, ${d.units.length} unit${d.units.length === 1 ? '' : 's'}${d.warnings.length ? `, ${d.warnings.length} thing${d.warnings.length > 1 ? 's' : ''} to check` : ''}.`, 8000);
+    toPreview();
+  },
+  planCaption(p) {
+    const us = ivParseUnits(this.state.units), m = p.units.map(k => us.find(u => u.key === k)).filter(Boolean);
+    if (!m.length) return 'Floor plan';
+    if (m.length === 1) { const u = m[0]; return `${capFirst(u.floor)} · ${u.unit && u.unit !== 'Whole floor' ? 'Unit ' + u.unit + ' · ' : ''}${ivArea(u.sqm)} sqm · ${u.cond.toLowerCase()}`; }
+    const whole = m.every(u => u.unit === 'Whole floor');
+    if (whole) return `Typical floor plan · ${ivFloorsLabel(m)} · ${ivArea(m[0].sqm)} sqm each`;
+    const ids = m.map(u => u.unit); return `${capFirst(ivFloorsLabel(m))} · Units ${ids.length > 1 ? ids.slice(0, -1).join(', ') + ' and ' + ids[ids.length - 1] : ids[0]} shaded`;
+  },
+  async handOff(to) {
+    // the same reader as Upload PDF: formal details, property photos and floor plans, no logos
+    const files = (this.fileObjs || []).filter(Boolean);
+    if (!files.length) return toast('Upload the PDF again first.');
+    try {
+      if (to === 'report') {
+        const f = files[this.state.main] || files[0], r = await readPdf(f);
+        if (r.raw) report.state.raw = r.raw; addPdfPhotos(report, r.photos); if (report.state.raw.trim()) report.parse(report.state.raw);
+        switchTool(report);
+      } else {
+        const items = [];
+        for (const f of files) { const r = await readPdf(f); const it = Object.assign(newItem(compilation.state.ptype), { raw: r.raw }); it.photos.push(...[...r.photos.filter(x => !x.plan), ...r.photos.filter(x => x.plan)].slice(0, 4)); items.push(it); }
+        compilation.state.items = items; compilation.fillAll(); switchTool(compilation);
+      }
+      toast('Details and photos moved over. Check them, then download.', 6000);
+    } catch (e) { console.error(e); toast(e.message || 'Could not read the PDF.', 7000); }
+  },
+  pages() {
+    const s = this.state, T = { cusa: num(s.cusa) || 0, capex: num(s.capex) || 0, monthly: !!s.capexMonthly && !!num(s.capex), parking: num(s.parking) };
+    const units = ivParseUnits(s.units), W = 1280, H = 720;
+    if (s.type !== 'inventory' || !units.length) {
+      return [{ w: W, h: H, html: `<div class="pg iv"><div class="ivempty"><img src="${LOGO_N}" alt=""><h2>${s.type !== 'inventory' && units.length ? 'Use the button on the left to build this in the right tool.' : 'Upload a PDF to start.'}</h2><p>${s.type !== 'inventory' && units.length ? esc(IV_TYPES[s.type]) : 'An availability deck becomes an inventory update report; a single listing goes to the Property report; several buildings go to the Listing compilation.'}</p></div></div>` }];
+    }
+    const cost = u => ((u.rent || 0) + T.cusa + (T.monthly ? T.capex : 0)) * u.sqm;
+    const costNote = `rent + CUSA${T.monthly ? ' + A/C' : ''}, + VAT`;
+    const photosOf = u => this.deck ? this.deck.pool.filter(p => p.assign === u.key) : [];
+    const cover = this.deck?.pool.find(p => p.assign === 'cover');
+    const total = units.reduce((a, u) => a + u.sqm, 0), allWhole = units.every(u => u.unit === 'Whole floor');
+    const name = s.building || 'Building name', label = s.zone ? `${s.building} · ${s.zone}` : s.building;
+    // groups: whole-floor decks by condition; mixed decks by commercial, office suites, whole floors
+    let groups;
+    if (allWhole) { const ks = [...new Set(units.map(u => u.cond))]; groups = ks.map(k => ({ name: k, us: units.filter(u => u.cond === k) })); }
+    else groups = [['Commercial', u => /commercial|retail/i.test(u.cat)], ['Office suites', u => !/commercial|retail/i.test(u.cat) && u.unit !== 'Whole floor'], ['Whole floors', u => u.unit === 'Whole floor']].map(([n, f]) => ({ name: n, us: units.filter(f) })).filter(g => g.us.length);
+    groups.forEach(g => { g.label = `${g.name} · ${ivFloorsLabel(g.us)}`; });
+    // cover rates: separate per category, or per condition for one category
+    const rng = us => { const r = [...new Set(us.map(u => u.rent).filter(Boolean))].sort((a, b) => a - b); return r.length ? (r.length > 1 ? `${peso(r[0])}–${r[r.length - 1].toLocaleString('en-US')}` : peso(r[0])) : ''; };
+    const cats = [...new Set(units.map(u => /commercial|retail/i.test(u.cat) ? 'Commercial' : 'Office'))];
+    let rates = cats.length > 1 ? cats.map(c => [rng(units.filter(u => (/commercial|retail/i.test(u.cat) ? 'Commercial' : 'Office') === c)), `${c} rent / sqm / mo`])
+      : [...new Set(units.map(u => u.cond))].map(c => [rng(units.filter(u => u.cond === c)), `${c} rent / sqm / mo`]);
+    rates = rates.filter(r => r[0]).slice(0, 2);
+    if (rates.length === 2 && rates[0][0] === rates[1][0]) rates = [[rates[0][0], `${cats[0]} rent / sqm / mo`]];
+    const pages = [];
+    const asOfPill = s.asOf ? `Availability as of ${s.asOf}` : '';
+    pages.push(`<div class="pg iv rcover"><div class="rc-l"><img class="logo" src="${LOGO_W}" alt="">
+      <div class="rc-mid"><div class="label">Inventory update · ${esc(s.zone || s.asOf || '')}</div><h1 data-fitw="30">${esc(name)}</h1><div class="rc-sub">Inventory Update Report</div><div class="rc-rule"></div>
+      <p class="rc-addr">${esc(s.address)}${s.grade ? `<br>${esc(s.grade)}` : ''}</p>
+      <div class="rc-stats"><div><b>${units.length}</b><span>${allWhole ? 'Whole floors' : 'Units'} available</span></div><div><b>${ivArea(total)}</b><span>Sqm available</span></div>${rates.map(([v, l]) => `<div><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('')}</div></div>
+      <div class="tag">YOUR VISION. OUR EXPERTISE.</div></div>
+      <div class="rc-r">${cover ? `<img src="${cover.src}" alt="">` : `<div class="nocover">${brandPanel('Add the building photo in Photos')}</div>`}${asOfPill || s.zone ? `<span class="rc-asof">${esc(s.zone && asOfPill ? `${s.zone} · ${ivFloorsLabel(units)}` : asOfPill || s.zone)}</span>` : ''}</div></div>`);
+    const inner = (title, lab, body, legend) => `<div class="pg iv inner">${kit('S06', W, H)}<header><div><div class="label">${esc(lab)}</div><h1>${esc(title)}</h1></div><img class="logo" src="${LOGO_W}" alt=""></header><main>${body}</main>${legend || ''}<footer><span>${esc(IV_FOOT)}</span><span class="pn"></span></footer></div>`;
+    // building overview
+    const specs = lines(s.specs).map(l => l.split('|').map(x => x.trim())).filter(c => c[0] && c[1]), feat = lines(s.features), loc = lines(s.location);
+    const ul = xs => `<ul class="good">${xs.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
+    if (specs.length || feat.length || loc.length) pages.push(inner('Building overview', [name, s.address.split(',').slice(-1)[0]].filter(Boolean).join(' · '),
+      `<div class="grid2 g55 ov"><div>${specs.length ? `<h3 class="gh3">Building specifications</h3><dl class="facts big">${specs.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl>` : ''}</div>
+      <div>${feat.length ? `<h3 class="gh3">Features</h3>${ul(feat)}` : ''}${loc.length ? `<h3 class="${feat.length ? 'mt2' : 'gh3'}">Location and access</h3>${ul(loc)}` : ''}</div></div>`));
+    // inventory summary: table (split over pages when long), lease terms on the last
+    const ratesTxt = lines(s.rates).map(l => l.split('|').map(x => x.trim())).filter(c => num(c[1]));
+    const termBits = [ratesTxt.length ? `Office rent ${ratesTxt.map(([k, v]) => `${peso(num(v))} (${k.toLowerCase()})`).join(', ')} per sqm a month` : '',
+      T.cusa ? `CUSA ${peso(T.cusa)} per sqm a month` : '', T.capex ? `A/C capex ${peso(T.capex)} per sqm${T.monthly ? ' a month' : ''}` : '', T.parking ? `Parking ${peso(T.parking)} per slot a month` : '',
+      s.escalation ? `Escalation ${s.escalation}` : '', s.deposit ? `Security deposit ${s.deposit} months` : '', s.advance ? `Advance rent ${s.advance.replace(/^(\d+)/, '$1 months')}` : '',
+      s.minTerm ? `Minimum lease ${s.minTerm} years` : '', s.handover ? `Handover ${s.handover.toLowerCase()}` : '', num(s.retail) ? `Retail (ground floor) ${peso(num(s.retail))} per sqm a month` : ''].filter(Boolean);
+    const terms = `<div class="terms">${termBits.length ? `<b>Lease terms:</b> ${termBits.map(esc).join(' · ')} · All rates + VAT.<br>` : ''}<span>*Est. monthly cost = (${costNote.replace(', + VAT', '').replace(/\+/g, '+')}) x size, before VAT and parking. Availability and rates per the building's leasing deck${s.asOf ? ' as of ' + esc(s.asOf) : ''}, subject to change and final confirmation.</span></div>`;
+    const row = u => `<tr><td class="code">${u.i}</td><td>${esc(capFirst(u.floor))}${allWhole ? ' · whole floor' : ''}</td>${allWhole ? '' : `<td>${esc(u.unit === 'Whole floor' ? 'Whole floor' : u.unit)}</td>`}<td>${ivPill(u.cond)}</td><td class="r">${ivArea(u.sqm)}</td><td class="r">${u.rent ? peso(u.rent) : '<span class="ask">Ask</span>'}</td><td class="r">${u.rent ? peso(cost(u)) : '—'}</td><td class="s">About ${ivStaff(u.sqm)}</td></tr>`;
+    const head = `<thead><tr><th>#</th><th>Floor</th>${allWhole ? '' : '<th>Unit</th>'}<th>Condition</th><th class="r">Size (sqm)</th><th class="r">Rent / sqm / month</th><th class="r">Est. monthly cost*</th><th>Staff fit</th></tr></thead>`;
+    const cols = allWhole ? 7 : 8, rowsAll = [];
+    groups.forEach(g => { rowsAll.push({ g, html: `<tr class="gh"><td colspan="${cols}"><b>${esc(g.label)}</b><span class="spec">${g.us.length} ${allWhole ? 'floors' : 'units'} · ${ivArea(g.us.reduce((a, u) => a + u.sqm, 0))} sqm</span></td></tr>` }); g.us.forEach(u => rowsAll.push({ html: row(u) })); });
+    rowsAll.push({ html: `<tr class="gh tot"><td colspan="${allWhole ? 3 : 4}"><b>Total</b><span class="spec">${units.length} ${allWhole ? 'floors' : 'units'}</span></td><td class="r">${ivArea(total)}</td><td colspan="3"></td></tr>` });
+    const PER = 19, chunks = []; for (let i = 0; i < rowsAll.length; i += PER) chunks.push(rowsAll.slice(i, i + PER));
+    if (chunks.length > 1 && chunks[chunks.length - 1].length > 12) chunks.push([]);
+    chunks.forEach((c, k) => { const last = k === chunks.length - 1;
+      pages.push(inner(k ? 'Inventory summary (continued)' : 'Inventory summary', `${label} · ${units.length} ${allWhole ? 'floors' : 'units'} · ${ivArea(total)} sqm available`,
+        `${c.length ? `<table class="t mk sumt">${head}<tbody>${c.map(r => r.html).join('')}</tbody></table>` : ''}${last ? terms : ''}`)); });
+    // unit cards, three per page, page by page within each group
+    const used = [...new Set(units.map(u => u.cond))];
+    const legend = `<div class="legend"><b>Condition guide:</b> ${used.map(c => `${ivPill(c)} ${esc(IV_COND_TXT[c] || '')}`).join(' · ')}</div>`;
+    const card = u => {
+      const [bg, fg] = COND_COL[condKind(u.cond)], whole = u.unit === 'Whole floor', comm = /commercial|retail/i.test(u.cat);
+      const title = whole ? `${capFirst(u.floor)} · whole floor, ${ivArea(u.sqm)} sqm` : `Unit ${u.unit} · ${ivArea(u.sqm)} sqm ${comm ? 'commercial space' : 'office'}`;
+      const sub = [capFirst(u.floor), s.zone && whole ? s.zone : '', comm ? 'suited for retail, F&B or showroom' : `office · fits about ${ivStaff(u.sqm)} staff`].filter(Boolean).join(' · ');
+      const facts = [['Rent', u.rent ? `${peso(u.rent)} per sqm a month` : 'Ask us'], T.cusa ? ['CUSA (dues)', `${peso(T.cusa)} per sqm a month`] : null, T.capex ? ['A/C capex', `${peso(T.capex)} per sqm${T.monthly ? ' a month' : ''}`] : null,
+        T.parking ? ['Parking', `${peso(T.parking)} per slot a month`] : null, u.extra ? ['Layout', u.extra] : s.minTerm ? ['Lease term', `${s.minTerm} years minimum`] : null].filter(Boolean);
+      return `<div class="card" style="border-top:6px solid ${bg}">${ivPhotos(photosOf(u), 354, 178, 6, this.deck?.caps[u.key] || '')}
+        <div class="ch"><span class="code-l" style="background:${bg};color:${fg}">${u.i}</span><div><b>${esc(title)}</b><span>${esc(sub)}</span></div></div>
+        <div class="money"><span>Est. monthly cost</span>${u.rent ? `<b>${peso(cost(u))}</b><i>${esc(costNote)}</i>` : '<b class="ask">Ask us</b>'}</div>
+        <div class="tags"><span style="background:${bg};border-color:${bg};color:${fg};font-weight:600">${esc(u.cond)}</span></div>
+        <dl class="facts">${facts.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl></div>`;
+    };
+    // cards and plans in the order of the approved Eastfield report: each floor's units together,
+    // a floor's plan beside its last one or two units, the group's other plans right after its cards
+    const allPlans = (this.deck?.plans || []).filter(p => p.use), usedPlans = new Set();
+    const fig = (p, cls = '') => `<figure class="plan ${cls}"><img src="${p.src}" alt=""><figcaption>${esc(p.caption)}</figcaption></figure>`;
+    const plansFor = us => allPlans.filter(p => !usedPlans.has(p) && p.units.some(k => us.some(u => u.key === k)));
+    const unitLab = c => `${c.length > 1 ? (allWhole ? 'Floors' : 'Units') + ' ' + c[0].i + '–' + c[c.length - 1].i : (allWhole ? 'Floor ' : 'Unit ') + c[0].i} of ${units.length}`;
+    const planPages = (ps, title) => { const per = ps.length >= 4 ? 4 : 2;
+      for (let i = 0; i < ps.length; i += per) { const c = ps.slice(i, i + per); c.forEach(p => usedPlans.add(p));
+        pages.push(inner(title, `Floor plans · ${per === 4 ? 'available floors' : 'available units shaded'}${ps.length > per ? ` · ${i / per + 1} of ${Math.ceil(ps.length / per)}` : ''}`, `<div class="${per === 4 ? 'plans4' : 'plans2'}">${c.map(p => fig(p)).join('')}</div>`)); } };
+    // office suites are split by floor; whole-floor decks keep one plan per floor together at the end
+    const subs = allWhole ? groups : groups.flatMap(g => g.name !== 'Office suites' ? [g] : [...new Set(g.us.map(u => u.floor))].map(f => ({ name: g.name, us: g.us.filter(u => u.floor === f) })));
+    for (const g of subs) {
+      for (let i = 0; i < g.us.length; i += 3) {
+        const c = g.us.slice(i, i + 3), last = i + 3 >= g.us.length;
+        const pl = !allWhole && last && c.length <= 2 ? plansFor(c)[0] : null;
+        if (pl) usedPlans.add(pl);
+        pages.push(inner(`${g.name} · ${ivFloorsLabel(c)}`, unitLab(c) + (pl ? ' · and the floor plan' : ''),
+          `<div class="cards${pl ? ' withplan n' + c.length : ''}">${c.map(card).join('')}${pl ? fig(pl, 'inl') : ''}</div>`, legend));
+      }
+      if (!allWhole) {
+        let rest = plansFor(g.us), title = `${capFirst(ivFloorsLabel(g.us))} floor plans`;
+        // a single plan pairs with the next group's single plan on one page (as in the approved report)
+        const nx = subs[subs.indexOf(g) + 1], nxRest = nx ? plansFor(nx.us).filter(p => !rest.includes(p)) : [];
+        if (rest.length === 1 && nxRest.length === 1) { rest = [...rest, nxRest[0]]; title = `${capFirst(ivFloorsLabel(g.us))} and ${nx.name === 'Whole floors' ? 'whole-floor' : ivFloorsLabel(nx.us)} plans`; }
+        if (rest.length) planPages(rest, title);
+      }
+    }
+    const left = allPlans.filter(p => !usedPlans.has(p));
+    if (left.length) planPages(left, 'Floor plans');
+    pages.push(`<div class="pg iv cover back">${kit('S04', W, H, 'white')}<img class="biglogo" src="${LOGO_W}" alt=""></div>`);
+    // page numbers on inner pages
+    return pages.map((html, k) => ({ w: W, h: H, html: html.replace('<span class="pn"></span>', `<span class="pn">${k + 1}</span>`) }));
+  },
+  file() {
+    const s = this.state, mm = (s.asOf || '').match(/(\w{3})\w*\s+(\d{4})/);
+    return `CBD_${slug(s.building || 'Building')}${s.zone ? '_' + slug(s.zone) : ''}_Inventory_Update${mm ? '_' + mm[1] + mm[2] : ''}`;
+  }
+};
+
+const TOOLS = [onePager, report, compilation, reqPoster, listPoster, availability, pdfToReport];
 TOOLS.forEach(t => { t.state.chinese = false; });
 /* what every tool looks like before anyone types: "Start new" goes back to this */
 const DEFAULTS = Object.fromEntries(TOOLS.map(t => [t.id, JSON.parse(JSON.stringify(t.state))]));
