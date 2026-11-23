@@ -1334,7 +1334,7 @@ const kvLines = s => lines(s).map(l => { const [a, ...b] = l.split('|'); return 
    TOOL 2 — PROPERTY REPORT (one property, A4 portrait, two pages at most, CBD guideline)
    ===================================================================== */
 const report = {
-  id: 'report', name: 'Property report', title: 'CBD property report', maxPhotos: 16,
+  id: 'report', name: 'Property report', title: 'CBD property report', maxPhotos: 10,
   state: {
     ptype: 'Condo', showLogo: true, directOwner: false, transaction: 'FOR LEASE', label: '',
     headline: '', project: '', config: '', area: '', location: '', intro: '', price: '', rates: '', avail: '',
@@ -1345,10 +1345,10 @@ const report = {
   aiRules: '- facts: the 4 most important [label, value] pairs. Keep bullets short.',
   form(f) {
     const s = this.state;
-    f.append(el(`<div class="intro"><b>Property report:</b> one property with readable details and large photo pages. Paste the raw details, add photos, then download. A floor plan is optional; the report adjusts when there is none.</div>`));
+    f.append(el(`<div class="intro"><b>Property report:</b> one property in a maximum of two A4 pages. Page 1 presents the property and price; page 2 keeps the remaining photos with compact, professionally organised details.</div>`));
     rawBlock(f, this);
     const p = section(f, '2 · Photos', { hint: 'paste or upload' });
-    p.append(el(`<span class="small">Add up to 16 photos. The first is the large main photo; the rest appear up to four per gallery page so they stay easy to see.</span>`), gallery(s.photos, { max: 16, title: 'photos' }));
+    p.append(el(`<span class="small">Add up to 10 photos. The first is the large main photo; the remaining nine stay together on page 2 in a readable 3 × 3 grid.</span>`), gallery(s.photos, { max: 10, title: 'photos' }));
     const pl = section(p, 'Floor plan, site plan or map', { open: false, hint: 'optional' });
     pl.append(gallery(s.plan, { max: 1, title: 'a plan' }), el(`<p class="small" style="margin:0">Leave this empty if there is no plan. Nothing is shown in its place.</p>`));
     const m = more(f);
@@ -1392,8 +1392,7 @@ const report = {
   },
   pages() {
     const s = this.state, pt = ptOf(s.ptype), sale = /sale/i.test(s.transaction) && !/lease/i.test(s.transaction);
-    const facts = kvLines(s.facts).slice(0, 4), hero = s.photos.slice(0, 1), more = s.photos.slice(1, 16);
-    const photoGroups = []; for (let i = 0; i < more.length; i += 4) photoGroups.push(more.slice(i, i + 4));
+    const facts = kvLines(s.facts).slice(0, 4), hero = s.photos.slice(0, 1), more = s.photos.slice(1, 10);
     const label = s.label || `${pt.kind} for ${sale ? 'sale' : 'lease'}${s.location ? ' · ' + s.location : ''}`;
     const foot = n => `<div class="rfoot"><span>CBD Property Consultancy · ${esc(pt.kind)} ${sale ? 'for sale' : 'for lease'}${s.project ? ' · ' + esc(s.project) : ''}</span><b>${n} / ${total}</b></div>`;
     const list = (title, txt, cls = '') => lines(txt).length ? `<section class="blk ${cls}"><h3>${esc(title)}</h3><ul>${lines(txt).map(x => `<li>${esc(x)}</li>`).join('')}</ul></section>` : '';
@@ -1401,8 +1400,8 @@ const report = {
     const allDet = lines(s.details), p1det = []; let room = 5;
     if (!s.intro) for (const d of allDet) { const n = Math.ceil(d.length / 36); if (n > room) break; p1det.push(d); room -= n; }
     const restDet = allDet.slice(p1det.length).join('\n');
-    const p2 = more.length || s.plan.length || lines(restDet).length || lines(s.highlights).length || lines(s.terms).length || lines(s.rates).length || s.price || s.phone || s.email;
-    const total = 1 + (p2 ? 1 : 0) + photoGroups.length;
+    const p2 = more.length || s.plan.length || lines(restDet).length || lines(s.highlights).length || lines(s.terms).length || lines(s.rates).length || s.phone || s.email;
+    const total = p2 ? 2 : 1;
     const contact = (s.phone || s.email) ? `<div class="rcontact"><div><span class="lbl">For viewing &amp; inquiries</span><div class="cl">${s.phone ? `<b>${ic('phone')}${esc(s.phone)}</b>` : ''}${s.email ? `<b>${ic('mail')}${esc(s.email)}</b>` : ''}</div></div></div>` : '';
     const out = [];
     const motto = `<div class="rmotto">YOUR VISION. OUR EXPERTISE.</div>`;
@@ -1418,26 +1417,25 @@ const report = {
       ${p2 ? '' : contact + motto}
       ${foot(1)}</div>`);
     if (p2) {
-      out.push(`<div class="pg rq4 r2${photoGroups.length ? '' : ' last'}">
+      const visuals = [...more.map((img, i) => ({ ...img, label: `Property photo ${i + 2}` })), ...s.plan.map(img => ({ ...img, label: pt.plan[0].toUpperCase() + pt.plan.slice(1), plan: true }))];
+      const visualCount = visuals.length, cols = visualCount <= 1 ? 1 : visualCount <= 4 ? 2 : visualCount <= 15 ? 3 : 4, rows = Math.ceil(visualCount / cols);
+      const detailBlocks = [
+        list(p1det.length ? 'More details' : 'Property details', restDet),
+        list('Highlights', s.highlights),
+        list(sale ? 'Payment terms' : 'Lease terms', s.terms, 'navy'),
+        lines(s.rates).length ? `<section class="blk navy"><h3>Rates &amp; charges</h3><ul>${lines(s.rates).map(x => `<li>${esc(currencyText(x))}</li>`).join('')}</ul></section>` : ''
+      ].filter(Boolean);
+      out.push(`<div class="pg rq4 r2 last">
         <div class="rtop sm">${s.showLogo ? `<img src="${LOGO_W}" alt="">` : '<span></span>'}<div class="rtt">${esc(s.project || pt.kind)} · Property details</div></div>
-        <div class="rbody${s.plan.length ? '' : ' txt'}">
-          ${s.plan.length ? `<div class="rgal"><div class="rplan"><div ${jf(s.plan)} style="position:relative;flex:1"></div><span>${esc(pt.plan[0].toUpperCase() + pt.plan.slice(1))}</span></div></div>` : ''}
-          <div class="rcols">${list(p1det.length ? 'More details' : 'Property details', restDet)}${list('Highlights', s.highlights)}</div>
-          <div class="rcols">${list(sale ? 'Payment terms' : 'Lease terms', s.terms, 'navy')}${lines(s.rates).length || s.price ? `<section class="blk navy"><h3>Rates &amp; charges</h3><ul>${s.price ? `<li><b>${esc(currencyText(s.price))}</b></li>` : ''}${lines(s.rates).map(x => `<li>${esc(currencyText(x))}</li>`).join('')}</ul></section>` : ''}</div>
+        <div class="r2-layout${visualCount ? ' has-photos' : ''}${detailBlocks.length ? ' has-details' : ''}" style="--cols:${cols};--rows:${rows}">
+          ${visualCount ? `<div class="r2-photo-grid n${visualCount}">${visuals.map(v => `<figure class="${v.plan ? 'plan' : ''}"><img src="${v.src}" alt="${esc(v.label)}"><figcaption>${esc(v.label)}</figcaption></figure>`).join('')}</div>` : ''}
+          ${detailBlocks.length ? `<div class="r2-detail-grid n${detailBlocks.length}" data-fith="9">${detailBlocks.join('')}</div>` : ''}
           ${s.tagline ? `<p class="rtag">${esc(s.tagline)}</p>` : ''}
         </div>
         ${contact}
-        ${motto}
         <div class="rprc">${PRC}</div>
         ${foot(2)}</div>`);
     }
-    photoGroups.forEach((imgs, group) => {
-      const pageNo = 2 + group + (p2 ? 1 : 0), first = 2 + group * 4, last = first + imgs.length - 1;
-      out.push(`<div class="pg rq4 rphotos-page${pageNo === total ? ' last' : ''}">
-        <div class="rtop sm">${s.showLogo ? `<img src="${LOGO_W}" alt="">` : '<span></span>'}<div class="rtt">${esc(s.project || pt.kind)} · Property photos ${first}–${last}</div></div>
-        <div class="rphoto-grid n${imgs.length}">${imgs.map((img, i) => `<figure><img src="${img.src}" alt="Property photo ${first + i}"><figcaption>Property photo ${first + i}</figcaption></figure>`).join('')}</div>
-        ${foot(pageNo)}</div>`);
-    });
     return out.map(html => ({ html, w: 794, h: 1123 }));
   },
   after(root) {

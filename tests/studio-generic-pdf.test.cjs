@@ -32,23 +32,23 @@ test('full scanned artwork is excluded from property photo reuse',()=>{
  t.decks=[{pages:[{scanned:true,images:[{ph:{src:'scan-with-contacts',ar:1}}]}]}];
  assert.equal(t.genericTool('property').state.photos.length,0);
 });
-test('property report uses pesos and gives up to 16 photos readable gallery pages',()=>{
+test('property report uses pesos and keeps up to 10 readable photos within two pages',()=>{
  const {report,JF}=api();
  Object.assign(report.state,{
   transaction:'FOR SALE',ptype:'House',project:'Ayala Alabang Village',location:'Muntinlupa City',
   price:'USD $250,000,000',rates:'Parking: $5,000 / slot / month',details:'Five bedrooms\nSwimming pool',
   highlights:'Corner lot',terms:'Subject to offer',phone:'0917 109 2960',email:'',plan:[],
-  photos:Array.from({length:16},(_,i)=>({src:`photo-${i+1}`,ar:1.5}))
+  photos:Array.from({length:10},(_,i)=>({src:`photo-${i+1}`,ar:1.5}))
  });
- assert.equal(report.maxPhotos,16);
+ assert.equal(report.maxPhotos,10);
  const pages=report.pages();
- assert.equal(pages.length,6);
+ assert.equal(pages.length,2);
  const html=pages.map(p=>p.html).join('\n');
  assert.match(html,/₱250,000,000/);
  assert.match(html,/₱5,000 \/ slot \/ month/);
  assert.doesNotMatch(html,/\$250,000,000|\$5,000/);
- assert.equal((html.match(/class="rphoto-grid/g)||[]).length,4);
- assert.match(pages.at(-1).html,/rphoto-grid n3/);
+ assert.equal((html.match(/class="r2-photo-grid/g)||[]).length,1);
+ assert.match(pages.at(-1).html,/r2-photo-grid n9/);
  assert.equal(JF[0][0].src,'photo-1');
- for(let i=2;i<=16;i++) assert.match(html,new RegExp(`photo-${i}(?:"|\\b)`));
+ for(let i=2;i<=10;i++) assert.match(html,new RegExp(`photo-${i}(?:"|\\b)`));
 });
