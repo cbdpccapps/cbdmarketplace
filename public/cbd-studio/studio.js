@@ -43,6 +43,12 @@ const ic = (n, cls = '') => `<span class="ic ${cls}"><svg viewBox="0 0 24 24" fi
 const toast = (msg, ms = 3200) => { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), ms); };
 const num = v => { const n = parseFloat(String(v ?? '').replace(/[^\d.]/g, '')); return isFinite(n) ? n : null; };
 const peso = x => '₱' + Math.round(x).toLocaleString('en-US');
+// CBD Marketplace listings are quoted in Philippine pesos. Normalize copied dollar/ISO symbols
+// before parsing and rendering so previews and downloaded files cannot silently show USD.
+const currencyText = value => String(value ?? '')
+  .replace(/\b(?:US|USD|PHP)\s*\$\s*(?=\d)/gi, '₱')
+  .replace(/\$\s*(?=\d)/g, '₱')
+  .replace(/\b(?:PHP|Php|php)\s*(?=\d)/g, '₱');
 const area = x => (x % 1 ? x.toLocaleString('en-US', { maximumFractionDigits: 2 }) : x.toLocaleString('en-US'));
 const slug = s => String(s || 'CBD').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w]+/g, '_').replace(/^_|_$/g, '').slice(0, 60) || 'CBD';
 const el = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
@@ -64,7 +70,7 @@ const PRICE_RE = /(₱|php|p)\s?[\d,.]+\s?(k|m|million)?(\s?(\/|per)\s?(month|mo
    bold title "FOR LEASE | … – PROJECT, CITY", intro paragraph, 🔹 sections with ◽️ bullets.
    One post = one property. Several posts pasted together are split at each FOR LEASE / FOR SALE title.
    ===================================================================== */
-const cleanText = raw => String(raw || '').normalize('NFKC').replace(/[\u200d\uFE0F]/g, '');
+const cleanText = raw => currencyText(raw).normalize('NFKC').replace(/[\u200d\uFE0F]/g, '');
 const sentence = s => { const t = String(s || '').toLowerCase().replace(/\s+/g, ' ').trim(); return t.replace(/^./, c => c.toUpperCase()).replace(/\b(bgc|qc|cbd|php)\b/g, x => x.toUpperCase()).replace(/\b(\d+)\s?br\b/g, '$1BR'); };
 const nicePlace = s => String(s || '').toLowerCase().replace(/(^|[\s,(\-/])([a-zñ])/g, (m, a, b) => a + b.toUpperCase()).replace(/\b(Bgc|Qc|Cbd)\b/g, x => x.toUpperCase()).replace(/\b(Of|And|De|Del|The)\b(?!$)/g, x => x.toLowerCase()).replace(/^./, c => c.toUpperCase());
 function detectType(t) {
@@ -783,7 +789,10 @@ function field(obj, key, label, { type = 'text', rows = 0, ph = '', opts = null,
   else ctl = `<input type="${type}" placeholder="${esc(ph)}" value="${esc(obj[key])}">`;
   const f = el(`<label class="f">${esc(label)}${ctl}${note ? `<span class="small" style="text-transform:none;letter-spacing:0">${esc(note)}</span>` : ''}</label>`);
   const c = f.querySelector('input,textarea,select');
-  c.addEventListener(opts ? 'change' : 'input', () => { obj[key] = type === 'number' ? (c.value === '' ? '' : +c.value) : c.value; schedule(); });
+  c.addEventListener(opts ? 'change' : 'input', () => {
+    if (!opts && /^(price|rates|rent|dues)$/i.test(key)) c.value = currencyText(c.value);
+    obj[key] = type === 'number' ? (c.value === '' ? '' : +c.value) : c.value; schedule();
+  });
   return f;
 }
 function labelOptions(select, labels) {
@@ -1264,7 +1273,7 @@ ${kitTop('S02', 1263, 893, 'navy', .41)}
 </div>
 <div class="R">
   <div class="sec-t">Price &amp; availability</div>
-  <div class="price" data-fitw="20" style="white-space:nowrap;overflow:hidden">${phd(s.price, 'Price')}</div>
+  <div class="price" data-fitw="20" style="white-space:nowrap;overflow:hidden">${phd(currencyText(s.price), 'Price')}</div>
   ${lines(s.notes).length ? `<ul class="notes">${lines(s.notes).map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
   ${s.availability ? `<span class="avail">${ic('cal')}${/^(now|immediate(ly)?|available now|ready for occupancy|rfo)$/i.test(s.availability.trim()) ? 'Available now' : 'Available: ' + esc(s.availability.replace(/^available\s*:?\s*/i, ''))}</span>` : ''}
   ${stats.length ? `<div class="stats" style="--n:${stats.length}">${stats.map(([a, b]) => `<div class="stat"><b>${esc(b)}</b><span>${esc(a)}</span></div>`).join('')}</div>` : ''}
@@ -1325,7 +1334,7 @@ const kvLines = s => lines(s).map(l => { const [a, ...b] = l.split('|'); return 
    TOOL 2 — PROPERTY REPORT (one property, A4 portrait, two pages at most, CBD guideline)
    ===================================================================== */
 const report = {
-  id: 'report', name: 'Property report', title: 'CBD property report', maxPhotos: 7,
+  id: 'report', name: 'Property report', title: 'CBD property report', maxPhotos: 16,
   state: {
     ptype: 'Condo', showLogo: true, directOwner: false, transaction: 'FOR LEASE', label: '',
     headline: '', project: '', config: '', area: '', location: '', intro: '', price: '', rates: '', avail: '',
@@ -1336,10 +1345,10 @@ const report = {
   aiRules: '- facts: the 4 most important [label, value] pairs. Keep bullets short.',
   form(f) {
     const s = this.state;
-    f.append(el(`<div class="intro"><b>Property report:</b> one property, two A4 pages at most. Paste the raw details, add photos, then download. A floor plan is optional; the report adjusts when there is none.</div>`));
+    f.append(el(`<div class="intro"><b>Property report:</b> one property with readable details and large photo pages. Paste the raw details, add photos, then download. A floor plan is optional; the report adjusts when there is none.</div>`));
     rawBlock(f, this);
     const p = section(f, '2 · Photos', { hint: 'paste or upload' });
-    p.append(el(`<span class="small">The first photo is the main photo on page 1; up to 6 more go on page 2.</span>`), gallery(s.photos, { max: 7, title: 'photos' }));
+    p.append(el(`<span class="small">Add up to 16 photos. The first is the large main photo; the rest appear up to four per gallery page so they stay easy to see.</span>`), gallery(s.photos, { max: 16, title: 'photos' }));
     const pl = section(p, 'Floor plan, site plan or map', { open: false, hint: 'optional' });
     pl.append(gallery(s.plan, { max: 1, title: 'a plan' }), el(`<p class="small" style="margin:0">Leave this empty if there is no plan. Nothing is shown in its place.</p>`));
     const m = more(f);
@@ -1361,7 +1370,7 @@ const report = {
     const s = this.state, o = readListing(raw, false, s.chinese)[0];
     if (o.type) s.ptype = o.type;
     s.transaction = o.transaction; s.headline = ''; s.project = o.project; s.location = o.location; s.config = o.config; s.area = o.area;
-    s.intro = ''; s.price = o.price; s.rates = o.otherRates.join('\n'); s.avail = o.avail; s.directOwner = o.directOwner;
+    s.intro = ''; s.price = currencyText(o.price); s.rates = currencyText(o.otherRates.join('\n')); s.avail = o.avail; s.directOwner = o.directOwner;
     const f = [];
     if (o.size) f.push([!o.floor && o.lot ? 'Lot area' : (ptOf(s.ptype).res || ptOf(s.ptype).office ? 'Floor area' : 'Area'), o.floor || o.size]);
     if (o.lot && o.floor) f.push(['Lot area', o.lot]);
@@ -1376,14 +1385,15 @@ const report = {
   },
   applyAI(o) {
     const s = this.state;
-    ['transaction', 'project', 'config', 'area', 'location', 'price', 'avail', 'tagline'].forEach(k => { if (o[k] != null) s[k] = String(o[k]); });
-    ['rates', 'details', 'highlights', 'terms'].forEach(k => { if (Array.isArray(o[k])) s[k] = formalList(o[k]).join('\n'); });
+    ['transaction', 'project', 'config', 'area', 'location', 'price', 'avail', 'tagline'].forEach(k => { if (o[k] != null) s[k] = k === 'price' ? currencyText(o[k]) : String(o[k]); });
+    ['rates', 'details', 'highlights', 'terms'].forEach(k => { if (Array.isArray(o[k])) s[k] = k === 'rates' ? currencyText(formalList(o[k]).join('\n')) : formalList(o[k]).join('\n'); });
     if (Array.isArray(o.facts)) s.facts = o.facts.filter(x => Array.isArray(x)).slice(0, 4).map(x => x.join(' | ')).join('\n');
     const ty = detectType(s.headline); if (ty) s.ptype = ty;
   },
   pages() {
     const s = this.state, pt = ptOf(s.ptype), sale = /sale/i.test(s.transaction) && !/lease/i.test(s.transaction);
-    const facts = kvLines(s.facts).slice(0, 4), hero = s.photos.slice(0, 1), more = s.photos.slice(1, 7);
+    const facts = kvLines(s.facts).slice(0, 4), hero = s.photos.slice(0, 1), more = s.photos.slice(1, 16);
+    const photoGroups = []; for (let i = 0; i < more.length; i += 4) photoGroups.push(more.slice(i, i + 4));
     const label = s.label || `${pt.kind} for ${sale ? 'sale' : 'lease'}${s.location ? ' · ' + s.location : ''}`;
     const foot = n => `<div class="rfoot"><span>CBD Property Consultancy · ${esc(pt.kind)} ${sale ? 'for sale' : 'for lease'}${s.project ? ' · ' + esc(s.project) : ''}</span><b>${n} / ${total}</b></div>`;
     const list = (title, txt, cls = '') => lines(txt).length ? `<section class="blk ${cls}"><h3>${esc(title)}</h3><ul>${lines(txt).map(x => `<li>${esc(x)}</li>`).join('')}</ul></section>` : '';
@@ -1391,8 +1401,8 @@ const report = {
     const allDet = lines(s.details), p1det = []; let room = 5;
     if (!s.intro) for (const d of allDet) { const n = Math.ceil(d.length / 36); if (n > room) break; p1det.push(d); room -= n; }
     const restDet = allDet.slice(p1det.length).join('\n');
-    const p2 = more.length || s.plan.length || lines(restDet).length || lines(s.highlights).length || lines(s.terms).length;
-    const total = p2 ? 2 : 1;
+    const p2 = more.length || s.plan.length || lines(restDet).length || lines(s.highlights).length || lines(s.terms).length || lines(s.rates).length || s.price || s.phone || s.email;
+    const total = 1 + (p2 ? 1 : 0) + photoGroups.length;
     const contact = (s.phone || s.email) ? `<div class="rcontact"><div><span class="lbl">For viewing &amp; inquiries</span><div class="cl">${s.phone ? `<b>${ic('phone')}${esc(s.phone)}</b>` : ''}${s.email ? `<b>${ic('mail')}${esc(s.email)}</b>` : ''}</div></div></div>` : '';
     const out = [];
     const motto = `<div class="rmotto">YOUR VISION. OUR EXPERTISE.</div>`;
@@ -1404,17 +1414,16 @@ const report = {
       <div class="rhero" ${jf(hero)} data-gap="0">${hero.length ? '' : brandPanel('Add the main photo in Photos (optional)')}</div>
       ${facts.length ? `<div class="rstats" style="--n:${facts.length}">${facts.map(([a, b]) => `<div><b data-fitw="14" style="white-space:nowrap;overflow:hidden">${esc(b)}</b><span>${esc(a)}</span></div>`).join('')}</div>` : ''}
       <div class="rlow"><div class="rov" data-fith="11">${s.intro ? `<h3>Overview</h3><p>${esc(s.intro)}</p>` : p1det.length ? `<ul>${p1det.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}${s.avail ? `<span class="avail">${ic('cal')}${esc(s.avail)}</span>` : ''}</div>
-        <div class="rprice"><span>${sale ? 'Selling price' : 'Rental rate'}</span><b data-fitw="18" style="white-space:nowrap;overflow:hidden">${phd(s.price, 'Price')}</b>${lines(s.rates).length ? `<ul>${lines(s.rates).map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</div></div>
+        <div class="rprice"><span>${sale ? 'Selling price' : 'Rental rate'}</span><b data-fitw="18" style="white-space:nowrap;overflow:hidden">${phd(currencyText(s.price), 'Price')}</b>${lines(s.rates).length ? `<ul>${lines(s.rates).map(x => `<li>${esc(currencyText(x))}</li>`).join('')}</ul>` : ''}</div></div>
       ${p2 ? '' : contact + motto}
       ${foot(1)}</div>`);
     if (p2) {
-      const imgs = more.length ? more : [];
-      out.push(`<div class="pg rq4 r2 last">
+      out.push(`<div class="pg rq4 r2${photoGroups.length ? '' : ' last'}">
         <div class="rtop sm">${s.showLogo ? `<img src="${LOGO_W}" alt="">` : '<span></span>'}<div class="rtt">${esc(s.project || pt.kind)} · Property details</div></div>
-        <div class="rbody${imgs.length || s.plan.length ? '' : ' txt'}">
-          ${imgs.length || s.plan.length ? `<div class="rgal${s.plan.length && imgs.length ? ' split' : ''}">${imgs.length ? `<div ${jf(imgs)} data-gap="6" style="position:relative"></div>` : ''}${s.plan.length ? `<div class="rplan"><div ${jf(s.plan)} style="position:relative;flex:1"></div><span>${esc(pt.plan[0].toUpperCase() + pt.plan.slice(1))}</span></div>` : ''}</div>` : ''}
+        <div class="rbody${s.plan.length ? '' : ' txt'}">
+          ${s.plan.length ? `<div class="rgal"><div class="rplan"><div ${jf(s.plan)} style="position:relative;flex:1"></div><span>${esc(pt.plan[0].toUpperCase() + pt.plan.slice(1))}</span></div></div>` : ''}
           <div class="rcols">${list(p1det.length ? 'More details' : 'Property details', restDet)}${list('Highlights', s.highlights)}</div>
-          <div class="rcols">${list(sale ? 'Payment terms' : 'Lease terms', s.terms, 'navy')}${lines(s.rates).length || s.price ? `<section class="blk navy"><h3>Rates &amp; charges</h3><ul>${s.price ? `<li><b>${esc(s.price)}</b></li>` : ''}${lines(s.rates).map(x => `<li>${esc(x)}</li>`).join('')}</ul></section>` : ''}</div>
+          <div class="rcols">${list(sale ? 'Payment terms' : 'Lease terms', s.terms, 'navy')}${lines(s.rates).length || s.price ? `<section class="blk navy"><h3>Rates &amp; charges</h3><ul>${s.price ? `<li><b>${esc(currencyText(s.price))}</b></li>` : ''}${lines(s.rates).map(x => `<li>${esc(currencyText(x))}</li>`).join('')}</ul></section>` : ''}</div>
           ${s.tagline ? `<p class="rtag">${esc(s.tagline)}</p>` : ''}
         </div>
         ${contact}
@@ -1422,6 +1431,13 @@ const report = {
         <div class="rprc">${PRC}</div>
         ${foot(2)}</div>`);
     }
+    photoGroups.forEach((imgs, group) => {
+      const pageNo = 2 + group + (p2 ? 1 : 0), first = 2 + group * 4, last = first + imgs.length - 1;
+      out.push(`<div class="pg rq4 rphotos-page${pageNo === total ? ' last' : ''}">
+        <div class="rtop sm">${s.showLogo ? `<img src="${LOGO_W}" alt="">` : '<span></span>'}<div class="rtt">${esc(s.project || pt.kind)} · Property photos ${first}–${last}</div></div>
+        <div class="rphoto-grid n${imgs.length}">${imgs.map((img, i) => `<figure><img src="${img.src}" alt="Property photo ${first + i}"><figcaption>Property photo ${first + i}</figcaption></figure>`).join('')}</div>
+        ${foot(pageNo)}</div>`);
+    });
     return out.map(html => ({ html, w: 794, h: 1123 }));
   },
   after(root) {
@@ -1984,20 +2000,20 @@ const LP_VARIANTS = [
       <div class="abs center" style="top:40px;gap:12px;padding:0 50px">${s.showLogo ? `<img src="${LOGO_N}" style="height:76px" alt="">` : ''}<h1 class="hl" data-fitw="40" style="font-size:${LP.long(s) ? 64 : 78}px;white-space:${LP.long(s) ? 'normal' : 'nowrap'};max-width:100%;text-align:center;line-height:1.06">${LP.name(s)}</h1><div data-fitw="22" style="font:700 34px Montserrat;color:#1C2577;letter-spacing:.05em;white-space:nowrap;max-width:100%">${LP.type(s)}</div>${LP.tx(s)}</div>
       <div class="abs center" style="top:${top - 84}px;padding:0 44px">${LP.chips(s)}</div>
       ${t.length ? `<div class="tiles" style="top:${top}px;grid-template-rows:repeat(${rowsN},${tileH}px)">${t.map(x => `<div class="tile"><div class="ph" style="background-image:url(${x.src})"></div>${x.label ? `<span>${esc(x.label)}</span>` : ''}</div>`).join('')}</div>` : `<div class="abs" style="left:44px;right:44px;top:${top}px;height:${tileH}px"><div class="nophoto"><b>Add 3 or 6 tile photos</b></div></div>`}
-      ${s.price ? `<div class="abs center" style="top:${top - 176}px;padding:0 44px"><div style="background:#1C2577;color:#fff;border-radius:20px;padding:12px 28px;font:800 44px Montserrat;white-space:nowrap">${esc(s.price)}</div></div>` : ''}
+      ${s.price ? `<div class="abs center" style="top:${top - 176}px;padding:0 44px"><div style="background:#1C2577;color:#fff;border-radius:20px;padding:12px 28px;font:800 44px Montserrat;white-space:nowrap">${esc(currencyText(s.price))}</div></div>` : ''}
       ${kit('S07', 1080, H)}<div class="abs center" style="bottom:46px;color:#fff">${LP.ct(s)}</div>`;
     }
   },
   {
     name: 'Option 2 · Full photo + glass panel', fn: (s, H) => `${LP.hero(s, 'inset:0')}<div class="abs" style="inset:0;background:linear-gradient(180deg,rgba(20,27,94,.55) 0%,rgba(20,27,94,0) 28%,rgba(20,27,94,0) 45%,rgba(20,27,94,.75) 100%)"></div>
       ${s.showLogo ? `<img class="abs" src="${LOGO_W}" style="left:56px;top:46px;height:76px" alt="">` : ''}
-      <div class="abs" style="left:56px;right:56px;bottom:184px;display:flex;flex-direction:column;gap:16px">${s.tiles.length ? `<div style="display:grid;grid-template-columns:repeat(${Math.min(3, s.tiles.length)},1fr);gap:14px;height:${H > 1080 ? 210 : 150}px">${s.tiles.slice(0, 3).map(x => `<div class="tile"><div class="ph" style="background-image:url(${x.src})"></div>${x.label ? `<span>${esc(x.label)}</span>` : ''}</div>`).join('')}</div>` : ''}<div class="glass" style="position:relative;padding:36px 44px;display:flex;flex-direction:column;gap:18px"><h1 class="hl" data-fitw="40" style="color:#fff;font-size:${LP.long(s) ? 62 : 76}px;white-space:${LP.long(s) ? 'normal' : 'nowrap'};max-width:100%;line-height:1.06">${LP.name(s)}</h1><div style="display:flex;align-items:center;gap:18px;flex-wrap:wrap"><span style="font:700 32px Montserrat;color:#DDE1F5;letter-spacing:.05em">${LP.type(s)}</span>${LP.tx(s, true)}</div><div style="display:flex;flex-direction:column;align-items:flex-start;gap:16px">${LP.chips(s).replace('class="chips ', 'class="chips gl ')}${s.price ? `<b style="font:800 46px Montserrat;white-space:nowrap">${esc(s.price)}</b>` : ''}</div></div></div>
+      <div class="abs" style="left:56px;right:56px;bottom:184px;display:flex;flex-direction:column;gap:16px">${s.tiles.length ? `<div style="display:grid;grid-template-columns:repeat(${Math.min(3, s.tiles.length)},1fr);gap:14px;height:${H > 1080 ? 210 : 150}px">${s.tiles.slice(0, 3).map(x => `<div class="tile"><div class="ph" style="background-image:url(${x.src})"></div>${x.label ? `<span>${esc(x.label)}</span>` : ''}</div>`).join('')}</div>` : ''}<div class="glass" style="position:relative;padding:36px 44px;display:flex;flex-direction:column;gap:18px"><h1 class="hl" data-fitw="40" style="color:#fff;font-size:${LP.long(s) ? 62 : 76}px;white-space:${LP.long(s) ? 'normal' : 'nowrap'};max-width:100%;line-height:1.06">${LP.name(s)}</h1><div style="display:flex;align-items:center;gap:18px;flex-wrap:wrap"><span style="font:700 32px Montserrat;color:#DDE1F5;letter-spacing:.05em">${LP.type(s)}</span>${LP.tx(s, true)}</div><div style="display:flex;flex-direction:column;align-items:flex-start;gap:16px">${LP.chips(s).replace('class="chips ', 'class="chips gl ')}${s.price ? `<b style="font:800 46px Montserrat;white-space:nowrap">${esc(currencyText(s.price))}</b>` : ''}</div></div></div>
       ${kit('S07', 1080, H, 'white')}<div class="abs center" style="bottom:46px;color:#1C2577">${LP.ct(s).replace('class="ct"', 'class="ct inv"')}</div>`
   },
   {
     name: 'Option 3 · Navy side panel', fn: (s, H) => {
       const t = s.tiles.slice(0, 2);
-      return `<div class="abs dk" style="left:0;top:0;bottom:0;width:470px;background:linear-gradient(135deg,#1C2577,#141B5E);padding:56px 44px;display:flex;flex-direction:column;gap:24px">${s.showLogo ? `<img src="${LOGO_W}" style="height:76px;align-self:flex-start" alt="">` : ''}<h1 class="hl" style="color:#fff;font-size:72px;white-space:normal;margin-top:auto;max-width:100%;line-height:1.08" data-fitw="34">${LP.name(s)}</h1><div style="font:700 29px/1.25 Montserrat;color:#DDE1F5;letter-spacing:.05em">${LP.type(s)}</div><div>${LP.tx(s, true)}</div>${LP.chips(s).replace('class="chips ', 'class="chips col3 ')}${s.price ? `<b data-fitw="26" style="font:800 44px Montserrat;color:#fff;white-space:nowrap;max-width:100%">${esc(s.price)}</b>` : ''}<div style="margin-top:auto;color:#fff;display:flex;flex-direction:column;gap:14px;font:600 25px Poppins">${[s.phone, s.phone2].filter(Boolean).map(p => `<span style="display:flex;gap:12px;align-items:center">${ic('phone', 'wci')}${esc(p)}</span>`).join('')}${s.email ? `<span style="display:flex;gap:12px;align-items:center">${ic('mail', 'wci')}${esc(s.email)}</span>` : ''}</div></div>
+      return `<div class="abs dk" style="left:0;top:0;bottom:0;width:470px;background:linear-gradient(135deg,#1C2577,#141B5E);padding:56px 44px;display:flex;flex-direction:column;gap:24px">${s.showLogo ? `<img src="${LOGO_W}" style="height:76px;align-self:flex-start" alt="">` : ''}<h1 class="hl" style="color:#fff;font-size:72px;white-space:normal;margin-top:auto;max-width:100%;line-height:1.08" data-fitw="34">${LP.name(s)}</h1><div style="font:700 29px/1.25 Montserrat;color:#DDE1F5;letter-spacing:.05em">${LP.type(s)}</div><div>${LP.tx(s, true)}</div>${LP.chips(s).replace('class="chips ', 'class="chips col3 ')}${s.price ? `<b data-fitw="26" style="font:800 44px Montserrat;color:#fff;white-space:nowrap;max-width:100%">${esc(currencyText(s.price))}</b>` : ''}<div style="margin-top:auto;color:#fff;display:flex;flex-direction:column;gap:14px;font:600 25px Poppins">${[s.phone, s.phone2].filter(Boolean).map(p => `<span style="display:flex;gap:12px;align-items:center">${ic('phone', 'wci')}${esc(p)}</span>`).join('')}${s.email ? `<span style="display:flex;gap:12px;align-items:center">${ic('mail', 'wci')}${esc(s.email)}</span>` : ''}</div></div>
       ${LP.hero(s, `left:470px;right:0;top:0;bottom:${t.length ? Math.round(H * .33) : 0}px`)}
       ${t.length ? `<div class="abs" style="left:470px;right:0;bottom:0;height:${Math.round(H * .33)}px;display:grid;grid-template-columns:repeat(${t.length},1fr);gap:6px;padding-top:6px;background:#fff">${t.map(x => `<div class="ph" style="position:relative;background-image:url(${x.src})">${x.label ? `<span style="position:absolute;left:14px;bottom:12px;background:#fff;color:#1C2577;font:700 13px Poppins;letter-spacing:.08em;padding:4px 12px;border-radius:99px;text-transform:uppercase">${esc(x.label)}</span>` : ''}</div>`).join('')}</div>` : ''}`;
     }

@@ -3,7 +3,7 @@ function api(){
  const source=fs.readFileSync('public/cbd-studio/studio.js','utf8');
  const ast=ts.createSourceFile('studio.js',source,ts.ScriptTarget.Latest,true,ts.ScriptKind.JS);
  const code=ast.statements.filter(s=>ts.isFunctionDeclaration(s)||ts.isVariableStatement(s)).map(s=>s.getText(ast)).join('\n');
- return vm.runInNewContext(code+';({pdfToReport,kindOfDoc,labelOptions,report})',{window:{},console,URL,Date,setTimeout,clearTimeout});
+ return vm.runInNewContext(code+';({pdfToReport,kindOfDoc,labelOptions,report,JF})',{window:{},console,URL,Date,setTimeout,clearTimeout});
 }
 test('report dropdown keeps machine values after labels change',()=>{
  const {labelOptions}=api();
@@ -31,4 +31,24 @@ test('full scanned artwork is excluded from property photo reuse',()=>{
  const {pdfToReport:t}=api();t.state.raw='FOR LEASE\nBuilding: Example Tower\nArea: 100 sqm\nRent: PHP 50000/month';
  t.decks=[{pages:[{scanned:true,images:[{ph:{src:'scan-with-contacts',ar:1}}]}]}];
  assert.equal(t.genericTool('property').state.photos.length,0);
+});
+test('property report uses pesos and gives up to 16 photos readable gallery pages',()=>{
+ const {report,JF}=api();
+ Object.assign(report.state,{
+  transaction:'FOR SALE',ptype:'House',project:'Ayala Alabang Village',location:'Muntinlupa City',
+  price:'USD $250,000,000',rates:'Parking: $5,000 / slot / month',details:'Five bedrooms\nSwimming pool',
+  highlights:'Corner lot',terms:'Subject to offer',phone:'0917 109 2960',email:'',plan:[],
+  photos:Array.from({length:16},(_,i)=>({src:`photo-${i+1}`,ar:1.5}))
+ });
+ assert.equal(report.maxPhotos,16);
+ const pages=report.pages();
+ assert.equal(pages.length,6);
+ const html=pages.map(p=>p.html).join('\n');
+ assert.match(html,/₱250,000,000/);
+ assert.match(html,/₱5,000 \/ slot \/ month/);
+ assert.doesNotMatch(html,/\$250,000,000|\$5,000/);
+ assert.equal((html.match(/class="rphoto-grid/g)||[]).length,4);
+ assert.match(pages.at(-1).html,/rphoto-grid n3/);
+ assert.equal(JF[0][0].src,'photo-1');
+ for(let i=2;i<=16;i++) assert.match(html,new RegExp(`photo-${i}(?:"|\\b)`));
 });
