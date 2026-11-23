@@ -815,15 +815,17 @@ function factsEditor(list, labelPh = 'Label', valPh = 'Value') {
    is read in the browser: its text goes into the raw details box and its photos into the photo boxes,
    then the CBD template is filled. Nothing is uploaded anywhere.
    ===================================================================== */
-const PDFJS_URL = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
-const PDFJS_WORKER = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+const PDFJS_URL = 'vendor/pdfjs/pdf.min.js';
+const PDFJS_WORKER = 'vendor/pdfjs/pdf.worker.min.js';
 let PDFJS = null;
 function pdfLib() {
   if (PDFJS) return PDFJS;
   return PDFJS = new Promise((res, rej) => {
     const sc = document.createElement('script'); sc.src = PDFJS_URL;
-    sc.onload = () => { const L = window.pdfjsLib; if (!L) return rej(Error('PDF reader did not load')); L.GlobalWorkerOptions.workerSrc = PDFJS_WORKER; res(L); };
-    sc.onerror = () => { PDFJS = null; rej(Error('Could not load the PDF reader. Check the internet connection and try again.')); };
+    const fail = () => { clearTimeout(timer); sc.remove(); PDFJS = null; rej(Error('Could not load the PDF reader. Refresh Studio and try again.')); };
+    const timer = setTimeout(fail, 20000);
+    sc.onload = () => { const L = window.pdfjsLib; if (!L) return fail(); clearTimeout(timer); L.GlobalWorkerOptions.workerSrc = new URL(PDFJS_WORKER, document.baseURI).href; res(L); };
+    sc.onerror = fail;
     document.head.append(sc);
   });
 }
@@ -2202,7 +2204,9 @@ async function renderRegion(page, bbox, targetW = 1400) {
   return { src: c.toDataURL('image/jpeg', 0.9), ar: c.width / c.height, label: '' };
 }
 async function readDeck(file, status = () => { }) {
+  status('Loading PDF reader…');
   const L = await pdfLib();
+  status(`Opening ${file.name}…`);
   const doc = await L.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false }).promise;
   DECK_DOCS.push(doc);
   const N = Math.min(doc.numPages, 40), pages = [], seen = new Set();
@@ -2605,11 +2609,14 @@ const pdfToReport = {
     up.append(pdfButton(async (r, file) => { }, { multiple: true, label: 'Upload PDFs' }));
     // replace the generic PDF button behaviour: read the files as decks
     const inp = $('input[type=file]', up), b = $('button', up);
+    const progress = el('<p class="small" role="status" aria-live="polite" hidden></p>'); up.append(progress);
     inp.onchange = async () => {
       const files = [...inp.files].filter(x => /pdf$/i.test(x.type) || /\.pdf$/i.test(x.name)); inp.value = '';
       if (!files.length) return toast('Choose a PDF file.');
       b.disabled = true; const old = b.textContent;
-      try { await this.load(files, m => { b.textContent = m; }); } catch (e) { console.error(e); toast(e.message || 'Could not read this PDF.', 8000); }
+      progress.hidden = false; progress.textContent = 'Loading PDF reader…';
+      try { await this.load(files, m => { b.textContent = m; progress.textContent = m; }); }
+      catch (e) { console.error(e); progress.textContent = e.message || 'Could not read this PDF. Please try another file.'; toast(progress.textContent, 8000); }
       finally { b.disabled = false; b.textContent = old; }
     };
     if (s.files.length) {
