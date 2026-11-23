@@ -786,6 +786,9 @@ function field(obj, key, label, { type = 'text', rows = 0, ph = '', opts = null,
   c.addEventListener(opts ? 'change' : 'input', () => { obj[key] = type === 'number' ? (c.value === '' ? '' : +c.value) : c.value; schedule(); });
   return f;
 }
+function labelOptions(select, labels) {
+  [...select.options].forEach(o => { const value = o.value; o.value = value; o.textContent = labels[value] || value; });
+}
 function check(obj, key, label) {
   const f = el(`<label class="chk"><input type="checkbox" ${obj[key] ? 'checked' : ''}> ${esc(label)}</label>`);
   $('input', f).onchange = e => { obj[key] = e.target.checked; schedule(true); };
@@ -832,6 +835,42 @@ function pdfLib() {
 function pdfObj(page, name) {
   const store = name.startsWith('g_') ? page.commonObjs : page.objs;
   return new Promise(res => { try { store.get(name, res); } catch { res(null); } setTimeout(() => res(null), 4000); });
+}
+// Image-only PDFs have no selectable text. Recognize them locally, never send a document to a server.
+let OCR_LIB = null;
+function ocrLib() {
+  if (OCR_LIB) return OCR_LIB;
+  return OCR_LIB = new Promise((resolve, reject) => {
+    const script = document.createElement('script'); script.src = 'vendor/ocr/tesseract.min.js';
+    const fail = () => { clearTimeout(timer); script.remove(); OCR_LIB = null; reject(Error('Text recognition could not load. Retry or paste the text below.')); };
+    const timer = setTimeout(fail, 20000);
+    script.onerror = fail; script.onload = () => { if (!window.Tesseract) return fail(); clearTimeout(timer); resolve(window.Tesseract); };
+    document.head.append(script);
+  });
+}
+async function scanPdfPage(page, language, status) {
+  status('Reading scanned text on this device…');
+  const lib = await ocrLib(), base = new URL('vendor/ocr/', document.baseURI).href;
+  const worker = await lib.createWorker(language || 'eng', 1, {
+    workerPath: base + 'worker.min.js', corePath: base + 'tesseract-core-lstm.wasm.js',
+    langPath: base, gzip: false, workerBlobURL: false,
+    logger: m => status(`Reading scanned text: ${m.status}${m.progress ? ' ' + Math.round(m.progress * 100) + '%' : ''}`)
+  });
+  try {
+    // Sparse-text mode separates captions and data cells from photographs and decorative artwork.
+    await worker.setParameters({ tessedit_pageseg_mode: '11' });
+    const original = page.getViewport({ scale: 1 });
+    const scale = Math.min(3, 2200 / Math.max(original.width, original.height));
+    const viewport = page.getViewport({ scale }), canvas = document.createElement('canvas');
+    canvas.width = Math.ceil(viewport.width); canvas.height = Math.ceil(viewport.height);
+    await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+    const { data } = await worker.recognize(canvas, {}, { text: true, blocks: true });
+    const items = (data.blocks || []).flatMap(b => b.paragraphs || []).flatMap(p => p.lines || []).filter(l => l.confidence >= 75 && /[\p{L}\d]/u.test(l.text)).map(l => {
+      const [x, y] = viewport.convertToPdfPoint(l.bbox.x0, l.bbox.y1);
+      return { str: l.text.trim().replace(/\bP(?=\d[\d,]*,\d{3})/g, '₱'), transform: [1, 0, 0, (l.bbox.y1 - l.bbox.y0) / scale, x, y] };
+    }).filter(l => l.str);
+    return { items, text: data.text || '', confidence: data.confidence };
+  } finally { await worker.terminate(); }
 }
 /* Keep property photos and floor plans only. Logos, icons, badges, QR codes and decorations are skipped by:
    how big the image is drawn on the page, its shape, transparency, and how many colours it has. */
@@ -2203,18 +2242,27 @@ async function renderRegion(page, bbox, targetW = 1400) {
   await page.render({ canvasContext: ctx, viewport: vp }).promise;
   return { src: c.toDataURL('image/jpeg', 0.9), ar: c.width / c.height, label: '' };
 }
-async function readDeck(file, status = () => { }) {
+async function readDeck(file, status = () => { }, language = 'eng') {
   status('Loading PDF reader…');
   const L = await pdfLib();
   status(`Opening ${file.name}…`);
   const doc = await L.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false }).promise;
   DECK_DOCS.push(doc);
-  const N = Math.min(doc.numPages, 40), pages = [], seen = new Set();
+  const N = Math.min(doc.numPages, 40), pages = [], seen = new Set(), warnings = [];
+  if (doc.numPages > N) warnings.push(`${file.name}: only the first ${N} pages were read. Split larger PDFs to read the remaining pages.`);
   for (let n = 1; n <= N; n++) {
     status(`${file.name}: page ${n} of ${N}`);
     const page = await doc.getPage(n), vp = page.view, PW = vp[2] - vp[0], PH = vp[3] - vp[1];
     // text items with positions, grouped into lines top to bottom
-    const tc = await page.getTextContent();
+    let tc = await page.getTextContent(), scanned = false;
+    if (tc.items.map(it => it.str || '').join('').trim().length < 25) {
+      scanned = true;
+      try {
+        const scan = await scanPdfPage(page, language, m => status(`${file.name}, page ${n}/${N}: ${m}`));
+        tc = { items: scan.items };
+        warnings.push(`${file.name}, page ${n}: text recognized from an image. Check names, prices, sizes and charges against the PDF before downloading.`);
+      } catch (error) { warnings.push(`${file.name}, page ${n}: ${error.message || 'Could not recognize scanned text.'} Paste or correct the extracted text below.`); }
+    }
     const items = tc.items.filter(it => it.str && it.str.trim()).map(it => ({ s: it.str, x: it.transform[4], y: it.transform[5], h: Math.abs(it.transform[3]) || 10 }));
     items.sort((a, b) => b.y - a.y || a.x - b.x);
     const lines = [];
@@ -2260,9 +2308,9 @@ async function readDeck(file, status = () => { }) {
       delete ph._key;
       images.push({ ph, bbox, drawn, page: n, file: file.name, bg: !!drawn.bg });
     }
-    pages.push({ n, file: file.name, page, PW, PH, lines, items, images, text: lines.map(l => l.text).join('\n'), flow: flow.join('\n') });
+    pages.push({ n, file: file.name, page, PW, PH, lines, items, images, scanned, text: lines.map(l => l.text).join('\n'), flow: flow.join('\n') });
   }
-  return { file: file.name, modified: file.lastModified || 0, pages, numPages: doc.numPages };
+  return { file: file.name, modified: file.lastModified || 0, pages, numPages: doc.numPages, warnings };
 }
 
 /* =====================================================================
@@ -2454,7 +2502,7 @@ const kindOfDoc = (decks, units) => {
   const blds = new Set([...t.matchAll(/\b([A-Z][\w&'.-]+(?:\s+[A-Z][\w&'.-]+){0,4}\s+(?:Tower|Building|Center|Centre|Plaza|Place|Corporate Center|Residences))\b/g)].map(m => m[1].toLowerCase()));
   if (units.length >= 2) return blds.size >= 4 && !/availability|inventory|stacking|leasing deck/i.test(t) ? 'compilation' : 'inventory';
   if (blds.size >= 3) return 'compilation';
-  if (units.length === 1 || /sqm/i.test(t)) return 'property';
+  if (units.length === 1 || /sqm|m²|sq\.?\s*m|for (?:sale|lease|rent)|bedrooms?|floor area|rental|selling price/i.test(t)) return 'property';
   return 'pick';
 };
 /* everything together. decks: newest first (the newest deck decides the units, conditions and rates) */
@@ -2599,13 +2647,15 @@ const ivFloorsLabel = us => { const f = [...new Set(us.map(u => u.floor))]; retu
 const pdfToReport = {
   id: 'pdfrep', name: 'PDF to CBD report', title: 'PDF to CBD report',
   state: { type: 'inventory', detected: '', building: '', zone: '', address: '', grade: '', asOf: '', specs: '', features: '', location: '', units: '',
-    cusa: '', capex: '', capexMonthly: true, parking: '', escalation: '', deposit: '', advance: '', minTerm: '', handover: '', retail: '', rates: '', warnings: [], files: [], main: 0, raw: '' },
+    cusa: '', capex: '', capexMonthly: true, parking: '', escalation: '', deposit: '', advance: '', minTerm: '', handover: '', retail: '', rates: '', warnings: [], files: [], main: 0, raw: '', ocrLanguage: 'eng' },
   deck: null,   // photos, floor plans and cover from the last upload (kept in memory, not saved)
   decks: [],
   form(f) {
     const s = this.state;
     f.append(el(`<div class="intro"><b>PDF to CBD report:</b> upload a developer's or landlord's PDF (availability deck, leasing deck, listing sheet). Studio reads the units, rates, lease terms, photos and floor plans, then builds the CBD version. Check the details below before downloading.</div>`));
     const up = section(f, '1 · PDF files', { hint: 'one or more, same building' });
+    const language = field(s, 'ocrLanguage', 'Scanned PDF language', { opts: ['eng', 'chi_sim', 'chi_tra'], note: 'Image-only pages are read on this device. Check recognized figures before downloading.' });
+    labelOptions($('select', language), { eng: 'English', chi_sim: 'Simplified Chinese', chi_tra: 'Traditional Chinese' }); up.append(language);
     up.append(pdfButton(async (r, file) => { }, { multiple: true, label: 'Upload PDFs' }));
     // replace the generic PDF button behaviour: read the files as decks
     const inp = $('input[type=file]', up), b = $('button', up);
@@ -2627,10 +2677,15 @@ const pdfToReport = {
     }
     const ty = section(f, '2 · What to make', { hint: s.detected ? 'detected: ' + (IV_TYPES[s.detected] || '').split(' (')[0].toLowerCase() : 'after upload' });
     ty.append(field(s, 'type', 'Output', { opts: Object.keys(IV_TYPES) }));
-    const sel = $('select', ty); [...sel.options].forEach(o => { o.textContent = IV_TYPES[o.value]; }); sel.onchange = e => { s.type = e.target.value; rebuild(); refresh(true); };
+    const sel = $('select', ty); labelOptions(sel, IV_TYPES); sel.onchange = e => { s.type = e.target.value; rebuild(); refresh(true); };
     if (s.type === 'property' || s.type === 'project') ty.append(el(`<p class="small" style="margin:0">${s.type === 'project' ? 'The project report layout comes in the next update. For now the details can go into the Property report.' : 'One unit or property: the Property report (2 pages) is the right layout.'}</p>`), btn('Make it in Property report', () => this.handOff('report'), 'pri'));
     if (s.type === 'compilation') ty.append(el(`<p class="small" style="margin:0">Several buildings: the Listing compilation makes a client copy without building names and an internal copy.</p>`), btn('Make it in Listing compilation', () => this.handOff('comp'), 'pri'));
-    if (s.type === 'pick') ty.append(el(`<p class="small" style="margin:0">Choose the output above.</p>`));
+    if (s.type === 'pick') ty.append(el(`<p class="small" style="margin:0">PDF read, but its layout could not be classified. Review the extracted text below and choose an output above.</p>`));
+    if (s.files.length || s.raw) {
+      const extracted = section(f, 'Extracted text', { open: s.type !== 'inventory', hint: 'review or correct' });
+      extracted.append(field(s, 'raw', 'Text read from PDF', { rows: 9, ph: 'If no text was recognized, paste the property details here.' }), btn('Generate Property report from this text', () => { s.type = 'property'; rebuild(); refresh(true); }));
+      if (this.decks.some(d => d.pages.some(p => p.scanned))) extracted.append(el('<p class="small">Scanned page artwork is not reused as a property photo because it can contain logos, QR codes and contacts. Add clean photos in Property report.</p>'));
+    }
     if (s.warnings.length) {
       const w = el(`<div class="ivwarn"><b>Check these before downloading</b><ul>${s.warnings.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`);
       f.append(w);
@@ -2664,7 +2719,7 @@ const pdfToReport = {
   },
   async load(files, status) {
     const decks = [];
-    for (const f of files) decks.push(await readDeck(f, status));
+    for (const f of files) decks.push(await readDeck(f, status, this.state.ocrLanguage));
     // newest first: the latest "as of" month, then the newest file
     const when = d => { const a = deckAsOf(d.pages.map(p => p.text).join('\n')); const t = a ? Date.parse('1 ' + a) : 0; return [t || 0, d.modified || 0]; };
     decks.sort((a, b) => { const [ta, ma] = when(a), [tb, mb] = when(b); return tb - ta || mb - ma; });
@@ -2683,7 +2738,7 @@ const pdfToReport = {
     s.units = ivUnitsText(d.units);
     s.cusa = T.cusa ?? ''; s.capex = T.capex ?? ''; s.capexMonthly = T.capex != null; s.parking = T.parking ?? ''; s.escalation = T.escalation || ''; s.deposit = T.deposit || ''; s.advance = T.advance ? T.advance + (T.advanceNote || '') : ''; s.minTerm = T.minTerm || ''; s.handover = T.handover || ''; s.retail = T.retail ?? '';
     s.rates = Object.entries(T.rates).map(([k, v]) => `${k} | ${v}`).join('\n');
-    s.warnings = d.warnings; s.raw = d.raw;
+    s.warnings = [...this.decks.flatMap(x => x.warnings || []), ...(d.type === 'inventory' ? d.warnings : [])]; s.raw = d.raw;
     const pool = [];
     if (d.cover) pool.push({ src: d.cover.src, ar: d.cover.ar, assign: 'cover' });
     for (const u of d.units) for (const p of u.photos) pool.push({ src: p.src, ar: p.ar, assign: ivKey(u) });
@@ -2694,7 +2749,7 @@ const pdfToReport = {
     const fl = k => k.split('|')[0], sharedFloors = new Set(this.deck.plans.filter(p => p.units.length > 1).flatMap(p => p.units.map(fl)));
     this.deck.plans.forEach(p => { if (p.units.length === 1 && sharedFloors.has(fl(p.units[0]))) p.use = false; });
     rebuild(); refresh(true);
-    toast(`Read ${this.decks.length} PDF${this.decks.length > 1 ? 's' : ''}: ${IV_TYPES[d.type].split(' (')[0].toLowerCase()} detected, ${d.units.length} unit${d.units.length === 1 ? '' : 's'}${d.warnings.length ? `, ${d.warnings.length} thing${d.warnings.length > 1 ? 's' : ''} to check` : ''}.`, 8000);
+    toast(`Read ${this.decks.length} PDF${this.decks.length > 1 ? 's' : ''}: ${IV_TYPES[d.type].split(' (')[0].toLowerCase()} detected${d.type === 'inventory' ? ', ' + d.units.length + ' units' : ''}${s.warnings.length ? ', review the checks below' : ''}.`, 8000);
     toPreview();
   },
   planCaption(p) {
@@ -2706,27 +2761,39 @@ const pdfToReport = {
     const ids = m.map(u => u.unit); return `${capFirst(ivFloorsLabel(m))} · Units ${ids.length > 1 ? ids.slice(0, -1).join(', ') + ' and ' + ids[ids.length - 1] : ids[0]} shaded`;
   },
   async handOff(to) {
-    // the same reader as Upload PDF: formal details, property photos and floor plans, no logos
-    const files = (this.fileObjs || []).filter(Boolean);
-    if (!files.length) return toast('Upload the PDF again first.');
     try {
-      if (to === 'report') {
-        const f = files[this.state.main] || files[0], r = await readPdf(f);
-        if (r.raw) report.state.raw = r.raw; addPdfPhotos(report, r.photos); if (report.state.raw.trim()) report.parse(report.state.raw);
-        switchTool(report);
-      } else {
-        const items = [];
-        for (const f of files) { const r = await readPdf(f); const it = Object.assign(newItem(compilation.state.ptype), { raw: r.raw }); it.photos.push(...[...r.photos.filter(x => !x.plan), ...r.photos.filter(x => x.plan)].slice(0, 4)); items.push(it); }
-        compilation.state.items = items; compilation.fillAll(); switchTool(compilation);
-      }
+      const tool = this.genericTool(to === 'report' ? 'property' : 'compilation');
+      if (!tool) return toast('Paste or correct the extracted text first.');
+      const destination = to === 'report' ? report : compilation;
+      destination.state = tool.state; switchTool(destination);
       toast('Details and photos moved over. Check them, then download.', 6000);
     } catch (e) { console.error(e); toast(e.message || 'Could not read the PDF.', 7000); }
+  },
+  genericTool(type = this.state.type) {
+    const raw = this.state.raw.trim()
+      .replace(/((?:monthly\s+)?(?:rent|rental rate|selling price|price)\s*:\s*)[#®P]\s*(?=\d[\d,]*,\d{3})/gi, '$1₱')
+      .replace(/\bVAT\s*&\s*\n\s*CUSA\b/gi, 'VAT & CUSA');
+    if (!raw) return null;
+    const photos = this.decks.flatMap(d => d.pages.filter(p => !p.scanned).flatMap(p => p.images.filter(i => !i.bg).map(i => i.ph)));
+    if (type === 'compilation') {
+      const tool = { ...compilation, state: JSON.parse(JSON.stringify(DEFAULTS.comp)) };
+      tool.state.items = [Object.assign(newItem(), { raw, photos: photos.slice(0, 4) })]; tool.fillAll();
+      return tool;
+    }
+    const tool = { ...report, state: JSON.parse(JSON.stringify(DEFAULTS.report)) };
+    tool.state.raw = raw; tool.state.chinese = this.state.ocrLanguage !== 'eng' && !!this.state.ocrLanguage;
+    tool.parse(raw); addPdfPhotos(tool, photos);
+    // Source/developer contacts never become our report contacts.
+    tool.state.phone = ''; tool.state.email = '';
+    return tool;
   },
   pages() {
     const s = this.state, T = { cusa: num(s.cusa) || 0, capex: num(s.capex) || 0, monthly: !!s.capexMonthly && !!num(s.capex), parking: num(s.parking) };
     const units = ivParseUnits(s.units), W = 1280, H = 720;
+    if (['property', 'project', 'compilation'].includes(s.type) && s.raw.trim()) return this.genericTool().pages();
     if (s.type !== 'inventory' || !units.length) {
-      return [{ w: W, h: H, html: `<div class="pg iv"><div class="ivempty"><img src="${LOGO_N}" alt=""><h2>${s.type !== 'inventory' && units.length ? 'Use the button on the left to build this in the right tool.' : 'Upload a PDF to start.'}</h2><p>${s.type !== 'inventory' && units.length ? esc(IV_TYPES[s.type]) : 'An availability deck becomes an inventory update report; a single listing goes to the Property report; several buildings go to the Listing compilation.'}</p></div></div>` }];
+      const uploaded = s.files.length > 0;
+      return [{ w: W, h: H, html: `<div class="pg iv"><div class="ivempty"><img src="${LOGO_N}" alt=""><h2>${uploaded ? (s.raw.trim() ? 'PDF read — choose a report format.' : 'No readable text found.') : 'Upload a PDF to start.'}</h2><p>${uploaded ? 'Review or paste the extracted text on the left, then choose Property report. Inventory reports need unit rows; add them in Check the details.' : 'Upload a text-based or scanned property PDF to generate a report.'}</p></div></div>` }];
     }
     const cost = u => ((u.rent || 0) + T.cusa + (T.monthly ? T.capex : 0)) * u.sqm;
     const costNote = `rent + CUSA${T.monthly ? ' + A/C' : ''}, + VAT`;
@@ -2828,6 +2895,7 @@ const pdfToReport = {
   },
   file() {
     const s = this.state, mm = (s.asOf || '').match(/(\w{3})\w*\s+(\d{4})/);
+    if (s.type !== 'inventory') return `CBD_${slug(this.genericTool()?.state.project || s.building || 'Property')}_${s.type === 'compilation' ? 'Listing_Compilation' : 'Property_Report'}`;
     return `CBD_${slug(s.building || 'Building')}${s.zone ? '_' + slug(s.zone) : ''}_Inventory_Update${mm ? '_' + mm[1] + mm[2] : ''}`;
   }
 };

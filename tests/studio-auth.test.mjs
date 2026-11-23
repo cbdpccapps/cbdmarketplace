@@ -11,17 +11,18 @@ test('Studio requires the marketplace session and serves supplied files unchange
  const env={DB,BUCKET:{},ASSETS:{fetch:async()=>new Response('Unexpected static asset',{status:500})}};
  const {default:worker}=await import('../dist/server/index.js');
  const request=(path,session='')=>worker.fetch(new Request('https://local'+path,{headers:{cookie:'cbd_profile_session='+session}}),env,{waitUntil(){}});
- for(const path of ['/cbd-studio','/cbd-studio/','/cbd-studio/index.html','/cbd-studio/studio.js?v=202611230840','/cbd-studio/fonts/Montserrat-Regular.ttf','/cbd-studio/vendor/pdfjs/pdf.min.js','/cbd-studio/vendor/pdfjs/pdf.worker.min.js']){
+ for(const path of ['/cbd-studio','/cbd-studio/','/cbd-studio/index.html','/cbd-studio/studio.js?v=202611231350','/cbd-studio/fonts/Montserrat-Regular.ttf','/cbd-studio/vendor/pdfjs/pdf.min.js','/cbd-studio/vendor/pdfjs/pdf.worker.min.js','/cbd-studio/vendor/ocr/worker.min.js','/cbd-studio/vendor/ocr/eng.traineddata']){
   const denied=await request(path);assert.equal(denied.status,302);assert.equal(denied.headers.get('location'),'/');
  }
- const hashes={'index.html':'b2653cba065dc2604fec338694bdc9c8da37df963c8f458139d162379b6062be','studio.js':'04b4ecd1a856116fc3bec06868e9ac2c31c0100c1785a3cc4aaed2bba0b6da6c','studio.css':'f46b3a7d00f955391f47f2abb5c0702f3c6f9a53a59a81aed48fd07c59403616','templates.css':'9a771f375ad3e9bd1617b2445ea589b831acb6d67dc8100c160e9b20176dee0c','vendor/pdfjs/pdf.min.js':'5b5799e6f8c680663207ac5b42ee14eed2a406fa7af48f50c154f0c0b1566946','vendor/pdfjs/pdf.worker.min.js':'feabdf309770ed24bba31a5467836cdc8cf639c705af27d52b585b041bb8527b'};
+ const hashes={'index.html':'88caf17d27f7c4ac3e9f1ee85ba04f097bf2f8a90decd4c0e0dee8205466bcee','studio.js':'a4a06da3766483a6041ff04d6030f6a63a928829c788bbb1d44f3179d65e2bfe','studio.css':'f46b3a7d00f955391f47f2abb5c0702f3c6f9a53a59a81aed48fd07c59403616','templates.css':'9a771f375ad3e9bd1617b2445ea589b831acb6d67dc8100c160e9b20176dee0c','vendor/pdfjs/pdf.min.js':'5b5799e6f8c680663207ac5b42ee14eed2a406fa7af48f50c154f0c0b1566946','vendor/pdfjs/pdf.worker.min.js':'feabdf309770ed24bba31a5467836cdc8cf639c705af27d52b585b041bb8527b','vendor/ocr/tesseract.min.js':'10fff78484067759c43028a02a72d76d0b90eb17302bb23b58a9ec5410bc928b','vendor/ocr/worker.min.js':'38645599043239c0eb6db08a6504a92dcdc292200535f3e9339cd77c4443b842','vendor/ocr/tesseract-core-lstm.wasm.js':'775a35df6f2ae100e02609443e6bd5cafcd07983dd6175454ca4a432a7730687','vendor/ocr/eng.traineddata':'7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2','vendor/ocr/chi_sim.traineddata':'a5fcb6f0db1e1d6d8522f39db4e848f05984669172e584e8d76b6b3141e1f730','vendor/ocr/chi_tra.traineddata':'529c5b5797d64b126065cd55f2bb4c7fd7b15790798091b1ff259941a829330b'};
  for(const [file,hash] of Object.entries(hashes)){
   const expected=readFileSync(new URL('../public/cbd-studio/'+file,import.meta.url));assert.equal(createHash('sha256').update(expected).digest('hex'),hash);
-  const res=await request('/cbd-studio/'+file+'?v=202611230840','studio-test');assert.equal(res.status,200);assert.deepEqual(Buffer.from(await res.arrayBuffer()),expected);assert.match(res.headers.get('cache-control'),/private/);
+  const res=await request('/cbd-studio/'+file+'?v=202611231350','studio-test');assert.equal(res.status,200);assert.deepEqual(Buffer.from(await res.arrayBuffer()),expected);assert.match(res.headers.get('cache-control'),/private/);
  }
  assert.equal(existsSync(new URL('../dist/client/cbd-studio',import.meta.url)),false);
  db.close();
 });
+
 
 
 
