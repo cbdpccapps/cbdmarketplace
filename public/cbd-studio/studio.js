@@ -1753,14 +1753,14 @@ const reqPoster = {
     loc = formal(loc).replace(/\bbonifacio global city\b/i, 'BGC');
     s.hl2 = loc.toUpperCase().replace(/\s*(,|\/|&|\bOR\b|\bAND\b)\s*/g, ' ').replace(/\s+/g, ' ').trim();
     // budget: a range or one figure, from the part of the text that talks about money
-    const U = u => /^k/i.test(u || '') ? 1e3 : /^m/i.test(u || '') ? 1e6 : 1;
+    const U = u => /^k/i.test(u || '') ? 1e3 : /^(b|bn|billion)/i.test(u || '') ? 1e9 : /^m/i.test(u || '') ? 1e6 : 1;
     const segs = txt.split(/\n|;|,(?!\d{3}(?:\D|$))|\.\s/).map(x => x.trim()).filter(Boolean);
-    const moneyish = x => /budget|max|up to|upto|below|under|within|not exceed|₱|php|\bP\s?\d|rent|price|\d\s?(k|m|mn|million)\b|\d{2,3},\d{3}/i.test(x) && !/sqm|sq\.?\s?m\b|\badv|\bdep/i.test(x.replace(/(\/|per)\s?(sqm|sq\.?\s?m)/gi, ''));
+    const moneyish = x => /budget|max|up to|upto|below|under|within|not exceed|₱|php|\bP\s?\d|rent|price|\d\s?(k|m|mn|million|b|bn|billion)\b|\d{2,3},\d{3}/i.test(x) && !/sqm|sq\.?\s?m\b|\badv|\bdep/i.test(x.replace(/(\/|per)\s?(sqm|sq\.?\s?m)/gi, ''));
     const seg = (pick(pairs, /budget|price|rent|rate/i) || segs.find(x => /budget/i.test(x) && /\d/.test(x)) || segs.find(x => moneyish(x) && /\d/.test(x)) || '');
-    const R = seg.match(/(?:₱|php|\bP)?\s?(\d[\d,.]*)\s?(k|m|mn|million)?\s?(?:-|–|to)\s?(?:₱|php|\bP)?\s?(\d[\d,.]*)\s?(k|m|mn|million)?\b/i);
-    const S1 = seg.match(/(?:₱|php|\bP)\s?(\d[\d,.]*)\s?(k|m|mn|million)?\b|(\d[\d,.]*)\s?(k|m|mn|million)\b|\b(\d{2,3}(?:,\d{3})+|\d{5,9})\b/i);
-    const S2 = seg.match(/(?:budget|max(?:imum)?|up to|upto|below|under|within)\D{0,14}(\d[\d,.]*)\s?(k|m|mn|million)?\b/i);
-    const fK = v => v >= 1e6 ? '₱' + String(+(v / 1e6).toFixed(2)) + 'M' : v >= 1000 ? '₱' + String(+(v / 1e3).toFixed(1)) + 'K' : peso(v);
+    const R = seg.match(/(?:₱|php|\bP)?\s?(\d[\d,.]*)\s?(billion|million|bn|mn|b|m|k)?\s?(?:-|–|to)\s?(?:₱|php|\bP)?\s?(\d[\d,.]*)\s?(billion|million|bn|mn|b|m|k)?\b/i);
+    const S1 = seg.match(/(?:₱|php|\bP)\s?(\d[\d,.]*)\s?(billion|million|bn|mn|b|m|k)?\b|(\d[\d,.]*)\s?(billion|million|bn|mn|b|m|k)\b|\b(\d{2,3}(?:,\d{3})+|\d{5,12})\b/i);
+    const S2 = seg.match(/(?:budget|max(?:imum)?|up to|upto|below|under|within)\D{0,14}(\d[\d,.]*)\s?(billion|million|bn|mn|b|m|k)?\b/i);
+    const fK = v => v >= 1e9 ? '₱' + String(+(v / 1e9).toFixed(2)) + 'B' : v >= 1e6 ? '₱' + String(+(v / 1e6).toFixed(2)) + 'M' : v >= 1000 ? '₱' + String(+(v / 1e3).toFixed(1)) + 'K' : peso(v);
     const perSqm = /(\/|per)\s?(sqm|sq\.?\s?m)/i.test(seg), unit = buy ? '' : perSqm ? ' per sqm' : ' per month';
     let lo = 0, hi = 0, budgetVal = '';
     if (R && (R[2] || R[4] || num(R[3]) >= 1000)) { hi = num(R[3]) * U(R[4]); lo = num(R[1]) * U(R[2] || (num(R[1]) < num(R[3]) ? R[4] : '')); }
@@ -1775,6 +1775,11 @@ const reqPoster = {
     add('pin', 'Location', loc);
     add('peso', 'Budget', budgetVal);
     add('area', 'Size', sizeTxt ? (/at least|\bmin(imum)?\b/i.test(txt) ? 'At least ' : '') + sizeTxt.toLowerCase() : /spacious|maluwag|malaki/i.test(txt) ? 'Spacious' : '');
+    const condition = pick(pairs, /^(property )?(condition|restriction|restrictions|criteria)$/i) || (txt.match(/(?:must|should)\s+not\s+be[^\n.;]+|(?:not|no)\s+(?:a\s+)?tumbok[^\n.;]*/i) || [''])[0];
+    add('check', 'Condition', condition ? formal(condition) : '');
+    const viewing = pick(pairs, /^(viewing|viewing date|inspection|inspection date|schedule)$/i) || (txt.match(/(?:this coming\s+)?(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)(?:,?\s+(?:january|february|march|april|may|june|july|august|september|october|november|december)\s+\d{1,2}(?:,?\s+\d{4})?)?/i) || [''])[0];
+    const viewingValue = viewing ? viewing.replace(/^this coming\s+/i, '').replace(/\b(monday|tuesday|wednesday|thursday|friday|saturday|sunday|january|february|march|april|may|june|july|august|september|october|november|december)\b/gi, x => capFirst(x.toLowerCase())) : '';
+    add('cal', 'Viewing', viewingValue);
     const fu = txt.match(/fully\s?furn(ished)?|semi[-\s]?furn(ished)?|unfurnished|bare( shell)?|warm shell|fitted|well[- ]designed|furnished/i);
     add('sofa', 'Interior', fu ? formal(fu[0]) : '');
     const pk = txt.match(/(\d+)\s?(?:parking|car\s?park|slots?)/i);
@@ -1877,7 +1882,7 @@ const REQ_VARIANTS = [
   // 5 · navy side panel, bottom band
   s => `${RQ.bg()}<div class="abs dk" style="left:0;top:0;bottom:151px;width:530px;background:linear-gradient(135deg,#1C2577,#141B5E);padding:56px 44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px;text-align:center"><div style="display:flex">${RQ.logo(s, 1)}</div><span class="pill w" style="font-size:24px">${esc(s.tag)}</span>${s.sub ? `<div class="sub" style="justify-content:center;white-space:nowrap;letter-spacing:.14em;font-size:22px">${esc(s.sub)}</div>` : ''}<h1 class="hl" style="font-size:108px;color:#fff;text-align:center" data-fitw="50">${RQ.look(s, .32)}${esc(s.short)}${s.hl2 ? `<span style="display:block;color:#C9CCD6;font-size:${s.hl2.length <= 8 ? 1 : s.hl2.length <= 16 ? .66 : .5}em;line-height:1.08;margin-top:.12em;text-wrap:balance">${esc(s.hl2)}</span>` : ''}</h1></div><div class="abs" style="left:574px;right:44px;top:50px;bottom:176px;display:flex;flex-direction:column;justify-content:space-evenly">${RQ.det(s.cols, 'stack')}${s.urgent ? `<div style="font:700 28px/1.25 Poppins;color:#1C2577">${esc(s.urgent)}</div>` : ''}</div>${kit('S07', 1080, 1080)}<div class="abs center" style="bottom:46px;color:#fff">${RQ.ct(s)}</div>`,
   // 6 · big budget, arc footer
-  s => `${RQ.bg()}<div class="abs center" style="top:44px;bottom:214px;justify-content:space-evenly;padding:0 54px">${RQ.logo(s)}<span class="pill">${esc(s.tag)}</span>${RQ.sub(s)}${[s.hl1, s.hl2].filter(Boolean).join(' ').length > 16 && s.hl2 ? RQ.hl(s, 68) : `<h1 class="hl" data-fitw="34" style="font-size:70px;white-space:nowrap;max-width:100%;text-align:center">${RQ.look(s, .62)}${esc(s.hl1)} ${esc(s.hl2)}</h1>`}${s.budgetBig ? `<div style="display:flex;flex-direction:column;align-items:center;line-height:1"><span class="sub" style="font-size:22px">BUDGET UP TO</span><span class="mont" style="font:800 150px/1 Montserrat;color:#1C2577">${esc(s.budgetBig)}</span><span style="font:600 28px Poppins;color:#1C2577">${esc(s.budgetCap)}</span></div>` : ''}${RQ.det(s.cols.filter(c => s.budgetBig ? c.icon !== 'peso' : true).slice(0, s.budgetBig ? 4 : 6))}${RQ.urg(s)}</div>${kit('S03', 1080, 1080)}<div class="abs center" style="bottom:40px;color:#fff">${RQ.ct(s)}</div>`,
+  s => `${RQ.bg()}<div class="abs center" style="top:44px;bottom:214px;justify-content:space-evenly;padding:0 54px">${RQ.logo(s)}<span class="pill">${esc(s.tag)}</span>${RQ.sub(s)}${[s.hl1, s.hl2].filter(Boolean).join(' ').length > 16 && s.hl2 ? RQ.hl(s, 68) : `<h1 class="hl" data-fitw="34" style="font-size:70px;white-space:nowrap;max-width:100%;text-align:center">${RQ.look(s, .62)}${esc(s.hl1)} ${esc(s.hl2)}</h1>`}${s.budgetBig ? `<div style="display:flex;flex-direction:column;align-items:center;line-height:1"><span class="sub" style="font-size:22px">BUDGET UP TO</span><span class="mont" style="font:800 150px/1 Montserrat;color:#1C2577">${esc(s.budgetBig)}</span><span style="font:600 28px Poppins;color:#1C2577">${esc(s.budgetCap)}</span></div>` : ''}${RQ.det(s.cols.filter(c => s.budgetBig ? c.icon !== 'peso' : true).slice(0, s.budgetBig ? 5 : 6))}${RQ.urg(s)}</div>${kit('S03', 1080, 1080)}<div class="abs center" style="bottom:40px;color:#fff">${RQ.ct(s)}</div>`,
   // 7 · navy with glass card
   s => `<div class="abs" style="inset:0;background:linear-gradient(135deg,#1C2577,#141B5E)"></div>${RQ.bgDk()}<div class="abs center" style="top:44px">${RQ.logo(s, 1)}</div><div class="abs center dk glasscard" style="left:60px;right:60px;top:166px;bottom:52px;justify-content:space-evenly;padding:26px 44px"><span class="pill w">${esc(s.tag)}</span>${RQ.sub(s)}${RQ.hl(s, 96)}${RQ.det(s.cols)}${RQ.urg(s)}<div style="color:#fff">${RQ.ct(s)}</div></div>`,
   // 8 · header wave
