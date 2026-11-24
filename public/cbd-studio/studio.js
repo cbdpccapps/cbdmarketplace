@@ -2929,9 +2929,11 @@ const marketDestinations = [
 function marketRaw(p) {
   const out = [];
   const pair = (label, value) => { const v = value == null ? '' : String(value).trim(); if (v && !/^(not provided|n\/a|null)$/i.test(v)) out.push(`${label}: ${v}`); };
+  const tx = /sale/i.test(p.transaction || '') && !/lease/i.test(p.transaction || '') ? 'FOR SALE' : /sale/i.test(p.transaction || '') ? 'FOR LEASE / FOR SALE' : 'FOR LEASE';
+  const heading = /^for (lease|sale|rent)\b/i.test(String(p.title || '').trim()) ? String(p.title).trim() : `${tx} | ${p.projectName || p.type || p.category || 'PROPERTY'} | ${p.location || ''}`;
+  out.push(heading);
   pair('Listing number', p.id ? `#${p.id}` : '');
   pair('Transaction', p.transaction);
-  pair('Title', p.title);
   pair('Building / project', p.projectName);
   pair('Property type', p.type || p.category);
   pair('Location', p.location);
@@ -2940,14 +2942,16 @@ function marketRaw(p) {
   pair('Bathrooms', p.baths);
   pair('Parking', p.parking ? `${p.parking} slot${+p.parking === 1 ? '' : 's'}` : '');
   pair('Condition / furnishing', p.furnishing);
-  pair('Price', p.priceLabel || (p.price ? `₱${Number(p.price).toLocaleString('en-PH')}` : ''));
+  pair(/sale/i.test(p.transaction || '') && !/lease/i.test(p.transaction || '') ? 'Selling price' : 'Monthly rent', p.priceLabel || (p.price ? `₱${Number(p.price).toLocaleString('en-PH')}` : ''));
   pair('Availability', p.availability);
   pair('Intended use', p.intendedUse);
   pair('Ceiling height', p.ceilingHeight ? `${p.ceilingHeight} m` : '');
   pair('Loading bays', p.loadingBays);
   pair('Power requirement', p.powerRequirement);
   pair('Office component', p.officeComponent);
-  const extra = [p.description, p.rawText].map(x => String(x || '').trim()).filter(Boolean);
+  // Repeated FOR LEASE / FOR SALE headings would make the post parser start a new listing and
+  // ignore the structured Marketplace facts above. Keep the useful raw details, without duplicate headings.
+  const extra = [p.description, p.rawText].map(x => String(x || '').split(/\r?\n/).filter(l => !/^for (lease|sale|rent)\b/i.test(cleanText(l))).join('\n').trim()).filter(Boolean);
   if (extra.length) out.push('', ...extra);
   return out.join('\n').trim();
 }

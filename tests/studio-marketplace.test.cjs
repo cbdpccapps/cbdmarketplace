@@ -15,9 +15,12 @@ test('CBD Studio can load profile-visible Marketplace listings and their photos'
 });
 
 test('Marketplace listing data is mapped to the accurate Studio parser', () => {
-  for (const label of ['Listing number', 'Transaction', 'Building / project', 'Property type', 'Location', 'Floor area', 'Parking', 'Price', 'Availability']) {
+  for (const label of ['Listing number', 'Transaction', 'Building / project', 'Property type', 'Location', 'Floor area', 'Parking', 'Availability']) {
     assert.match(studio, new RegExp(`pair\\('${label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}'`));
   }
+  assert.match(studio, /\? 'Selling price' : 'Monthly rent'/);
+  assert.match(studio, /out\.push\(heading\)/);
+  assert.match(studio, /filter\(l => !\/\^for \(lease\|sale\|rent\)/);
   assert.match(studio, /tool\.state\.items = data\.map/);
   assert.match(studio, /tool\.state\.photos = x\.photos\.slice\(0, 16\)/);
   assert.match(studio, /tool\.addPhotos\(x\.photos\.slice\(0, 7\)\)/);
