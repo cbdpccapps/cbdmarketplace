@@ -2916,6 +2916,99 @@ const pdfToReport = {
 
 const TOOLS = [onePager, report, compilation, reqPoster, listPoster, availability, pdfToReport];
 TOOLS.forEach(t => { t.state.chinese = false; });
+
+/* =====================================================================
+   MARKETPLACE LISTINGS — use an existing, visible Marketplace listing in any Studio workflow.
+   The API applies the same profile/private-listing rules as the Marketplace cards.
+   ===================================================================== */
+const MARKET = { listings: null, selected: new Set(), loading: null };
+const marketDestinations = [
+  ['one', 'One-pager'], ['report', 'Property report'], ['comp', 'Listing compilation'],
+  ['post', 'Listing poster'], ['avail', 'Availability']
+];
+function marketRaw(p) {
+  const out = [];
+  const pair = (label, value) => { const v = value == null ? '' : String(value).trim(); if (v && !/^(not provided|n\/a|null)$/i.test(v)) out.push(`${label}: ${v}`); };
+  pair('Listing number', p.id ? `#${p.id}` : '');
+  pair('Transaction', p.transaction);
+  pair('Title', p.title);
+  pair('Building / project', p.projectName);
+  pair('Property type', p.type || p.category);
+  pair('Location', p.location);
+  pair('Floor area', p.area ? `${p.area} sqm` : '');
+  pair('Bedrooms', p.beds);
+  pair('Bathrooms', p.baths);
+  pair('Parking', p.parking ? `${p.parking} slot${+p.parking === 1 ? '' : 's'}` : '');
+  pair('Condition / furnishing', p.furnishing);
+  pair('Price', p.priceLabel || (p.price ? `₱${Number(p.price).toLocaleString('en-PH')}` : ''));
+  pair('Availability', p.availability);
+  pair('Intended use', p.intendedUse);
+  pair('Ceiling height', p.ceilingHeight ? `${p.ceilingHeight} m` : '');
+  pair('Loading bays', p.loadingBays);
+  pair('Power requirement', p.powerRequirement);
+  pair('Office component', p.officeComponent);
+  const extra = [p.description, p.rawText].map(x => String(x || '').trim()).filter(Boolean);
+  if (extra.length) out.push('', ...extra);
+  return out.join('\n').trim();
+}
+async function marketPhotos(p) {
+  try {
+    const r = await fetch(`/api/photos?viewListingId=${encodeURIComponent(p.id)}`, { credentials: 'same-origin' });
+    if (!r.ok) throw new Error('photos');
+    const o = await r.json(), photos = Array.isArray(o.photos) ? o.photos : [];
+    return photos.sort((a, b) => Number(b.isCover) - Number(a.isCover) || Number(a.sortOrder) - Number(b.sortOrder))
+      .map(x => ({ src: x.url, ar: 1, label: x.category || '' }));
+  } catch { return p.image ? [{ src: p.image, ar: 1, label: '' }] : []; }
+}
+async function marketLoad() {
+  if (MARKET.listings) return MARKET.listings;
+  if (MARKET.loading) return MARKET.loading;
+  MARKET.loading = fetch('/api/listings', { credentials: 'same-origin' }).then(async r => {
+    if (!r.ok) throw new Error(r.status === 401 ? 'Sign in to the Marketplace first.' : 'Marketplace listings could not be loaded.');
+    const o = await r.json(); MARKET.listings = Array.isArray(o.listings) ? o.listings : []; return MARKET.listings;
+  }).finally(() => { MARKET.loading = null; });
+  return MARKET.loading;
+}
+function marketDefaultDestination() {
+  return ['one', 'report', 'comp', 'post', 'avail'].includes(cur?.id) ? cur.id : (MARKET.selected.size > 1 ? 'comp' : 'one');
+}
+async function marketApply(ids, destination) {
+  const all = await marketLoad(), chosen = ids.map(id => all.find(p => String(p.id) === String(id))).filter(Boolean);
+  if (!chosen.length) return toast('Select at least one Marketplace listing.');
+  const tool = TOOLS.find(t => t.id === destination) || (chosen.length > 1 ? compilation : onePager);
+  if (ED.dirty && !confirm('Use the Marketplace listing? Your preview edits will be cleared.')) return;
+  if (ED.on) ED.stop(true); ED.dirty = false;
+  const data = await Promise.all(chosen.map(async p => ({ raw: marketRaw(p), photos: await marketPhotos(p) })));
+  if (tool === compilation) {
+    tool.state.items = data.map(x => Object.assign(newItem(tool.state.ptype), { raw: x.raw, photos: x.photos.slice(0, 4) }));
+    tool.fillAll();
+  } else if (tool === availability) {
+    tool.state.raw = data.map(x => x.raw).join('\n\n'); tool.parse(tool.state.raw);
+  } else {
+    const x = data[0]; tool.state.raw = x.raw; tool.parse(x.raw);
+    if (tool === onePager) tool.state.photos = x.photos.slice(0, 16);
+    if (tool === report) tool.state.photos = x.photos.slice(0, 10);
+    if (tool === listPoster) tool.addPhotos(x.photos.slice(0, 7));
+  }
+  cur = tool; $$('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.id === tool.id));
+  rebuild(); $('#form').scrollTop = 0; actions(); refresh(true);
+  toast(`${chosen.length} Marketplace listing${chosen.length === 1 ? '' : 's'} added to ${tool.name}.`, 5000);
+}
+function marketplacePanel() {
+  const box = el(`<details class="market sec"><summary><span><b>Use listings from Marketplace</b><small>Select saved listings instead of pasting their details again.</small></span><span class="market-count">${MARKET.selected.size ? MARKET.selected.size + ' selected' : 'Choose'}</span></summary><div class="market-body"><div class="market-controls"><label class="f">Search listings<input class="market-search" placeholder="Search #515, project, title or location"></label><label class="f">Create in<select class="market-dest">${marketDestinations.map(([id, name]) => `<option value="${id}" ${id === marketDefaultDestination() ? 'selected' : ''}>${name}</option>`).join('')}</select></label></div><div class="market-list"><p class="small">Open this section to load your visible Marketplace listings.</p></div><div class="btns market-actions"><button class="btn ghost market-clear" type="button">Clear</button><button class="btn pri market-use" type="button">Use selected listings</button></div></div></details>`);
+  const list = $('.market-list', box), search = $('.market-search', box), count = $('.market-count', box);
+  const draw = () => {
+    const q = String(search.value || '').trim().toLowerCase(), all = MARKET.listings || [];
+    const hits = all.filter(p => !q || [`#${p.id}`, p.title, p.projectName, p.location, p.type, p.category].some(v => String(v || '').toLowerCase().includes(q))).slice(0, 80);
+    list.innerHTML = hits.length ? hits.map(p => `<label class="market-card"><input type="checkbox" value="${esc(p.id)}" ${MARKET.selected.has(String(p.id)) ? 'checked' : ''}><span><b>#${esc(p.id)} · ${esc(p.projectName || p.title || 'Untitled listing')}</b><small>${esc([p.type || p.category, p.area ? p.area + ' sqm' : '', p.location].filter(Boolean).join(' · '))}</small></span></label>`).join('') : `<p class="small">${q ? 'No visible listings match this search.' : 'No listings are available to this profile.'}</p>`;
+    $$('input[type="checkbox"]', list).forEach(c => c.onchange = () => { c.checked ? MARKET.selected.add(c.value) : MARKET.selected.delete(c.value); count.textContent = MARKET.selected.size ? MARKET.selected.size + ' selected' : 'Choose'; });
+  };
+  box.addEventListener('toggle', async () => { if (!box.open || MARKET.listings) return draw(); list.innerHTML = '<p class="small">Loading Marketplace listings…</p>'; try { await marketLoad(); draw(); } catch (e) { list.innerHTML = `<p class="small">${esc(e.message)}</p>`; } });
+  search.oninput = draw;
+  $('.market-clear', box).onclick = () => { MARKET.selected.clear(); draw(); count.textContent = 'Choose'; };
+  $('.market-use', box).onclick = async e => { await busy(e.currentTarget, 'Adding…', () => marketApply([...MARKET.selected], $('.market-dest', box).value)); };
+  return box;
+}
 /* what every tool looks like before anyone types: "Start new" goes back to this */
 const DEFAULTS = Object.fromEntries(TOOLS.map(t => [t.id, JSON.parse(JSON.stringify(t.state))]));
 const KEEP = new Set(['phone', 'phone2', 'email', 'contactName', 'showLogo', 'size']);   // the colleague's own contact details and settings stay
@@ -3198,7 +3291,7 @@ function load() {
   } catch { }
 }
 function schedule(now = false) { if (ED.on || ED.dirty) return; if (!live && !now) return; clearTimeout(timer); timer = setTimeout(refresh, now ? 30 : 350); }
-function rebuild() { const f = $('#form'), top = f.scrollTop; f.innerHTML = ''; cur.form(f); $$('.xfhint', f).slice(1).forEach(x => x.hidden = true); f.prepend(newBar()); f.scrollTop = top; }
+function rebuild() { const f = $('#form'), top = f.scrollTop; f.innerHTML = ''; cur.form(f); $$('.xfhint', f).slice(1).forEach(x => x.hidden = true); f.prepend(marketplacePanel()); f.prepend(newBar()); f.scrollTop = top; }
 function sharePhotos(t) {
   const pool = [onePager.state.photos, report.state.photos, [...listPoster.state.hero, ...listPoster.state.tiles]].find(a => a.length) || [];
   if (!pool.length) return;
@@ -3266,6 +3359,12 @@ function init() {
   document.fonts.ready.then(() => refresh());
   document.fonts.addEventListener?.('loadingdone', () => schedule(true));
   switchTool(cur);
+  const qp = new URLSearchParams(location.search), ids = (qp.get('listings') || qp.get('listing') || '').split(',').map(x => x.trim()).filter(Boolean);
+  if (ids.length) {
+    ids.forEach(id => MARKET.selected.add(String(id)));
+    const dest = qp.get('tool') || (ids.length > 1 ? 'comp' : 'one');
+    marketApply(ids, dest).catch(e => toast(e.message || 'The Marketplace listing could not be opened in Studio.', 7000));
+  }
 }
 init();
 

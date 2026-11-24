@@ -30,6 +30,7 @@ export function OnePagerButton({property,compact=false}:{property:OnePagerProper
   </button>
   <button type="button" className={compact?'one-pager-compact':'btn secondary'} onClick={downloadPng} disabled={busy} aria-label="Download listing one-pager as PNG image" title="Download listing one-pager as a PNG image"><ImageDown size={compact?14:16}/> {compact?'PNG':'Download PNG'}</button>
   <button type="button" className={compact?'one-pager-compact':'btn secondary'} onClick={()=>setEditing(true)} aria-label="Edit PDF template" title="Edit photos and details before downloading"><Pencil size={14}/> Edit PDF</button>
+  <button type="button" className={compact?'one-pager-compact':'btn primary'} onClick={()=>window.open(`/cbd-studio/index.html?listing=${property.id}&tool=one`,'_blank','noopener')} aria-label="Create this listing in CBD Studio" title="Use the more detailed CBD Studio one-pager, poster or report"><Pencil size={14}/> {compact?'Studio':'Create in CBD Studio'}</button>
   {editing&&createPortal(<Suspense fallback={<div className="pdf-editor-backdrop" role="status">Loading PDF editor…</div>}><OnePagerEditor property={property} onClose={()=>setEditing(false)}/></Suspense>,document.body)}
   {error&&<span className="one-pager-error" role="alert">{error}</span>}
  </span>;
